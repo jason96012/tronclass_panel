@@ -72,24 +72,23 @@ pub fn build_router(state: LineWebhookState, webhook_path: &str) -> Router {
         .route("/scanner/sr/ort.mjs", get(scanner_sr_ort_handler))
         .route("/scanner/sr/ort-wasm-simd.wasm", get(scanner_sr_wasm_handler))
         .route("/scanner/sr/model.onnx", get(scanner_sr_model_handler))
-        .route("/scanner/status", get(scanner_status_handler))
+        .route("/scanner/status", get(scanner_status_handler).post(scanner_status_post_handler))
         .route("/scanner/submit", post(scanner_submit_handler))
         .route("/scanner/resume", post(scanner_resume_handler))
         .route("/number", get(number_page_handler))
-        .route("/number/status", get(number_status_handler))
+        .route("/number/status", get(number_status_handler).post(number_status_post_handler))
         .route("/number/submit", post(number_submit_handler))
         // RADAR_INPUT_PAGE_V1（fix71）：雷達點名輸入頁（與 scanner 伺服器同一個頁面）。
         .route("/radar", get(radar_page_handler))
-        .route("/radar/status", get(radar_status_handler))
+        .route("/radar/status", get(radar_status_handler).post(radar_status_post_handler))
         .route("/radar/submit", post(radar_submit_handler))
         .layer(TraceLayer::new_for_http())
-        .layer(axum::middleware::from_fn(tool_security_headers_middleware))
-        // TOOL_RATE_LIMIT_V1（見 `scanner.rs` 同名常數/中介層的說明）：這個
-        // server 跟 admin_web 的 WAF 是分開的中介層堆疊，補上最基本的洪水防護。
-        // 刻意放最外層，真正洪水等級的流量在其他處理之前就擋掉。
+        // Rate limiting stays ahead of handlers; the response-only security
+        // layer wraps it so short-circuited 429s receive the same headers.
         .layer(axum::middleware::from_fn(
             crate::adapters::scanner::tool_rate_limit_middleware,
         ))
+        .layer(axum::middleware::from_fn(tool_security_headers_middleware))
         .with_state(state);
 
     if let Some(admin_web) = admin_web {
@@ -341,6 +340,15 @@ async fn radar_page_handler() -> Response {
         .into_response()
 }
 
+// Legacy GET remains available for pages already open during an upgrade.
+// New clients send credentials in JSON instead of the URL.
+async fn scanner_status_post_handler(
+    State(state): State<LineWebhookState>,
+    Json(query): Json<ScannerStatusQuery>,
+) -> Response {
+    scanner_status_handler(State(state), Query(query)).await
+}
+
 async fn scanner_status_handler(
     State(state): State<LineWebhookState>,
     Query(query): Query<ScannerStatusQuery>,
@@ -361,6 +369,15 @@ async fn scanner_status_handler(
         )
             .into_response(),
     }
+}
+
+// Legacy GET remains available for pages already open during an upgrade.
+// New clients send credentials in JSON instead of the URL.
+async fn number_status_post_handler(
+    State(state): State<LineWebhookState>,
+    Json(query): Json<ScannerStatusQuery>,
+) -> Response {
+    number_status_handler(State(state), Query(query)).await
 }
 
 async fn number_status_handler(
@@ -405,6 +422,15 @@ async fn number_submit_handler(
         )
             .into_response(),
     }
+}
+
+// Legacy GET remains available for pages already open during an upgrade.
+// New clients send credentials in JSON instead of the URL.
+async fn radar_status_post_handler(
+    State(state): State<LineWebhookState>,
+    Json(query): Json<ScannerStatusQuery>,
+) -> Response {
+    radar_status_handler(State(state), Query(query)).await
 }
 
 async fn radar_status_handler(

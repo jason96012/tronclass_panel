@@ -1463,9 +1463,8 @@ pub fn alternate_public_url(_url: &str) -> Option<String> {
 /// `admin_security_headers_middleware`（兩份路由各自 merge 面板）。原本 HTML
 /// 只送 `Cache-Control: no-store`，沒有 nosniff／XFO／HSTS／Permissions-Policy。
 ///
-/// **不加 CSP**：`scanner.html` 有大段 inline script、zxing／wechat／ONNX WASM、
-/// `new Worker(..., {type:"module"})`。面板那套 `require-trusted-types-for`
-/// 會讓相機頁白屏。相機只在 `/scanner` 開、定位只在 `/radar` 開。
+/// 使用工具專用 CSP，不套面板的強制 Trusted Types：掃碼頁需要 inline
+/// script、WASM 與 Worker。相機只在 `/scanner` 開、定位只在 `/radar` 開。
 // TOOL_PAGE_CSP_V1（fix135）：ZAP DAST 掃描指出公開工具頁沒有任何 CSP。
 // 面板主 CSP 的 require-trusted-types-for 會讓相機/解碼頁整頁白屏（見下方
 // TOOL_PAGE_SECURITY_HEADERS_V1 原註），因此改送「工具頁專用 CSP」：
@@ -1690,6 +1689,11 @@ pub(crate) async fn tool_security_headers_middleware(
     let permissions_policy = tool_permissions_policy_for_path(&path);
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
+    // Status responses contain account details and must not be cached, including
+    // legacy GET requests and error responses.
+    if matches!(path.as_str(), "/scanner/status" | "/number/status" | "/radar/status") {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
     headers.insert(
         HeaderName::from_static("x-content-type-options"),
         HeaderValue::from_static("nosniff"),
@@ -1753,18 +1757,17 @@ pub fn build_scanner_router_with_admin(
         .route("/scanner/sr/ort.mjs", get(scanner_sr_ort_handler))
         .route("/scanner/sr/ort-wasm-simd.wasm", get(scanner_sr_wasm_handler))
         .route("/scanner/sr/model.onnx", get(scanner_sr_model_handler))
-        .route("/scanner/status", get(scanner_status_handler))
+        .route("/scanner/status", get(scanner_status_handler).post(scanner_status_post_handler))
         .route("/scanner/submit", post(scanner_submit_handler))
         .route("/scanner/resume", post(scanner_resume_handler))
         .route("/number", get(number_page_handler))
-        .route("/number/status", get(number_status_handler))
+        .route("/number/status", get(number_status_handler).post(number_status_post_handler))
         .route("/number/submit", post(number_submit_handler))
         // RADAR_INPUT_PAGE_V1（fix71）：雷達點名輸入頁（輸入座標）。
         .route("/radar", get(radar_page_handler))
-        .route("/radar/status", get(radar_status_handler))
+        .route("/radar/status", get(radar_status_handler).post(radar_status_post_handler))
         .route("/radar/submit", post(radar_submit_handler))
         .layer(TraceLayer::new_for_http())
-        .layer(axum::middleware::from_fn(tool_security_headers_middleware))
         // SCANNER_PAGE_COMPRESSION_V1：scanner.html／number.html／radar.html 都是
         // 整份內嵌 script/CSS 的純文字頁面（scanner.html 本身就有 ~260KB），
         // brotli/gzip 可以把這種文字壓到原本的一到兩成；admin_web 的
@@ -1789,9 +1792,10 @@ pub fn build_scanner_router_with_admin(
         .layer(axum::middleware::from_fn(
             no_compression_for_scanner_binary_assets_middleware,
         ))
-        // TOOL_RATE_LIMIT_V1：刻意放最外層（最後加的 `.layer()` 最先看到請求），
-        // 真正洪水等級的流量在壓縮、標頭處理之前就擋掉。
+        // Rate limiting still runs before compression and the handler. The
+        // response-only security layer must wrap it so 429s get headers too.
         .layer(axum::middleware::from_fn(tool_rate_limit_middleware))
+        .layer(axum::middleware::from_fn(tool_security_headers_middleware))
         .with_state(ScannerHttpState::new(scanner));
 
     if let Some(admin_web) = admin_web {
@@ -2065,6 +2069,15 @@ async fn radar_page_handler() -> Response {
         .into_response()
 }
 
+// Legacy GET remains available for pages already open during an upgrade.
+// New clients send credentials in JSON instead of the URL.
+async fn scanner_status_post_handler(
+    State(state): State<ScannerHttpState>,
+    Json(query): Json<ScannerStatusQuery>,
+) -> Response {
+    scanner_status_handler(State(state), Query(query)).await
+}
+
 async fn scanner_status_handler(
     State(state): State<ScannerHttpState>,
     Query(query): Query<ScannerStatusQuery>,
@@ -2077,6 +2090,15 @@ async fn scanner_status_handler(
         )
             .into_response(),
     }
+}
+
+// Legacy GET remains available for pages already open during an upgrade.
+// New clients send credentials in JSON instead of the URL.
+async fn number_status_post_handler(
+    State(state): State<ScannerHttpState>,
+    Json(query): Json<ScannerStatusQuery>,
+) -> Response {
+    number_status_handler(State(state), Query(query)).await
 }
 
 async fn number_status_handler(
@@ -2105,6 +2127,15 @@ async fn number_submit_handler(
         )
             .into_response(),
     }
+}
+
+// Legacy GET remains available for pages already open during an upgrade.
+// New clients send credentials in JSON instead of the URL.
+async fn radar_status_post_handler(
+    State(state): State<ScannerHttpState>,
+    Json(query): Json<ScannerStatusQuery>,
+) -> Response {
+    radar_status_handler(State(state), Query(query)).await
 }
 
 async fn radar_status_handler(
@@ -2644,5 +2675,43 @@ mod scanner_identity_boundary_tests {
         assert!(validate_scanner_identity(&"a".repeat(MAX_SCANNER_IDENTITY_BYTES), "a", "b").is_ok());
         assert!(validate_scanner_identity(&"a".repeat(MAX_SCANNER_IDENTITY_BYTES + 1), "a", "b").is_err());
         assert!(validate_scanner_identity("a", "a", &"b".repeat(MAX_SCANNER_TOKEN_BYTES + 1)).is_err());
+    }
+}
+
+#[cfg(test)]
+mod tool_security_header_order_tests {
+    use axum::{body::Body, http::{header, Request, StatusCode}, middleware, routing::get, Router};
+    use tower::ServiceExt;
+
+    async fn reject(_request: axum::extract::Request, _next: middleware::Next) -> StatusCode {
+        StatusCode::TOO_MANY_REQUESTS
+    }
+
+    #[tokio::test]
+    async fn short_circuited_status_keeps_security_headers_and_no_store() {
+        let app = Router::new()
+            .route("/scanner/status", get(|| async { "ok" }))
+            .layer(middleware::from_fn(reject))
+            .layer(middleware::from_fn(super::tool_security_headers_middleware));
+        let response = app.oneshot(Request::builder().uri("/scanner/status")
+            .body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+        let h = response.headers();
+        assert_eq!(h.get(header::X_FRAME_OPTIONS).unwrap(), "DENY");
+        assert!(h.contains_key(header::CONTENT_SECURITY_POLICY));
+        assert!(h.contains_key(header::STRICT_TRANSPORT_SECURITY));
+        assert_eq!(h.get(header::CACHE_CONTROL).unwrap(), "no-store");
+    }
+
+    #[tokio::test]
+    async fn successful_tool_pages_keep_path_specific_permissions() {
+        for (path, expected) in [("/scanner", "camera=(self)"), ("/radar", "geolocation=(self)"), ("/number", "camera=()") ] {
+            let app = Router::new().route(path, get(|| async { "ok" }))
+                .layer(middleware::from_fn(super::tool_security_headers_middleware));
+            let response = app.oneshot(Request::builder().uri(path)
+                .body(Body::empty()).unwrap()).await.unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert!(response.headers().get("permissions-policy").unwrap().to_str().unwrap().contains(expected));
+        }
     }
 }

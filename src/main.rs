@@ -954,20 +954,31 @@ impl FormatTime for LocalTimestamp {
     }
 }
 
-fn apply_runtime_timezone(timezone: &str) -> Result<()> {
+/// Set the process timezone once during startup, before the runtime or any
+/// other threads exist. Changing the environment concurrently with readers in
+/// Rust or native libraries is not safe on Unix.
+///
+/// # Safety
+/// The caller must ensure that this is called before any other thread can read
+/// or write the process environment, and that no later code changes `TZ`.
+unsafe fn apply_startup_timezone(timezone: &str) -> Result<()> {
     let timezone = timezone.trim();
     if timezone.is_empty() {
         return Err(miette::miette!("time.timezone 不可為空"));
     }
+    if timezone.as_bytes().contains(&0) {
+        return Err(miette::miette!("time.timezone 不可包含 NUL"));
+    }
 
-    let use_system_timezone = timezone.eq_ignore_ascii_case("local");
-    if use_system_timezone {
+    if timezone.eq_ignore_ascii_case("local") {
         std::env::remove_var("TZ");
     } else {
         std::env::set_var("TZ", timezone);
     }
 
     #[cfg(unix)]
+    // SAFETY: the caller guarantees single-threaded startup; tzset takes no
+    // arguments and reads the TZ environment just established above.
     unsafe {
         tzset();
     }
@@ -978,21 +989,13 @@ fn apply_runtime_timezone(timezone: &str) -> Result<()> {
 fn supports_ansi() -> bool {
     #[cfg(unix)]
     {
-        use std::os::unix::io::AsRawFd;
-        libc_isatty(std::io::stderr().as_raw_fd())
+        use std::io::IsTerminal;
+        std::io::stderr().is_terminal()
     }
     #[cfg(not(unix))]
     {
         true
     }
-}
-
-#[cfg(unix)]
-fn libc_isatty(fd: i32) -> bool {
-    extern "C" {
-        fn isatty(fd: i32) -> i32;
-    }
-    unsafe { isatty(fd) != 0 }
 }
 
 #[cfg(unix)]
@@ -1009,6 +1012,9 @@ unsafe extern "C" {
 #[cfg(unix)]
 fn enforce_private_process_umask() {
     // PRIVATE_FILE_UMASK_V1
+    // SAFETY: umask accepts this valid mode mask, accesses no Rust memory and
+    // is called once during single-threaded startup before files are created or
+    // Tokio worker threads start. The process-wide change is intentional.
     unsafe {
         umask(0o077);
     }
@@ -1078,8 +1084,8 @@ mod snapshot_name_tests {
     }
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
+// Process-wide startup must precede creation of the multi-thread runtime.
+fn main() -> Result<()> {
     // Build marker: proves at a glance whether the running binary actually
     // contains the current source. Printed before logging is configured so it
     // always reaches the Pterodactyl console.
@@ -1104,13 +1110,50 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
+    // The account/init commands do not require config.toml. For normal service
+    // startup load it exactly once before any async runtime or database worker.
+    let startup_config = match &args.subcommand {
+        Subcommand::Run { validate_only } => {
+            eprintln!("🎓 {PKG_NAME} v{VERSION} 啟動中...");
+            let config = match config::AppConfig::load(&args.config_path) {
+                Ok(cfg) => cfg,
+                Err(e) => {
+                    error!(error = %e, config_path = %args.config_path.display(), "設定檔載入失敗");
+                    eprintln!("\n❌ 設定檔載入失敗：{e}");
+                    eprintln!("\n💡 提示：");
+                    eprintln!("  - 請確認設定檔路徑正確：{}", args.config_path.display());
+                    eprintln!("  - 執行 `{PKG_NAME} init` 產生預設設定檔");
+                    return Err(e);
+                }
+            };
+            // --validate previously returned before applying the timezone.
+            if !*validate_only {
+                // SAFETY: main has not built the Tokio runtime, opened SQLite,
+                // started workers, or otherwise spawned threads. No later code
+                // writes TZ. Config loading and CLI parsing above are synchronous.
+                unsafe { apply_startup_timezone(&config.time.timezone)?; }
+            }
+            Some(config)
+        }
+        _ => None,
+    };
+
+    // Equivalent to #[tokio::main]'s default multi-thread runtime, but after
+    // the process-global startup operations above.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| miette::miette!("無法建立 Tokio runtime：{e}"))?;
+    runtime.block_on(async_main(args, startup_config))
+}
+
+async fn async_main(args: CliArgs, startup_config: Option<config::AppConfig>) -> Result<()> {
     // ── 子命令分發 ─────────────────────────────────────────────────────────────
     let validate_only = match args.subcommand {
         Subcommand::Init { force } => {
             run_init(&args.config_path, force).map_err(|e| miette::miette!("init 失敗：{e}"))?;
             return Ok(());
         }
-        // account 子命令不需要 config.toml
         Subcommand::Account(cmd) => {
             let db = db::AccountsDb::open(&args.accounts_path)
                 .await
@@ -1119,25 +1162,7 @@ async fn main() -> Result<()> {
         }
         Subcommand::Run { validate_only } => validate_only,
     };
-
-    eprintln!("🎓 {PKG_NAME} v{VERSION} 啟動中...");
-
-    // ── 2. 載入設定 ────────────────────────────────────────────────────────────
-    let config = match config::AppConfig::load(&args.config_path) {
-        Ok(cfg) => cfg,
-        Err(e) => {
-            error!(
-                error = %e,
-                config_path = %args.config_path.display(),
-                "設定檔載入失敗"
-            );
-            eprintln!("\n❌ 設定檔載入失敗：{e}");
-            eprintln!("\n💡 提示：");
-            eprintln!("  - 請確認設定檔路徑正確：{}", args.config_path.display());
-            eprintln!("  - 執行 `{PKG_NAME} init` 產生預設設定檔");
-            return Err(e);
-        }
-    };
+    let config = startup_config.ok_or_else(|| miette::miette!("啟動設定未載入"))?;
 
     let accounts_db = match db::AccountsDb::open(&args.accounts_path).await {
         Ok(db) => {
@@ -1323,8 +1348,6 @@ async fn main() -> Result<()> {
             }
         });
     }
-
-    apply_runtime_timezone(&config.time.timezone)?;
 
     // config 載入後才初始化 tracing，確保使用設定檔中的等級
     // Background best-effort QR timing storage must never gate attendance.

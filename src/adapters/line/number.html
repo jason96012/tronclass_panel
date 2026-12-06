@@ -338,8 +338,12 @@
     async function refreshStatus() {
       if (!validParams()) { setStatus("連結缺少必要參數", "error"); return; }
       try {
-        const query = new URLSearchParams({ provider, rollcall_id:String(rollcallId), account_id:accountId, token });
-        const res = await fetch(`/number/status?${query.toString()}`, { cache: "no-store" });
+        const res = await fetch("/number/status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ provider, rollcall_id: rollcallId, account_id: accountId, token })
+        });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || "狀態讀取失敗");
         totalCountEl.textContent = String(body.total_count || 0);

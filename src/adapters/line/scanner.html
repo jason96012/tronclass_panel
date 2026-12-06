@@ -1122,14 +1122,13 @@
       const requestEpoch = statusEpoch;
       attendanceStatusRequest = (async () => {
         try {
-          const query = new URLSearchParams({
-            provider,
-            rollcall_id: String(rollcallId),
-            account_id: accountId,
-            token
-          });
           const { res, body } = await scannerFetchJson(
-            `/scanner/status?${query.toString()}`, { cache: "no-store" }, STATUS_TIMEOUT_MS
+            "/scanner/status", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              cache: "no-store",
+              body: JSON.stringify({ provider, rollcall_id: rollcallId, account_id: accountId, token })
+            }, STATUS_TIMEOUT_MS
           );
           if (requestEpoch !== statusEpoch) return null;
           if (!res.ok) {

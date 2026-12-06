@@ -593,49 +593,95 @@ async fn reject_blacklisted_ip_middleware(
 // * `/homework`——雖然不是 `/admin` 開頭，但只是 `/admin/homework` 的別名、同一
 //   支 handler，視同管理後台的一部分一併納管。
 
-/// SECURITY_SETTING_CACHE_V1：「僅限台灣 IP」與「封鎖雲端／VPS機房 IP」這兩個
-/// 開關，分別掛在全 /admin 與全站的中介層上——等於每一個進來的請求都會各自
-/// 查一次 `security_settings` 表。這兩個開關平常只有管理員在 `/admin/blacklist`
-/// 頁手動切換時才會變，頻率極低，卻因為掛在熱路徑上被查得最頻繁，尤其是這個
-/// 中介層本來就是為了擋「大量自動化掃描流量」而存在，流量越大、這類可以快取
-/// 掉的 DB 往返反而越可觀，本末倒置。
-///
-/// 做法：短 TTL（10 秒）記憶體快取，key 是設定鍵名（兩者都是 `&'static str`
-/// 常數，不會動態產生，用它們本身當 key 不需要額外配置一份字串）。更重要的是
-/// 「寫入」那一刻（`admin_geo_restrict_set_handler` / `admin_hosting_restrict_
-/// set_handler`）會主動呼叫 [`invalidate_security_toggle_cache`] 清掉對應的
-/// 快取項目——管理員按下開關，下一個請求就看得到新值，不必被動等 10 秒 TTL
-/// 過期，避免「我明明已經關掉了，怎麼還被擋」這種困惑。
-const SECURITY_SETTING_CACHE_TTL: Duration = Duration::from_secs(10);
+/// Local hot-path cache for the two security toggles. Each in-process write
+/// increments a generation; reads that started before invalidation must retry,
+/// not publish (or return) an older DB value. Other processes cannot receive
+/// this invalidation, so a short TTL bounds their cache staleness when all
+/// processes share the same SQLite database. Independent databases are not
+/// synchronized by this mechanism.
+const SECURITY_SETTING_CACHE_TTL: Duration = Duration::from_secs(1);
 
-static SECURITY_SETTING_CACHE: once_cell::sync::Lazy<Mutex<HashMap<&'static str, (Instant, bool)>>> =
-    once_cell::sync::Lazy::new(|| Mutex::new(HashMap::new()));
+#[derive(Default)]
+struct SecurityToggleEntry {
+    generation: u64,
+    next_load_id: u64,
+    cached: Option<(Instant, bool, u64)>,
+}
 
-/// 讀快取；命中且還沒過 TTL 才回傳 `Some`，否則 `None`（呼叫端自己查 DB，
-/// 查完後再呼叫 [`store_security_toggle_cache`] 寫回去——這裡刻意不負責
-/// 查詢本身，兩個呼叫端的「查不到／查詢失敗時要怎麼辦」政策並不相同，
-/// 硬塞進同一支共用函式只會讓邏輯變難讀，不值得為了省幾行重複程式碼）。
-async fn cached_security_toggle(key: &str) -> Option<bool> {
-    let cache = SECURITY_SETTING_CACHE.lock().await;
-    cache.get(key).and_then(|(at, value)| {
-        if Instant::now().saturating_duration_since(*at) < SECURITY_SETTING_CACHE_TTL {
-            Some(*value)
-        } else {
-            None
+#[derive(Default)]
+struct SecurityToggleCache {
+    entries: HashMap<&'static str, SecurityToggleEntry>,
+}
+
+enum SecurityToggleLookup {
+    Cached(bool),
+    Load { generation: u64, load_id: u64, started_at: Instant },
+}
+
+impl SecurityToggleCache {
+    fn lookup(&mut self, key: &'static str, now: Instant) -> SecurityToggleLookup {
+        let entry = self.entries.entry(key).or_default();
+        if let Some((at, value, _)) = entry.cached {
+            if now.saturating_duration_since(at) < SECURITY_SETTING_CACHE_TTL {
+                return SecurityToggleLookup::Cached(value);
+            }
         }
-    })
+        entry.next_load_id = entry.next_load_id.wrapping_add(1);
+        SecurityToggleLookup::Load { generation: entry.generation, load_id: entry.next_load_id, started_at: now }
+    }
+
+    fn finish_load(&mut self, key: &'static str, generation: u64, load_id: u64, started_at: Instant, value: bool) -> bool {
+        let entry = self.entries.entry(key).or_default();
+        if entry.generation != generation {
+            return false;
+        }
+        // A slower, older read must not overwrite a newer completed read.
+        if entry.cached.is_some_and(|(_, _, cached_id)| cached_id > load_id) {
+            return false;
+        }
+        // Timestamp from BEFORE the DB read. A slow read must not extend the
+        // stale window for another process that commits while it is in flight.
+        entry.cached = Some((started_at, value, load_id));
+        true
+    }
+
+    fn invalidate(&mut self, key: &'static str) {
+        let entry = self.entries.entry(key).or_default();
+        entry.generation = entry.generation.wrapping_add(1);
+        entry.cached = None;
+    }
 }
 
-async fn store_security_toggle_cache(key: &'static str, value: bool) {
-    let mut cache = SECURITY_SETTING_CACHE.lock().await;
-    cache.insert(key, (Instant::now(), value));
+static SECURITY_SETTING_CACHE: once_cell::sync::Lazy<Mutex<SecurityToggleCache>> =
+    once_cell::sync::Lazy::new(|| Mutex::new(SecurityToggleCache::default()));
+
+async fn invalidate_security_toggle_cache(key: &'static str) {
+    SECURITY_SETTING_CACHE.lock().await.invalidate(key);
 }
 
-/// 寫入開關後立刻呼叫，清掉快取——見上方模組註解。沒有這個 key 的快取項目時
-/// `remove` 本來就是沒事發生，呼叫端不需要先判斷快取是否存在。
-async fn invalidate_security_toggle_cache(key: &str) {
-    let mut cache = SECURITY_SETTING_CACHE.lock().await;
-    cache.remove(key);
+/// No mutex is held over the DB await. A generation mismatch forces a fresh
+/// read; this also prevents the original in-flight caller from using stale data
+/// after an in-process setting change, not merely stale cache insertion.
+async fn security_toggle_enabled(state: &AdminWebState, key: &'static str, label: &'static str) -> bool {
+    loop {
+        let (generation, load_id, started_at) = match SECURITY_SETTING_CACHE.lock().await.lookup(key, Instant::now()) {
+            SecurityToggleLookup::Cached(value) => return value,
+            SecurityToggleLookup::Load { generation, load_id, started_at } => (generation, load_id, started_at),
+        };
+        let value = match state.accounts_db.get_security_setting(key).await {
+            Ok(Some(value)) => value.trim() == "1",
+            Ok(None) => true,
+            Err(error) => {
+                // Preserve existing fail-open behavior; an unavailable DB is
+                // not silently converted to a different access policy here.
+                warn!(error = %error, setting = label, "讀取安全性開關失敗，暫不啟用限制");
+                false
+            }
+        };
+        if SECURITY_SETTING_CACHE.lock().await.finish_load(key, generation, load_id, started_at, value) {
+            return value;
+        }
+    }
 }
 
 /// 讀取「僅限台灣 IP 存取 /admin」開關的生效值。
@@ -647,23 +693,7 @@ async fn invalidate_security_toggle_cache(key: &str) {
 ///   與既有 `ip_is_blacklisted` 讀取失敗時「暫不拒絕請求」同一套保守原則：
 ///   安全性開關本身壞掉，不該連帶把整個台灣的使用者一起鎖在外面。
 async fn geo_restrict_admin_enabled(state: &AdminWebState) -> bool {
-    if let Some(cached) = cached_security_toggle(crate::db::GEO_RESTRICT_ADMIN_KEY).await {
-        return cached;
-    }
-    let value = match state
-        .accounts_db
-        .get_security_setting(crate::db::GEO_RESTRICT_ADMIN_KEY)
-        .await
-    {
-        Ok(Some(value)) => value.trim() == "1",
-        Ok(None) => true,
-        Err(error) => {
-            warn!(error = %error, "讀取「僅限台灣 IP 存取」開關失敗，暫不擋國外 IP");
-            false
-        }
-    };
-    store_security_toggle_cache(crate::db::GEO_RESTRICT_ADMIN_KEY, value).await;
-    value
+    security_toggle_enabled(state, crate::db::GEO_RESTRICT_ADMIN_KEY, "geo_restrict_admin").await
 }
 
 /// 設定檔 `adapters.admin_web.login_home_countries` 當「本國」清單用；
@@ -837,25 +867,7 @@ fn hosting_blocked_json_response() -> Response {
 /// 讀取「封鎖雲端／VPS機房 IP」開關的生效值；預設值／失敗時的保守方向與
 /// `geo_restrict_admin_enabled` 完全一致（見其文件註解），不重複贅述。
 async fn hosting_ip_block_enabled(state: &AdminWebState) -> bool {
-    // SECURITY_SETTING_CACHE_V1：這支掛在全站中介層上，短 TTL 快取見
-    // `cached_security_toggle` 模組註解。
-    if let Some(cached) = cached_security_toggle(crate::db::HOSTING_IP_BLOCK_KEY).await {
-        return cached;
-    }
-    let value = match state
-        .accounts_db
-        .get_security_setting(crate::db::HOSTING_IP_BLOCK_KEY)
-        .await
-    {
-        Ok(Some(value)) => value.trim() == "1",
-        Ok(None) => true,
-        Err(error) => {
-            warn!(error = %error, "讀取「封鎖雲端／VPS機房 IP」開關失敗，暫不擋機房 IP");
-            false
-        }
-    };
-    store_security_toggle_cache(crate::db::HOSTING_IP_BLOCK_KEY, value).await;
-    value
+    security_toggle_enabled(state, crate::db::HOSTING_IP_BLOCK_KEY, "hosting_ip_block").await
 }
 
 async fn reject_hosting_ip_middleware(
@@ -5863,5 +5875,61 @@ mod auth_rate_backend_status_tests {
         assert_eq!(auth_rate_check(Err(())).unwrap_err().status(), StatusCode::SERVICE_UNAVAILABLE);
         assert!(!auth_rate_check(Ok(false)).unwrap());
         assert!(auth_rate_check(Ok(true)).unwrap());
+    }
+}
+
+#[cfg(test)]
+mod security_toggle_cache_generation_tests {
+    use super::{SecurityToggleCache, SecurityToggleLookup, SECURITY_SETTING_CACHE_TTL};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn invalidation_rejects_inflight_old_load_and_keeps_other_key() {
+        let mut cache = SecurityToggleCache::default();
+        let now = Instant::now();
+        let (generation, load_id) = match cache.lookup("geo", now) {
+            SecurityToggleLookup::Load { generation, load_id, .. } => (generation, load_id),
+            _ => panic!("expected cache miss"),
+        };
+        let (other_generation, other_load_id) = match cache.lookup("hosting", now) {
+            SecurityToggleLookup::Load { generation, load_id, .. } => (generation, load_id),
+            _ => panic!("expected cache miss"),
+        };
+        assert!(cache.finish_load("hosting", other_generation, other_load_id, now, true));
+        cache.invalidate("geo");
+        assert!(!cache.finish_load("geo", generation, load_id, now, false));
+        assert!(matches!(cache.lookup("geo", now), SecurityToggleLookup::Load { .. }));
+        assert!(matches!(cache.lookup("hosting", now), SecurityToggleLookup::Cached(true)));
+    }
+
+    #[test]
+    fn slower_older_load_cannot_replace_newer_value() {
+        let mut cache = SecurityToggleCache::default();
+        let first = Instant::now();
+        let second = first + Duration::from_millis(1);
+        let (generation, first_id) = match cache.lookup("geo", first) {
+            SecurityToggleLookup::Load { generation, load_id, .. } => (generation, load_id),
+            _ => panic!("expected cache miss"),
+        };
+        let second_id = match cache.lookup("geo", second) {
+            SecurityToggleLookup::Load { load_id, .. } => load_id,
+            _ => panic!("expected cache miss"),
+        };
+        assert!(cache.finish_load("geo", generation, second_id, second, true));
+        assert!(!cache.finish_load("geo", generation, first_id, first, false));
+        assert!(matches!(cache.lookup("geo", second), SecurityToggleLookup::Cached(true)));
+    }
+
+    #[test]
+    fn ttl_starts_before_database_read_and_bounds_stale_results() {
+        let mut cache = SecurityToggleCache::default();
+        let now = Instant::now();
+        let (generation, load_id) = match cache.lookup("geo", now) {
+            SecurityToggleLookup::Load { generation, load_id, .. } => (generation, load_id),
+            _ => panic!("expected cache miss"),
+        };
+        assert!(cache.finish_load("geo", generation, load_id, now, false));
+        assert!(matches!(cache.lookup("geo", now + Duration::from_millis(500)), SecurityToggleLookup::Cached(false)));
+        assert!(matches!(cache.lookup("geo", now + SECURITY_SETTING_CACHE_TTL), SecurityToggleLookup::Load { .. }));
     }
 }

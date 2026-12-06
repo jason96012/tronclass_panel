@@ -39,6 +39,60 @@ const COURSE_FETCH_MAX_COURSES: usize = 500;
 /// 只拿到第 1 頁，絕大多數作業會因缺少繳交旗標而被誤判成「未繳交」。
 const HOMEWORK_ACTIVITIES_PAGE_SIZE: u64 = 300;
 
+/// Only retry transient, read-only requests once. Never print reqwest errors:
+/// they can contain a URL (and possibly sensitive query parameters).
+const HOMEWORK_RETRY_DELAY_MS: u64 = 750;
+const HOMEWORK_MAX_RETRY_AFTER_SECS: u64 = 5;
+
+fn homework_request_error_kind(error: &reqwest::Error) -> &'static str {
+    if error.is_timeout() { "timeout" }
+    else if error.is_connect() { "connect_or_dns_or_tls" }
+    else if error.is_redirect() { "redirect" }
+    else if error.is_body() { "body" }
+    else if error.is_builder() { "request_build" }
+    else { "request_or_transport" }
+}
+
+async fn homework_get(client: &reqwest::Client, url: &str) -> std::result::Result<reqwest::Response, reqwest::Error> {
+    // Deterministic per-URL spreading keeps a single failed batch from retrying
+    // all courses at the same instant, without logging the URL.
+    let spread_ms = url.bytes().fold(0u64, |sum, b| sum.wrapping_mul(31).wrapping_add(b as u64)) % 400;
+    for attempt in 0..2 {
+        match client.get(url).send().await {
+            Ok(resp) => {
+                let status = resp.status();
+                let retryable = status == StatusCode::TOO_MANY_REQUESTS
+                    || matches!(status.as_u16(), 500 | 502 | 503 | 504);
+                if attempt == 0 && retryable {
+                    let retry_after = resp.headers().get(reqwest::header::RETRY_AFTER);
+                    // Do not violate an upstream Retry-After we cannot parse or
+                    // cannot honor within our short latency budget.
+                    let delay = match retry_after {
+                        None => Some(std::time::Duration::from_millis(HOMEWORK_RETRY_DELAY_MS + spread_ms)),
+                        Some(value) => value.to_str().ok().and_then(|s| s.trim().parse::<u64>().ok())
+                            .filter(|secs| *secs <= HOMEWORK_MAX_RETRY_AFTER_SECS)
+                            .map(|secs| std::time::Duration::from_secs(secs) + std::time::Duration::from_millis(spread_ms)),
+                    };
+                    if let Some(delay) = delay {
+                        drop(resp);
+                        tokio::time::sleep(delay).await;
+                        continue;
+                    }
+                }
+                return Ok(resp);
+            }
+            Err(error) => {
+                if attempt == 0 && (error.is_timeout() || error.is_connect()) {
+                    tokio::time::sleep(std::time::Duration::from_millis(HOMEWORK_RETRY_DELAY_MS + spread_ms)).await;
+                    continue;
+                }
+                return Err(error);
+            }
+        }
+    }
+    unreachable!("homework retry loop always returns on its final attempt")
+}
+
 // ─── 資料模型 ─────────────────────────────────────────────────────────────────
 
 /// 統一標準化的 Tronclass 作業/測驗資料結構
@@ -110,6 +164,44 @@ impl TronclassTodoItem {
 // ─── API 客戶端重寫實作 ───────────────────────────────────────────────────────
 
 impl super::ApiClient {
+    /// Global sources are optional individually. Diagnostics never log URLs,
+    /// response bodies, cookies or user data; 401/login redirects still trigger
+    /// the caller's existing re-authentication flow.
+    async fn fetch_homework_source_json(&self, url: &str, source: &'static str) -> Result<Option<serde_json::Value>> {
+        let resp = match homework_get(&self.client, url).await {
+            Ok(resp) => resp,
+            Err(error) => {
+                warn!(source, reason = homework_request_error_kind(&error), "作業來源請求失敗；保留既有快照");
+                return Err(miette::miette!("作業來源 {source} 暫時無法連線；保留既有快照"));
+            }
+        };
+        if resp.status() == StatusCode::UNAUTHORIZED || resp.url().path().contains("/login") {
+            return Err(miette::miette!(crate::api::ApiError::Unauthorized));
+        }
+        if !resp.status().is_success() {
+            let status = resp.status();
+            warn!(source, %status, "作業來源回應失敗");
+            if status == StatusCode::TOO_MANY_REQUESTS || status.is_server_error() {
+                return Err(miette::miette!("作業來源 {source} 暫時無法使用（HTTP {status}）；保留既有快照"));
+            }
+            return Ok(None);
+        }
+        let bytes = match resp.bytes().await {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                warn!(source, reason = homework_request_error_kind(&error), "作業來源讀取失敗；保留既有快照");
+                return Err(miette::miette!("作業來源 {source} 讀取失敗；保留既有快照"));
+            }
+        };
+        match serde_json::from_slice::<serde_json::Value>(&bytes) {
+            Ok(value) => Ok(Some(value)),
+            Err(_) => {
+                warn!(source, reason = "invalid_json", "作業來源格式無法解析");
+                Ok(None)
+            }
+        }
+    }
+
     /// 取得使用者的所有作業與待辦事項
     #[instrument(skip(self))]
     pub async fn get_todos(&self) -> Result<Vec<TronclassTodoItem>> {
@@ -141,22 +233,12 @@ impl super::ApiClient {
         let todos_url = format!("{}/api/todos", self.base_url);
         debug!(url = %todos_url, "正在查詢 Tronclass 全域待辦清單 /api/todos");
 
-        if let Ok(resp) = self.client.get(&todos_url).send().await {
-            let status = resp.status();
-            if status == StatusCode::UNAUTHORIZED {
-                return Err(miette::miette!(crate::api::ApiError::Unauthorized));
-            }
-            if status.is_success() {
-                if let Ok(body_bytes) = resp.bytes().await {
-                    if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&body_bytes) {
-                        todos_source_ok = has_todos_container(&json_val);
-                        let items = parse_todos_json(&json_val, None, None);
-                        for item in items {
-                            if seen_ids.insert(item.id) {
-                                results.push(item);
-                            }
-                        }
-                    }
+        if let Some(json_val) = self.fetch_homework_source_json(&todos_url, "todos").await? {
+            todos_source_ok = has_todos_container(&json_val);
+            let items = parse_todos_json(&json_val, None, None);
+            for item in items {
+                if seen_ids.insert(item.id) {
+                    results.push(item);
                 }
             }
         }
@@ -167,232 +249,226 @@ impl super::ApiClient {
         let my_courses_url = format!("{}/api/my-courses", self.base_url);
         debug!(url = %my_courses_url, "正在查詢學生修課清單 /api/my-courses");
 
-        if let Ok(resp) = self.client.get(&my_courses_url).send().await {
-            let status = resp.status();
-            if status == StatusCode::UNAUTHORIZED {
-                return Err(miette::miette!(crate::api::ApiError::Unauthorized));
+        if let Some(json_val) = self.fetch_homework_source_json(&my_courses_url, "my_courses").await? {
+            courses_source_ok = course_array(&json_val).is_some();
+            // CURRENT_SEMESTER_ONLY_V1
+            // 只保留當前學期仍在進行的課程，避免作業頁混入上學期／已封存
+            // 課程的舊作業。無法判斷學期的課程一律保留（寧可多顯示）。
+            //
+            // HOMEWORK_INCLUDE_ALL_SEMESTERS_V1
+            // 放寬時**跳過**這個課程過濾，讓所有課程（含非當前學期的舊課）
+            // 的作業與測驗都會被抓取——這是讓「舊作業/測驗」出現的
+            // 關鍵，否則那些含測驗/舊作業的課程會先被整門剔除，
+            // 它們的 /activities、/exams 根本不會被抓。
+            let all_courses = parse_course_briefs(&json_val);
+            let total_courses = all_courses.len();
+
+            // STRICT_CURRENT_SEMESTER_V1：記下每門課的學期判定，
+            // 供最終嚴格過濾（無截止時間項目）使用。
+            for course in &all_courses {
+                course_current.insert(course.id, course.is_current);
             }
-            if status.is_success() {
-                if let Ok(body_bytes) = resp.bytes().await {
-                    if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&body_bytes) {
-                        courses_source_ok = course_array(&json_val).is_some();
-                        // CURRENT_SEMESTER_ONLY_V1
-                        // 只保留當前學期仍在進行的課程，避免作業頁混入上學期／已封存
-                        // 課程的舊作業。無法判斷學期的課程一律保留（寧可多顯示）。
-                        //
-                        // HOMEWORK_INCLUDE_ALL_SEMESTERS_V1
-                        // 放寬時**跳過**這個課程過濾，讓所有課程（含非當前學期的舊課）
-                        // 的作業與測驗都會被抓取——這是讓「舊作業/測驗」出現的
-                        // 關鍵，否則那些含測驗/舊作業的課程會先被整門剔除，
-                        // 它們的 /activities、/exams 根本不會被抓。
-                        let all_courses = parse_course_briefs(&json_val);
-                        let total_courses = all_courses.len();
 
-                        // STRICT_CURRENT_SEMESTER_V1：記下每門課的學期判定，
-                        // 供最終嚴格過濾（無截止時間項目）使用。
-                        for course in &all_courses {
-                            course_current.insert(course.id, course.is_current);
-                        }
+            // CURRENT_SEMESTER_ONLY_V1（全域待辦回溯過濾）
+            // 步驟 1 的 /api/todos 不帶課程過濾：舊課的作業（尤其
+            // 是沒有截止時間、躲過第二道學期起點防線的項目）會從
+            // 這裡漏進作業頁。以這裡判定出的「非當前學期課程」id
+            // 集合回頭過濾步驟 1 已收集的項目；course_id 缺漏一律
+            // 保留（寧可多顯示）。放寬旗標開啟時一併跳過。
+            if !include_all_semesters {
+                let excluded_course_ids: HashSet<u64> = all_courses
+                    .iter()
+                    .filter(|course| course.is_current == Some(false))
+                    .map(|course| course.id)
+                    .collect();
+                let removed = retain_only_current_course_items(
+                    &mut results,
+                    &excluded_course_ids,
+                );
+                if removed > 0 {
+                    debug!(
+                        removed,
+                        "已自全域待辦移除非當前學期課程的項目"
+                    );
+                }
+            }
 
-                        // CURRENT_SEMESTER_ONLY_V1（全域待辦回溯過濾）
-                        // 步驟 1 的 /api/todos 不帶課程過濾：舊課的作業（尤其
-                        // 是沒有截止時間、躲過第二道學期起點防線的項目）會從
-                        // 這裡漏進作業頁。以這裡判定出的「非當前學期課程」id
-                        // 集合回頭過濾步驟 1 已收集的項目；course_id 缺漏一律
-                        // 保留（寧可多顯示）。放寬旗標開啟時一併跳過。
-                        if !include_all_semesters {
-                            let excluded_course_ids: HashSet<u64> = all_courses
-                                .iter()
-                                .filter(|course| course.is_current == Some(false))
-                                .map(|course| course.id)
-                                .collect();
-                            let removed = retain_only_current_course_items(
-                                &mut results,
-                                &excluded_course_ids,
+            let courses: Vec<_> = if include_all_semesters {
+                all_courses
+            } else {
+                all_courses
+                    .into_iter()
+                    .filter(|course| course.is_current != Some(false))
+                    .collect()
+            };
+            if courses.len() < total_courses {
+                debug!(
+                    total = total_courses,
+                    kept = courses.len(),
+                    skipped = total_courses - courses.len(),
+                    "已略過非當前學期課程"
+                );
+            }
+            // CONCURRENT_COURSE_FETCH_V1
+            // 原本是循序 for 迴圈，每門課要等 2 個請求依序回來；
+            // 9 門課 = 18 次往返，網路稍慢就要 5～10 秒，作業頁一直轉圈。
+            // 改用 buffer_unordered 同時發送，耗時由「總和」變成「最慢的那批」。
+            //
+            // EXAM_ENDPOINT_V1
+            // 淡江 iClass 的「測驗/考試」只透過 `/api/courses/{id}/exams` 提供
+            // （type = "exam"，含 QUIZ / Mid-Term / Final 等，皆帶 end_time）。
+            // 「作業/活動」端點只會回 homework/material/web_link/page/...，
+            // 不會有測驗；若漏抓 exams，測驗就永遠進不了待辦、也不會發截止提醒。
+            // 因此每門課多抓一筆 /exams。
+            if courses.len() > COURSE_FETCH_MAX_COURSES {
+                return Err(miette::miette!("課程數超過安全上限；保留既有快照"));
+            }
+            // 每批完成再處理下一批，避免把所有課程請求一次排入記憶體。
+            // 既有每批最多 8 個並行請求，批次之間稍作間隔。
+            let course_list: Vec<CourseBrief> = courses;
+            let mut merged: HashMap<u64, TronclassTodoItem> = HashMap::new();
+            for (batch_index, batch) in course_list.chunks(COURSE_FETCH_BATCH_SIZE).enumerate() {
+                if batch_index > 0 {
+                    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                }
+            // SUBMISSION_PAGINATION_V1
+            // 第三個布林 = 是否要做分頁抓取。只有 `/homework-activities`
+            // 需要分頁（因為它帶正確的 submitted 旗標且預設只有 10 筆／頁）；
+            // `/activities` 的 homework 雖然也會回傳，但 submitted 一律為
+            // null（無法判斷繳交）——它只提供「項目存在」而非「是否已繳」。
+            let mut request_urls = Vec::with_capacity(batch.len() * 3);
+            for course in batch {
+                request_urls.push((
+                    format!(
+                        "{}/api/courses/{}/homework-activities",
+                        self.base_url, course.id
+                    ),
+                    course.id,
+                    course.name.clone(),
+                    true,
+                ));
+                request_urls.push((
+                    format!("{}/api/courses/{}/activities", self.base_url, course.id),
+                    course.id,
+                    course.name.clone(),
+                    false,
+                ));
+                request_urls.push((
+                    format!("{}/api/courses/{}/exams", self.base_url, course.id),
+                    course.id,
+                    course.name.clone(),
+                    false,
+                ));
+            }
+
+            // SUBMISSION_PAGINATION_V1
+            // paginate = true 的端點（homework-activities）會依 `pages` 遍歷所有頁，
+            // 確保拿到每一個 homework 及其正確的 submitted 旗標。
+            let fetched: Vec<miette::Result<Vec<TronclassTodoItem>>> =
+                futures::stream::iter(request_urls.into_iter().map(
+                    |(url, course_id, course_name, paginate)| async move {
+                        let mut all_items = Vec::new();
+                        let mut page: u64 = 1;
+                        loop {
+                            let effective_url = format!(
+                                "{url}?page={page}&page_size={HOMEWORK_ACTIVITIES_PAGE_SIZE}"
                             );
-                            if removed > 0 {
-                                debug!(
-                                    removed,
-                                    "已自全域待辦移除非當前學期課程的項目"
-                                );
-                            }
-                        }
-
-                        let courses: Vec<_> = if include_all_semesters {
-                            all_courses
-                        } else {
-                            all_courses
-                                .into_iter()
-                                .filter(|course| course.is_current != Some(false))
-                                .collect()
-                        };
-                        if courses.len() < total_courses {
-                            debug!(
-                                total = total_courses,
-                                kept = courses.len(),
-                                skipped = total_courses - courses.len(),
-                                "已略過非當前學期課程"
-                            );
-                        }
-                        // CONCURRENT_COURSE_FETCH_V1
-                        // 原本是循序 for 迴圈，每門課要等 2 個請求依序回來；
-                        // 9 門課 = 18 次往返，網路稍慢就要 5～10 秒，作業頁一直轉圈。
-                        // 改用 buffer_unordered 同時發送，耗時由「總和」變成「最慢的那批」。
-                        //
-                        // EXAM_ENDPOINT_V1
-                        // 淡江 iClass 的「測驗/考試」只透過 `/api/courses/{id}/exams` 提供
-                        // （type = "exam"，含 QUIZ / Mid-Term / Final 等，皆帶 end_time）。
-                        // 「作業/活動」端點只會回 homework/material/web_link/page/...，
-                        // 不會有測驗；若漏抓 exams，測驗就永遠進不了待辦、也不會發截止提醒。
-                        // 因此每門課多抓一筆 /exams。
-                        if courses.len() > COURSE_FETCH_MAX_COURSES {
-                            return Err(miette::miette!("課程數超過安全上限；保留既有快照"));
-                        }
-                        // 每批完成再處理下一批，避免把所有課程請求一次排入記憶體。
-                        // 既有每批最多 8 個並行請求，批次之間稍作間隔。
-                        let course_list: Vec<CourseBrief> = courses;
-                        let mut merged: HashMap<u64, TronclassTodoItem> = HashMap::new();
-                        for (batch_index, batch) in course_list.chunks(COURSE_FETCH_BATCH_SIZE).enumerate() {
-                            if batch_index > 0 {
-                                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-                            }
-                        // SUBMISSION_PAGINATION_V1
-                        // 第三個布林 = 是否要做分頁抓取。只有 `/homework-activities`
-                        // 需要分頁（因為它帶正確的 submitted 旗標且預設只有 10 筆／頁）；
-                        // `/activities` 的 homework 雖然也會回傳，但 submitted 一律為
-                        // null（無法判斷繳交）——它只提供「項目存在」而非「是否已繳」。
-                        let mut request_urls = Vec::with_capacity(batch.len() * 3);
-                        for course in batch {
-                            request_urls.push((
-                                format!(
-                                    "{}/api/courses/{}/homework-activities",
-                                    self.base_url, course.id
-                                ),
-                                course.id,
-                                course.name.clone(),
-                                true,
-                            ));
-                            request_urls.push((
-                                format!("{}/api/courses/{}/activities", self.base_url, course.id),
-                                course.id,
-                                course.name.clone(),
-                                false,
-                            ));
-                            request_urls.push((
-                                format!("{}/api/courses/{}/exams", self.base_url, course.id),
-                                course.id,
-                                course.name.clone(),
-                                false,
-                            ));
-                        }
-
-                        // SUBMISSION_PAGINATION_V1
-                        // paginate = true 的端點（homework-activities）會依 `pages` 遍歷所有頁，
-                        // 確保拿到每一個 homework 及其正確的 submitted 旗標。
-                        let fetched: Vec<miette::Result<Vec<TronclassTodoItem>>> =
-                            futures::stream::iter(request_urls.into_iter().map(
-                                |(url, course_id, course_name, paginate)| async move {
-                                    let mut all_items = Vec::new();
-                                    let mut page: u64 = 1;
-                                    loop {
-                                        let effective_url = format!(
-                                            "{url}?page={page}&page_size={HOMEWORK_ACTIVITIES_PAGE_SIZE}"
-                                        );
-                                        let Ok(resp) = self.client.get(&effective_url).send().await else {
-                                            warn!(course_id, page, "作業來源請求失敗，清單可能不完整");
-                                            if paginate { return Err(miette::miette!("課程作業來源請求失敗；保留既有快照")); }
-                                            break;
-                                        };
-                                        if resp.status() == StatusCode::UNAUTHORIZED {
-                                            return Err(miette::miette!(crate::api::ApiError::Unauthorized));
-                                        }
-                                        if !resp.status().is_success() {
-                                            warn!(course_id, page, status = %resp.status(), "作業來源回應失敗，清單可能不完整");
-                                            if paginate { return Err(miette::miette!("課程作業來源回應失敗；保留既有快照")); }
-                                            break;
-                                        }
-                                        let Ok(bytes) = resp.bytes().await else {
-                                            warn!(course_id, page, "作業來源讀取失敗，清單可能不完整");
-                                            if paginate { return Err(miette::miette!("課程作業來源讀取失敗；保留既有快照")); }
-                                            break;
-                                        };
-                                        let Ok(json) =
-                                            serde_json::from_slice::<serde_json::Value>(&bytes)
-                                        else {
-                                            warn!(course_id, page, "作業來源 JSON 無法解析，清單可能不完整");
-                                            if paginate { return Err(miette::miette!("課程作業來源格式錯誤；保留既有快照")); }
-                                            break;
-                                        };
-                                        if paginate && !has_todos_container(&json) {
-                                            return Err(miette::miette!("課程作業來源格式不完整；保留既有快照"));
-                                        }
-                                        all_items.extend(parse_todos_json(
-                                            &json,
-                                            Some(course_name.as_str()),
-                                            Some(course_id),
-                                        ));
-                                        if !paginate {
-                                            break;
-                                        }
-                                        // 依回傳的 pages 決定是否繼續下一頁（安全上限 200 頁）。
-                                        let pages = json
-                                            .get("pages")
-                                            .and_then(parse_u64)
-                                            .unwrap_or(1);
-                                        if page >= pages.max(1) {
-                                            break;
-                                        }
-                                        if page >= 200 {
-                                            return Err(miette::miette!("課程作業超過 200 頁的抓取上限；保留既有快照"));
-                                        }
-                                        page += 1;
-                                    }
-                                    Ok(all_items)
-                                },
-                            ))
-                            .buffer_unordered(COURSE_FETCH_CONCURRENCY)
-                            .collect()
-                            .await;
-
-                        // SUBMISSION_PAGINATION_V1
-                        // buffer_unordered 的完成順序不固定，而且同一份作業會同時出現在
-                        // homework-activities（submitted 正確）與 activities（submitted=null）
-                        // 兩個端點。合併時**優先採用「已繳交」版本**：因為 activities 的
-                        // 版本永遠是 submitted=false（欄位為 null），若任由它覆蓋，就會把
-                        // 其實已繳交的作業誤判成未繳交。
-                        for items in fetched {
-                            for item in items? {
-                                // SUBMISSION_PAGINATION_V1
-                                // 用 Entry 的互斥分支，避免把 item 同時移動進 and_modify 閉包與
-                                // or_insert（否則觸發 E0382）。occupied 分支只有在「新版本已繳交
-                                // 且舊版未繳」或「新版本帶分數而舊版沒有」時才用新版本覆蓋，
-                                // 否則保留舊版。（item 只在互斥的其中一個分支被移動，借用檢查器接受。）
-                                // HOMEWORK_SCORE_PREFER_V1：`/homework-activities` 的版本帶有
-                                // 使用者分數（`score`），`/activities` 與全域待辦的版本一律沒有；
-                                // 完成順序不固定，若無分數的版本先進來就會把分數蓋掉，
-                                // 因此「帶分數」也作為覆蓋條件之一。
-                                match merged.entry(item.id) {
-                                    std::collections::hash_map::Entry::Occupied(mut e) => {
-                                        merge_todo(e.get_mut(), item);
-                                    }
-                                    std::collections::hash_map::Entry::Vacant(v) => {
-                                        v.insert(item);
-                                    }
+                            let source = if paginate { "homework_activities" } else if url.ends_with("/exams") { "exams" } else { "activities" };
+                            let resp = match homework_get(&self.client, &effective_url).await {
+                                Ok(resp) => resp,
+                                Err(error) => {
+                                    warn!(course_id, page, source, reason = homework_request_error_kind(&error), "作業來源請求失敗，清單可能不完整");
+                                    return Err(miette::miette!("課程作業來源 {source} 請求失敗；保留既有快照"));
                                 }
+                            };
+                            if resp.status() == StatusCode::UNAUTHORIZED || resp.url().path().contains("/login") {
+                                return Err(miette::miette!(crate::api::ApiError::Unauthorized));
                             }
+                            if !resp.status().is_success() {
+                                warn!(course_id, page, source, status = %resp.status(), "作業來源回應失敗，清單可能不完整");
+                                if paginate || resp.status() == StatusCode::TOO_MANY_REQUESTS || resp.status().is_server_error() {
+                                    return Err(miette::miette!("課程作業來源 {source} 回應失敗；保留既有快照"));
+                                }
+                                break;
+                            }
+                            let Ok(bytes) = resp.bytes().await else {
+                                warn!(course_id, page, source, "作業來源讀取失敗，清單可能不完整");
+                                return Err(miette::miette!("課程作業來源 {source} 讀取失敗；保留既有快照"));
+                            };
+                            let Ok(json) =
+                                serde_json::from_slice::<serde_json::Value>(&bytes)
+                            else {
+                                warn!(course_id, page, source, "作業來源 JSON 無法解析，清單可能不完整");
+                                if paginate { return Err(miette::miette!("課程作業來源格式錯誤；保留既有快照")); }
+                                break;
+                            };
+                            if paginate && !has_todos_container(&json) {
+                                return Err(miette::miette!("課程作業來源格式不完整；保留既有快照"));
+                            }
+                            all_items.extend(parse_todos_json(
+                                &json,
+                                Some(course_name.as_str()),
+                                Some(course_id),
+                            ));
+                            if !paginate {
+                                break;
+                            }
+                            // 依回傳的 pages 決定是否繼續下一頁（安全上限 200 頁）。
+                            let pages = json
+                                .get("pages")
+                                .and_then(parse_u64)
+                                .unwrap_or(1);
+                            if page >= pages.max(1) {
+                                break;
+                            }
+                            if page >= 200 {
+                                return Err(miette::miette!("課程作業超過 200 頁的抓取上限；保留既有快照"));
+                            }
+                            page += 1;
                         }
-                        } // 完成本批後才處理下一批
-                        // HOMEWORK_SCORE_PREFER_V1：全域待辦（/api/todos）先進 results，
-                        // 同一份作業若也出現在逐課端點，優先採「已繳交／帶分數」的版本，
-                        // 避免 homework-activities 的分數被無分數的全域版本卡掉。
-                        for (_, item) in merged {
-                            if seen_ids.insert(item.id) {
-                                results.push(item);
-                            } else if let Some(existing) = results.iter_mut().find(|r| r.id == item.id) {
-                                merge_todo(existing, item);
-                            }
+                        Ok(all_items)
+                    },
+                ))
+                .buffer_unordered(COURSE_FETCH_CONCURRENCY)
+                .collect()
+                .await;
+
+            // SUBMISSION_PAGINATION_V1
+            // buffer_unordered 的完成順序不固定，而且同一份作業會同時出現在
+            // homework-activities（submitted 正確）與 activities（submitted=null）
+            // 兩個端點。合併時**優先採用「已繳交」版本**：因為 activities 的
+            // 版本永遠是 submitted=false（欄位為 null），若任由它覆蓋，就會把
+            // 其實已繳交的作業誤判成未繳交。
+            for items in fetched {
+                for item in items? {
+                    // SUBMISSION_PAGINATION_V1
+                    // 用 Entry 的互斥分支，避免把 item 同時移動進 and_modify 閉包與
+                    // or_insert（否則觸發 E0382）。occupied 分支只有在「新版本已繳交
+                    // 且舊版未繳」或「新版本帶分數而舊版沒有」時才用新版本覆蓋，
+                    // 否則保留舊版。（item 只在互斥的其中一個分支被移動，借用檢查器接受。）
+                    // HOMEWORK_SCORE_PREFER_V1：`/homework-activities` 的版本帶有
+                    // 使用者分數（`score`），`/activities` 與全域待辦的版本一律沒有；
+                    // 完成順序不固定，若無分數的版本先進來就會把分數蓋掉，
+                    // 因此「帶分數」也作為覆蓋條件之一。
+                    match merged.entry(item.id) {
+                        std::collections::hash_map::Entry::Occupied(mut e) => {
+                            merge_todo(e.get_mut(), item);
+                        }
+                        std::collections::hash_map::Entry::Vacant(v) => {
+                            v.insert(item);
                         }
                     }
+                }
+            }
+            } // 完成本批後才處理下一批
+            // HOMEWORK_SCORE_PREFER_V1：全域待辦（/api/todos）先進 results，
+            // 同一份作業若也出現在逐課端點，優先採「已繳交／帶分數」的版本，
+            // 避免 homework-activities 的分數被無分數的全域版本卡掉。
+            for (_, item) in merged {
+                if seen_ids.insert(item.id) {
+                    results.push(item);
+                } else if let Some(existing) = results.iter_mut().find(|r| r.id == item.id) {
+                    merge_todo(existing, item);
                 }
             }
         }
