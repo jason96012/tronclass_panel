@@ -903,16 +903,28 @@ pub(super) async fn csp_report_handler(
         _ => "unknown",
     };
     let message = format!("disposition={disposition} violated={directive} blocked={blocked}");
-    let details = format!("document={document} ip={ip}");
-    // 主控台一定輸出（在全站主控台上限內）。
-    tracing::warn!(target: "client:csp_violation", message = %message, details = %details, "CSP 違規報告");
+    let source = csp_source_class(report);
+    let line = csp_report_number(report, &["line-number", "lineNumber"]);
+    let column = csp_report_number(report, &["column-number", "columnNumber"]);
+    // Do not log source URLs, samples or policy contents: they may contain
+    // credentials. Only retain a coarse source class and numeric location.
+    let details = format!("document={document} ip={ip} source={source} line={line} column={column}");
+    // Report-only is not a blocked action. Unknown remains WARN: a legacy
+    // report without disposition cannot safely be classified by its URL.
+    let level = if disposition == "report-only" { "INFO" } else { "WARN" };
+    if level == "INFO" {
+        tracing::info!(target: "client:csp_report_only", message = %message, details = %details, "CSP 監測報告（未阻擋）");
+    } else {
+        tracing::warn!(target: "client:csp_violation", message = %message, details = %details, "CSP 違規報告");
+    }
     // 寫入 web_logs 受全站每分鐘 10 筆限制；超出的只留在主控台。
     if state
         .rate_limiter
         .check_limit_memory("csp-report-db-global", CSP_REPORT_MAX_DB_PER_MINUTE)
         .await
     {
-        crate::logs::record_system("WARN", "client:csp_violation", message, Some(details));
+        let source = if level == "INFO" { "client:csp_report_only" } else { "client:csp_violation" };
+        crate::logs::record_system(level, source, message, Some(details));
     }
     StatusCode::NO_CONTENT.into_response()
 }
@@ -924,6 +936,26 @@ fn csp_report_field(report: &serde_json::Value, keys: &[&str], max_chars: usize)
         .map(|raw| sanitize_client_field(raw, max_chars).replace('\n', " "))
         .find(|clean| !clean.is_empty())
         .unwrap_or_default()
+}
+
+/// Classify without logging attacker-controlled source URLs or query strings.
+fn csp_source_class(report: &serde_json::Value) -> &'static str {
+    let source = csp_report_field(report, &["source-file", "sourceFile"], 1024);
+    if source.is_empty() { return "unavailable"; }
+    if source == "inline" { return "inline"; }
+    if let Ok(url) = url::Url::parse(&source) {
+        if matches!(url.scheme(), "http" | "https") {
+            let path = url.path();
+            if path == "/scanner" { return "scanner-page"; }
+            if path.starts_with("/scanner/") { return "scanner-asset"; }
+            return "other-http-source";
+        }
+    }
+    "other-source"
+}
+
+fn csp_report_number(report: &serde_json::Value, keys: &[&str]) -> u64 {
+    keys.iter().filter_map(|key| report.get(*key).and_then(|v| v.as_u64())).next().unwrap_or(0)
 }
 
 /// 去掉 URL 的查詢字串與 fragment；非 URL 的字串（如 `inline`、`eval`）原樣保留。
@@ -1140,3 +1172,24 @@ pub(super) async fn client_log_handler(
     (StatusCode::NO_CONTENT, ()).into_response()
 }
 
+
+#[cfg(test)]
+mod csp_report_diagnostics_tests {
+    use super::{csp_report_number, csp_source_class};
+    use serde_json::json;
+
+    #[test]
+    fn classifies_source_without_returning_sensitive_url() {
+        assert_eq!(csp_source_class(&json!({"source-file":"https://example.test/scanner?token=secret"})), "scanner-page");
+        assert_eq!(csp_source_class(&json!({"sourceFile":"https://example.test/scanner/wechat/wasm.mjs"})), "scanner-asset");
+        assert_eq!(csp_source_class(&json!({"sourceFile":"https://example.test/private/secret"})), "other-http-source");
+        assert_eq!(csp_source_class(&json!({})), "unavailable");
+    }
+
+    #[test]
+    fn reads_both_report_formats_and_ignores_non_numbers() {
+        assert_eq!(csp_report_number(&json!({"line-number":42}), &["line-number", "lineNumber"]), 42);
+        assert_eq!(csp_report_number(&json!({"lineNumber":12}), &["line-number", "lineNumber"]), 12);
+        assert_eq!(csp_report_number(&json!({"lineNumber":"secret"}), &["line-number", "lineNumber"]), 0);
+    }
+}

@@ -443,6 +443,16 @@
     .mobilebar{display:none}
 
     /* 預覽視窗 */
+    /* SHARE_PREVIEW_PARITY_V1: share-page colours and media presentation. */
+    #previewModal .modal{background:#242b38;color:#e2e8f0}
+    #previewModal .modal-head{background:#0e1524;border-color:#1e293b;color:#e2e8f0;padding:12px 16px}
+    #previewModal #previewBody{display:block;background:#242b38;color:#e2e8f0;padding:16px;box-sizing:border-box;overflow:auto}
+    #previewModal #previewBody img{max-width:100%;max-height:none;height:auto;border-radius:8px;margin:0 auto}
+    #previewModal #previewBody video,#previewModal #previewBody audio{max-width:100%;display:block;margin:0 auto}
+    #previewModal #previewBody iframe{display:block;width:100%;height:100%;min-height:60vh;border:0;border-radius:8px;background:#fff}
+    #previewModal #previewBody pre{box-sizing:border-box;width:auto;height:auto;margin:0;padding:14px;background:#0f172a;color:#e2e8f0;border:1px solid #1e293b;border-radius:10px;overflow:auto;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+    #previewModal .share-preview-msg{padding:48px 18px;text-align:center;color:#94a3b8;border:1px dashed #334155;border-radius:14px;font-size:14px}
+
     .modal-backdrop{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.56)}
     .modal-backdrop.visible{display:flex}
     .modal{width:min(920px,100%);height:min(700px,88vh);display:grid;grid-template-rows:auto 1fr;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 24px 60px rgba(0,0,0,.32);overflow:hidden}
@@ -3021,40 +3031,91 @@
     }
     setPreviewOpen(true);
 
+    // SHARE_PREVIEW_PARITY_V1: match the public share page's format routing,
+    // but keep the authenticated preview/download endpoints and cancellation token.
+    const body = q('previewBody');
+    const mine = _previewToken;
+    const showMessage = (text) => {
+      if (previewCancelled(mine)) return;
+      const msg = document.createElement('div'); msg.className = 'share-preview-msg';
+      msg.textContent = text; body.replaceChildren(msg);
+    };
     if (IMAGE_PREVIEW_EXTS.includes(e)) {
-      // SVG 只透過 <img> 載入：img 上下文不會執行 script，即使檔案內含腳本也無效。
-      q('previewBody').innerHTML = '<img src="' + url + '">';
+      const image = document.createElement('img'); image.src = url; image.alt = '';
+      body.replaceChildren(image);
     } else if (e === 'pdf') {
-      // PDFJS_PREVIEW_V1: 用 PDF.js（Firefox 同款）本機渲染，canvas 逐頁畫出，
-      // 不靠瀏覽器原生 PDF 外掛 → 所有瀏覽器/手機一致，解決 iframe 空白。
-      // 若 PDF.js 未載入或解析失敗，退回原生 <iframe>。
-      await renderPdfPreview(url, path, e);
+      const frame = document.createElement('iframe'); frame.src = url;
+      frame.title = 'PDF 預覽'; body.replaceChildren(frame);
+    } else if (VIDEO_PREVIEW_EXTS.includes(e) || AUDIO_PREVIEW_EXTS.includes(e)) {
+      const media = document.createElement(VIDEO_PREVIEW_EXTS.includes(e) ? 'video' : 'audio');
+      media.src = url; media.controls = true; media.autoplay = true;
+      if (media.tagName === 'VIDEO') media.playsInline = true;
+      body.replaceChildren(media);
+    } else if (e === 'csv' || e === 'tsv' || TEXT_PREVIEW_EXTS.includes(e)) {
+      try {
+        const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) throw new Error('http ' + res.status);
+        const text = await res.text();
+        if (previewCancelled(mine)) return;
+        const pre = document.createElement('pre'); pre.textContent = text; body.replaceChildren(pre);
+      } catch (_) { showMessage('讀取失敗'); }
     } else if (isOfficePreview(e)) {
-      // SINGLE_CONTAINER_V1: PDF→PDF.js；舊版→Office Online；現代→本機解析。
-      await renderOfficeSmart(url, path, e, f.size);
-    } else if (VIDEO_PREVIEW_EXTS.includes(e)) {
-      q('previewBody').innerHTML = '<video src="' + url + '" controls autoplay></video>';
-    } else if (AUDIO_PREVIEW_EXTS.includes(e)) {
-      q('previewBody').innerHTML = '<audio src="' + url + '" controls autoplay></audio>';
-    } else if (e === 'csv' || e === 'tsv') {
       try {
-        const res = await fetch(url, { credentials: 'same-origin' });
-        const table = csvToTable(await res.text(), e === 'tsv' ? '\t' : ',');
-        q('previewBody').innerHTML = table || '<div class="empty">此檔案沒有內容</div>';
-      } catch(_) {
-        q('previewBody').innerHTML = '<div class="empty">無法預覽此檔案</div>';
-      }
-    } else if (TEXT_PREVIEW_EXTS.includes(e)) {
-      try {
-        const res = await fetch(url, { credentials: 'same-origin' });
-        // 一律以純文字顯示：html/xml 等格式也只看原始碼，不會被執行。
-        q('previewBody').innerHTML = '<pre>' + esc(await res.text()) + '</pre>';
-      } catch(_) {
-        q('previewBody').innerHTML = '<div class="empty">無法預覽此檔案</div>';
-      }
+        showMessage('載入中…');
+        const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) throw new Error('http ' + res.status);
+        const buf = await res.arrayBuffer();
+        if (previewCancelled(mine)) return;
+        const b = new Uint8Array(buf);
+        if (isPdfBytes(b)) {
+          // Share page renders Office-named PDF files with PDF.js.
+          if (window.__tronEnsureFileLib) await window.__tronEnsureFileLib('pdf');
+          if (previewCancelled(mine)) return;
+          if (!window.pdfjsLib) throw new Error('PDF 引擎未載入');
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/admin/static/js/pdf.worker.min.js';
+          showMessage('PDF 渲染中…');
+          const doc = await window.pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
+          if (previewCancelled(mine)) { doc.destroy(); return; }
+          _previewPdf = doc;
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;align-items:center';
+          for (let n = 1; n <= doc.numPages; n++) {
+            const page = await doc.getPage(n);
+            if (previewCancelled(mine)) return;
+            const vp = page.getViewport({ scale: 1.6 });
+            const canvas = document.createElement('canvas');
+            canvas.width = vp.width; canvas.height = vp.height;
+            canvas.style.cssText = 'max-width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.3)';
+            const task = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp });
+            _previewPdfTasks.push(task);
+            try { await task.promise; } finally { _previewPdfTasks = _previewPdfTasks.filter(t => t !== task); }
+            if (previewCancelled(mine)) return;
+            wrap.appendChild(canvas);
+          }
+          if (!previewCancelled(mine)) body.replaceChildren(wrap);
+        } else if (b.length > 1 && b[0] === 0x50 && b[1] === 0x4b) {
+          if (window.__tronEnsureFileLib) await window.__tronEnsureFileLib('office');
+          if (previewCancelled(mine)) return;
+          if (!window.TronOfficeView) throw new Error('Office 引擎未載入');
+          const html = await window.TronOfficeView.preview(buf, e);
+          if (previewCancelled(mine)) return;
+          body.innerHTML = html;
+          if (window.TronOfficeView.mount) window.TronOfficeView.mount(body, html);
+        } else {
+          // Same as public links without restricted sid; no new share link is created.
+          const embedRes = await fetch('/admin/api/files/office-embed?path=' + encodeURIComponent(path), { cache: 'no-store' });
+          if (!embedRes.ok) throw new Error('http ' + embedRes.status);
+          const data = await embedRes.json();
+          if (previewCancelled(mine)) return;
+          if (!data.public_path || !data.public_path.startsWith('/pub/office?')) throw new Error('無法取得預覽連結');
+          const frame = document.createElement('iframe');
+          frame.title = 'Office 預覽';
+          frame.src = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(location.origin + data.public_path);
+          body.replaceChildren(frame);
+        }
+      } catch (err) { showMessage('預覽失敗：' + ((err && err.message) || String(err))); }
     } else {
-      // 理論上不會走到（canPreview 已擋掉），但留個明確訊息而不是空白彈窗。
-      q('previewBody').innerHTML = '<div class="empty">此檔案格式不支援預覽，請按上方「下載」查看。</div>';
+      showMessage('此格式無法線上預覽');
     }
   }
 

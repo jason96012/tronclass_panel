@@ -977,10 +977,20 @@ else
   echo "[shop] 找不到 ./shop-static-server.sh，略過商店靜態站（shop.jasoncloudserver.me 會 502）"
 fi
 
-# ── TRAFFIC_SIM_V1：SIKQU10 交通號誌模擬器（127.0.0.1:26201）──
+# ── TRAFFIC_SIM_V1：SIKQU10 交通號誌模擬器（traffic.jasoncloudserver.me → 127.0.0.1:26201）──
+# Python HTTP sidecar（traffic/app.py），由 ./traffic-server.sh 在背景啟動（首次會自動透過
+# 單檔 uv 建立 traffic/.venv 並安裝預編 numpy/pandas wheel，不阻塞主程式開機、與 Rust binary 無關）。
+# 暫時停用：在面板環境變數設 TRAFFIC_ENABLE=0。
+# 移除模擬器：把這段與 watchdog_loop 裡的 traffic_watchdog 那行刪掉即可。
+# 網站檔案更新：bash ./traffic-server.sh stop → 換掉 traffic/* → bash ./traffic-server.sh start
 if [[ -f ./traffic-server.sh ]]; then
   source ./traffic-server.sh
+  echo "[ptero-start] traffic 模擬器在背景啟動（127.0.0.1:${TRF_PORT:-26201}）"
   traffic_start >> logs/traffic-boot.log 2>&1 &
+  echo $! > logs/traffic-boot.pid
+  disown || true
+else
+  echo "[traffic] 找不到 ./traffic-server.sh，略過交通模擬器（traffic.jasoncloudserver.me 會 502）"
 fi
 
 # 監控由本啟動程序建立的背景服務。Pterodactyl 只會監控啟動腳本的
@@ -1386,7 +1396,7 @@ watchdog_loop() {
     watchdog_start_opencode
     # HIYORI_SHOP_V1：商店靜態站（26200）健康檢查，掛掉自動重啟
     if declare -F shop_static_watchdog >/dev/null 2>&1; then shop_static_watchdog; fi
-    # TRAFFIC_SIM_V1：交通模擬器（26201）健康檢查
+    # TRAFFIC_SIM_V1：SIKQU10 交通模擬器（26201）健康檢查，掛掉自動重啟
     if declare -F traffic_watchdog >/dev/null 2>&1; then traffic_watchdog; fi
     cargo_auto_update_if_due || true
     if hot_rebuild_if_needed "$bin"; then

@@ -1972,6 +1972,21 @@ pub(super) async fn public_office_file_handler(
     .await
 }
 
+// Shared PDFs are embedded by the same-origin share page. The admin fallback
+// CSP otherwise supplies frame-ancestors 'none' to raw /pub/share responses,
+// blocking Chrome's PDF viewer. Never relax HTML, downloads, or errors.
+fn allow_same_origin_shared_pdf_preview(response: &mut Response, inline: bool) {
+    let is_pdf = response.headers().get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.eq_ignore_ascii_case("application/pdf"));
+    if inline && response.status().is_success() && is_pdf {
+        response.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"),
+        );
+    }
+}
+
 // SHARE_V1: 免登入「可預覽」分享頁。
 // 分享連結 = /pub/share?path=&exp=&sig=，純靠 HMAC 簽章＋時效驗證（與 /pub/office
 // 同一套金鑰），不帶任何 session/cookie。頁面本身不串流檔案內容，而是讓瀏覽器
@@ -2236,7 +2251,7 @@ pub(super) async fn public_share_preview_handler(
         }
         let disposition = if query.dl.as_deref() == Some("1") { "attachment" } else { "inline" };
         tracing::info!(path = %path, disposition, "pub share streaming raw file");
-        return stream_material_file_response(
+        let mut response = stream_material_file_response(
             full,
             disposition,
             Some("no-store"),
@@ -2246,6 +2261,8 @@ pub(super) async fn public_share_preview_handler(
             headers.get(header::IF_NONE_MATCH),
         )
         .await;
+        allow_same_origin_shared_pdf_preview(&mut response, disposition == "inline");
+        return response;
     }
     let rel_str = rel.to_string_lossy().into_owned();
     let ext = rel
@@ -2985,3 +3002,29 @@ pub(super) async fn admin_files_history_handler(
 }
 
 
+
+#[cfg(test)]
+mod shared_pdf_frame_policy_tests {
+    use super::*;
+
+    #[test]
+    fn only_successful_inline_pdf_allows_same_origin_framing() {
+        for (status, mime, inline, allowed) in [
+            (StatusCode::OK, "application/pdf", true, true),
+            (StatusCode::PARTIAL_CONTENT, "application/pdf", true, true),
+            (StatusCode::OK, "application/pdf", false, false),
+            (StatusCode::OK, "text/html", true, false),
+            (StatusCode::FORBIDDEN, "application/pdf", true, false),
+        ] {
+            let mut response = Response::builder().status(status)
+                .header(header::CONTENT_TYPE, mime)
+                .body(axum::body::Body::empty()).unwrap();
+            allow_same_origin_shared_pdf_preview(&mut response, inline);
+            let policy = response.headers().get(header::CONTENT_SECURITY_POLICY);
+            assert_eq!(policy.is_some(), allowed);
+            if let Some(policy) = policy {
+                assert!(policy.to_str().unwrap().contains("frame-ancestors 'self'"));
+            }
+        }
+    }
+}
