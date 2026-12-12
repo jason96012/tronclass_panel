@@ -263,8 +263,8 @@ fn inject_theme_raw(html: &str) -> String {
         // PWA_ICON_FULL_BLEED_V1：apple-touch-icon 不帶 sizes（Safari 只認一張 180 滿版圖，多餘屬性
         // 會讓部分版本走「依裝置挑尺寸」的舊路徑）；另補 rel="icon" PNG，Safari 分享面板／書籤
         // 找不到 favicon 時會退回「小圖墊白底」的顯示方式。
-        r#"<link rel="apple-touch-icon" href="/admin/pwa/apple-touch-icon.png?v=pwaicon9">"#,
-        r#"<link rel="icon" type="image/png" sizes="192x192" href="/admin/pwa/icon-192.png?v=pwaicon9">"#,
+        r#"<link rel="apple-touch-icon" href="/admin/pwa/apple-touch-icon.png?v=pwaicon10">"#,
+        r#"<link rel="icon" type="image/png" sizes="192x192" href="/admin/pwa/icon-192.png?v=pwaicon10">"#,
         r#"<meta name="apple-mobile-web-app-capable" content="yes">"#,
         r#"<meta name="mobile-web-app-capable" content="yes">"#,
         r#"<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">"#,

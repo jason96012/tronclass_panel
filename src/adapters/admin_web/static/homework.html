@@ -290,7 +290,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
   /* 頁籤橫捲：限制在卡片寬度內，超出的部分用捲動而非溢出。
      min-width:0 是關鍵 —— flex/grid 子項預設 min-width:auto 會撐開父層。 */
   .filter-tabs{
-    flex-wrap:nowrap!important;overflow-x:auto;gap:7px;
+    flex-wrap:wrap!important;overflow-x:visible;gap:7px;
     -webkit-overflow-scrolling:touch;scrollbar-width:none;
     scroll-snap-type:x proximity;scroll-padding-inline:2px;
     padding-bottom:3px;
@@ -2378,7 +2378,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
               </div>
               <div class="hw-meta-item">
                 <span class="hw-meta-label">開放時間</span>
-                <span class="hw-meta-val">${esc(formatDateTime(item.start_time))}</span>
+                <span class="hw-meta-val">${esc(item.start_time ? formatDateTime(item.start_time) : '未提供開放時間')}</span>
               </div>
               ${deadlineMetaHtml}
             </div>

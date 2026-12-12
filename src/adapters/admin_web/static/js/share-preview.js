@@ -51,12 +51,89 @@
       go(1);
     }).catch(function (e) { fail('PDF 解析失敗：' + ((e && e.message) || e)); });
   }
+  // Mobile native PDF iframe viewers may only show one page or not scroll.
+  // Render pages in the ordinary document scroll container instead. PDF.js
+  // uses the same signed URL and same-origin cookies; no new share is issued.
+  async function renderMobilePdf() {
+    if (!window.pdfjsLib) { fail('PDF 引擎未載入，請使用右上角下載'); return; }
+    stage.innerHTML = '<div class="msg">正在載入 PDF…</div>';
+    var loading = null, doc = null, observer = null, tasks = [], stopped = false;
+    window.addEventListener('pagehide', function () {
+      stopped = true;
+      if (observer) observer.disconnect();
+      tasks.forEach(function (t) { try { t.cancel(); } catch (_) {} });
+      if (loading) { try { loading.destroy(); } catch (_) {} }
+    }, { once: true });
+    try {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/pub/static/js/pdf.worker.min.js';
+      loading = window.pdfjsLib.getDocument({ url: RAW, withCredentials: true, isEvalSupported: false });
+      doc = await loading.promise;
+      if (stopped) return;
+      if (!doc.numPages) throw new Error('empty');
+      var first = await doc.getPage(1);
+      if (stopped) return;
+      var width = Math.max(200, Math.min(stage.clientWidth - 32, 1000));
+      var base = first.getViewport({ scale: 1 });
+      var height = Math.ceil(width * base.height / base.width);
+      var wrap = document.createElement('div'); wrap.className = 'share-pdf-pages';
+      var slots = [];
+      for (var i = 0; i < doc.numPages; i++) {
+        var slot = document.createElement('div'); slot.className = 'share-pdf-page';
+        slot.style.minHeight = height + 'px'; wrap.appendChild(slot); slots.push(slot);
+      }
+      stage.replaceChildren(wrap);
+      var painted = Object.create(null);
+      async function paint(index) {
+        if (stopped || painted[index]) return;
+        painted[index] = true;
+        try {
+          var page = index === 0 ? first : await doc.getPage(index + 1);
+          if (stopped) return;
+          var original = page.getViewport({ scale: 1 });
+          var vp = page.getViewport({ scale: width / original.width });
+          var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.ceil(vp.width * ratio); canvas.height = Math.ceil(vp.height * ratio);
+          canvas.style.width = Math.ceil(vp.width) + 'px';
+          slots[index].style.minHeight = Math.ceil(vp.height) + 'px';
+          slots[index].appendChild(canvas);
+          var task = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp,
+            transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
+          tasks.push(task);
+          try { await task.promise; } finally { tasks = tasks.filter(function (t) { return t !== task; }); }
+        } catch (_) {
+          if (!stopped) slots[index].textContent = '此頁無法顯示，請下載原檔。';
+        }
+      }
+      await paint(0);
+      if (stopped) return;
+      if (window.IntersectionObserver) {
+        observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var index = slots.indexOf(entry.target);
+            if (index >= 0) { observer.unobserve(entry.target); paint(index); }
+          });
+        }, { rootMargin: '600px 0px' });
+        slots.slice(1).forEach(function (item) { observer.observe(item); });
+      } else {
+        // Older browsers: keep memory usage bounded by rendering serially.
+        for (var n = 1; n < slots.length && !stopped; n++) await paint(n);
+      }
+    } catch (_) {
+      if (!stopped) fail('PDF 預覽無法載入，請使用右上角下載');
+    }
+  }
+
   if (!RAW) { fail('預覽位址不合法'); return; }
   report('load', 'ext=' + EXT);
   if (IMAGE.indexOf(EXT) >= 0) stage.innerHTML = '<img src="' + esc(RAW) + '" alt="">';
   else if (VIDEO.indexOf(EXT) >= 0) stage.innerHTML = '<video src="' + esc(RAW) + '" controls autoplay playsinline></video>';
   else if (AUDIO.indexOf(EXT) >= 0) stage.innerHTML = '<audio src="' + esc(RAW) + '" controls autoplay></audio>';
-  else if (EXT === 'pdf') stage.innerHTML = '<iframe src="' + esc(RAW) + '"></iframe>';
+  else if (EXT === 'pdf') {
+    if (window.matchMedia && window.matchMedia('(max-width: 820px)').matches) renderMobilePdf();
+    else stage.innerHTML = '<iframe src="' + esc(RAW) + '"></iframe>';
+  }
   else if (TEXT.indexOf(EXT) >= 0) {
     fetch(RAW, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
       .then(function (t) { var p = document.createElement('pre'); p.textContent = t; stage.innerHTML = ''; stage.appendChild(p); })

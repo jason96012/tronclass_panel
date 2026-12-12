@@ -3340,10 +3340,10 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
         .route("/admin/pwa/apple-touch-icon.png", get(pwa::apple_touch_icon_handler))
         // PWA_ICON_FULL_BLEED_V1：iOS 在找不到／忽略 <link> 時會直接向網站根目錄要這幾個檔名；
         // 沒有的話就退回網頁截圖或「小圖墊白底」。全部指向同一張 180 滿版 PNG。
-        .route("/apple-touch-icon.png", get(pwa::apple_touch_icon_handler))
-        .route("/apple-touch-icon-precomposed.png", get(pwa::apple_touch_icon_handler))
-        .route("/apple-touch-icon-180x180.png", get(pwa::apple_touch_icon_handler))
-        .route("/favicon.ico", get(pwa::icon_192_handler))
+        .route("/apple-touch-icon.png", get(pwa::root_apple_touch_icon_handler))
+        .route("/apple-touch-icon-precomposed.png", get(pwa::root_apple_touch_icon_handler))
+        .route("/apple-touch-icon-180x180.png", get(pwa::root_apple_touch_icon_handler))
+        .route("/favicon.ico", get(pwa::favicon_handler))
         .route("/favicon.png", get(pwa::icon_192_handler))
         .route("/og-image.png", get(pwa::og_image_handler))
         .route("/admin/static/theme.css", get(static_assets::admin_theme_css_handler))
@@ -5069,6 +5069,22 @@ async fn admin_same_origin_middleware(
         if is_admin_api && !csrf::is_exempt_path(path) {
             if let Some(session) = state.authorize_any_from_cookies(&headers).await {
                 if !csrf::request_has_valid_token(&headers, &session.account_id) {
+                    // A login request rejected before credential verification is a CSRF
+                    // rejection, not a password failure. Never log the body or token.
+                    if path == "/admin/api/login" {
+                        let peer = request.extensions()
+                            .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+                            .map(|ci| ci.0.ip());
+                        let trusted = crate::trusted_ip::trusted_from_global_config();
+                        let ip = crate::trusted_ip::resolve_client_ip(peer, &headers, &trusted);
+                        let ua = SessionOrigin::from_request(&headers, &ip).user_agent;
+                        let state = state.clone();
+                        tokio::spawn(async move {
+                            record_persistent_login_event(&state, "未驗證", None,
+                                "login_csrf_rejected", "rejected",
+                                "登入請求遭 CSRF 防護拒絕，尚未驗證帳密", &ip, &ua).await;
+                        });
+                    }
                     return (
                         StatusCode::FORBIDDEN,
                         Json(json!({ "error": "missing or invalid csrf token" })),
@@ -5346,6 +5362,7 @@ async fn admin_security_headers_middleware(
         is_framable_preview || path == "/admin/api/bulletins/attachment";
     // PERMISSIONS_POLICY_PATH_V1：先取出 'static 政策字串，再 move request。
     let permissions_policy = permissions_policy_for_path(path);
+    let is_files_page = path == "/admin/files";
     let mut response = next.run(request).await;
 
     // This middleware covers the whole Admin Web router, including `/` and
@@ -5437,6 +5454,20 @@ async fn admin_security_headers_middleware(
         };
         if let Ok(value) = csp.parse::<HeaderValue>() {
             headers.insert(header::CONTENT_SECURITY_POLICY, value);
+        }
+    }
+    // Office XML needs its own private Trusted Types policy: the default HTML
+    // sanitizer corrupts OOXML before DOMParser sees it. Limit this permission
+    // to the files-page path (including 304), retaining all other CSP
+    // directives and the existing sanitized default policy.
+    if is_files_page {
+        for name in [header::CONTENT_SECURITY_POLICY, HeaderName::from_static("content-security-policy-report-only")] {
+            if let Some(updated) = headers.get(&name)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.replace("trusted-types default dompurify;", "trusted-types default dompurify tron-office-xml;").parse::<HeaderValue>().ok())
+            {
+                headers.insert(name, updated);
+            }
         }
     }
     if is_admin_path && !cache_static && !keeps_own_cache {

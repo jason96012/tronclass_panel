@@ -136,8 +136,8 @@ async fn run_once(
             continue;
         }
 
-        // 每月隨機一天：只在當月同步日執行；同日失敗後由下一個 tick（6 小時後）重試。
-        if monthly_sync_day(&account.id, now.year(), now.month()) != now.day() {
+        // 每月排定日之後才同步；錯過當日或失敗時在本月後續 tick 補試。
+        if now.day() < monthly_sync_day(&account.id, now.year(), now.month()) {
             continue;
         }
 
@@ -324,7 +324,7 @@ async fn alert_admins(accounts_db: &AccountsDb, fail: &FailState) {
     let last_error: String = fail.last_error.chars().take(MAX_ERROR_CHARS).collect();
     let title = "⚠️ 學分同步連續失敗（學校系統可能改版）".to_string();
     let body = format!(
-        "本月同步日的學分同步已連續失敗 {} 次（每次間隔 6 小時），最後錯誤：{}。請到 /admin/credits 手動同步查看詳細訊息；若確認學校系統改版，請更新解析器（下次自動同步為下個月）。",
+        "本月同步日的學分同步已連續失敗 {} 次（每次間隔 6 小時），最後錯誤：{}。請到 /admin/credits 手動同步查看詳細訊息；若確認學校系統改版，請更新解析器（本月稍後仍會重試）。",
         fail.streak, last_error
     );
     crate::web_push_notifications::notify_admin_alert(admins, title, body, "credits-sync-fail".to_string());

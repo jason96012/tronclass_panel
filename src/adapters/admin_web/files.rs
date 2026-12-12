@@ -1304,10 +1304,11 @@ pub(super) async fn admin_shares_list_handler(
     if !session.is_admin {
         return (StatusCode::FORBIDDEN, Json(json!({ "error": "admin only" }))).into_response();
     }
-    let items: Vec<serde_json::Value> = SHARE_LINKS
-        .lock()
-        .map(|list| {
-            list.iter()
+    // Snapshot under lock, then check the filesystem outside the mutex.
+    let records = SHARE_LINKS.lock().map(|list| list.clone()).unwrap_or_default();
+    let root = materials_root();
+    let items: Vec<serde_json::Value> = tokio::task::spawn_blocking(move || {
+            records.iter()
                 .map(|r| {
                     // SHARE_V2 統計：views／max_views／has_password／last_access，
                     // 以及最近 50 筆存取紀錄（新到舊）。舊紀錄這些欄位為預設值。
@@ -1325,7 +1326,17 @@ pub(super) async fn admin_shares_list_handler(
                             })
                         })
                         .collect();
+                    let target_state = match safe_relative_path(&r.path).filter(|p| !p.as_os_str().is_empty()) {
+                        Some(path) => match std::fs::metadata(root.join(path)) {
+                            Ok(meta) if meta.is_file() => "present",
+                            Ok(_) => "missing",
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => "missing",
+                            Err(_) => "unknown",
+                        },
+                        None => "unknown",
+                    };
                     json!({
+                        "target_state": target_state,
                         "path": r.path,
                         "exp": r.exp,
                         "created": r.created,
@@ -1342,8 +1353,7 @@ pub(super) async fn admin_shares_list_handler(
                     })
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        }).await.unwrap_or_default();
     (StatusCode::OK, Json(json!({ "items": items }))).into_response()
 }
 
@@ -2697,11 +2707,9 @@ pub(super) async fn admin_files_upload_handler(
             tracing::warn!(error = %e, "清理教材上傳暫存檔失敗");
         }
 
-        let rel = dest
-            .strip_prefix(&root)
-            .unwrap_or(&dest)
-            .to_string_lossy()
-            .replace('\\', "/");
+        // `dest` can be canonical while `root` is relative; never fall back
+        // to recording the absolute server path when prefix stripping fails.
+        let rel = folder.join(dest.file_name().unwrap_or_default()).to_string_lossy().replace('\\', "/");
         session_committed = session_committed.saturating_add(written);
         let total_after_write = known_materials_size
             .saturating_add(session_committed)
@@ -2970,6 +2978,19 @@ pub(super) async fn admin_files_mkdir_handler(
     }
 }
 
+// Older material events may contain host filesystem paths. Keep the audit
+// records untouched in SQLite but do not return absolute paths via the API.
+fn sanitize_material_history_value(value: &str) -> String {
+    let v = value.trim();
+    if v.starts_with('/') || v.starts_with('\\')
+        || (v.len() >= 3 && v.as_bytes()[1] == b':' && matches!(v.as_bytes()[2], b'/' | b'\\'))
+    {
+        "（內部路徑已隱藏）".to_string()
+    } else {
+        value.to_string()
+    }
+}
+
 pub(super) async fn admin_files_history_handler(
     State(state): State<AdminWebState>,
     Query(query): Query<AdminFilesHistoryQuery>,
@@ -2988,11 +3009,17 @@ pub(super) async fn admin_files_history_handler(
     let limit = query.limit.unwrap_or(100).clamp(1, 200);
     match state.accounts_db.list_material_events(limit).await {
         // Keep both response keys for the files page and the combined activity page.
-        Ok(events) => (
-            StatusCode::OK,
-            Json(json!({ "events": events.clone(), "items": events })),
-        )
-            .into_response(),
+        Ok(mut events) => {
+            for event in &mut events {
+                event.path = sanitize_material_history_value(&event.path);
+                event.folder = sanitize_material_history_value(&event.folder);
+                // Details can contain historical from=/absolute/path text.
+                if event.details.contains("=/") || event.details.contains("=\\") {
+                    event.details = "（含內部路徑的詳情已隱藏）".to_string();
+                }
+            }
+            (StatusCode::OK, Json(json!({ "events": events.clone(), "items": events }))).into_response()
+        },
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({ "error": super::public_error("讀取教材操作紀錄失敗：", &e) })),
@@ -3006,6 +3033,13 @@ pub(super) async fn admin_files_history_handler(
 #[cfg(test)]
 mod shared_pdf_frame_policy_tests {
     use super::*;
+
+    #[test]
+    fn material_history_hides_absolute_paths() {
+        assert_eq!(sanitize_material_history_value("/home/container/cloud/example.pdf"), "（內部路徑已隱藏）");
+        assert_eq!(sanitize_material_history_value("C:\\server\\file.pdf"), "（內部路徑已隱藏）");
+        assert_eq!(sanitize_material_history_value("courses/example.pdf"), "courses/example.pdf");
+    }
 
     #[test]
     fn only_successful_inline_pdf_allows_same_origin_framing() {

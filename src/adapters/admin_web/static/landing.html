@@ -15,7 +15,8 @@ __VERIFICATION_META__
 <meta name="author" content="jasonserver">
 <link rel="canonical" href="__ORIGIN__/">
 <link rel="icon" href="/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/admin/pwa/icon-192.png?v=pwaicon10">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=pwaicon10">
 
 <!-- Open Graph（社群分享預覽） -->
 <meta property="og:type" content="website">
@@ -167,7 +168,7 @@ h1{font-size:clamp(30px,5.2vw,46px);line-height:1.25;margin:18px 0 12px;letter-s
 h1 .grad{background:linear-gradient(135deg,#9cc2ff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{font-size:clamp(16px,2.2vw,19px);color:#cfdcf6;max-width:60ch;margin:0 0 22px}
 .hero-actions{margin:26px 0 10px}
-.note{font-size:13px;color:var(--muted);margin-top:10px}
+.note{font-size:13px;color:#cbd8ef;margin-top:10px}
 section{margin-top:56px}
 h2{font-size:clamp(21px,3vw,27px);margin:0 0 8px;letter-spacing:-.01em}
 .section-lead{color:var(--muted);margin:0 0 22px;max-width:70ch}
@@ -184,10 +185,13 @@ h2{font-size:clamp(21px,3vw,27px);margin:0 0 8px;letter-spacing:-.01em}
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
 .step h3{margin:10px 0 6px;font-size:16px}
 .step p{margin:0;color:var(--muted);font-size:14.5px}
-.faq details{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.02);margin-bottom:10px}
-.faq summary{cursor:pointer;font-weight:750;font-size:16px}
+.faq details{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);margin-bottom:10px}
+.faq summary{cursor:pointer;font-weight:750;font-size:16px;padding:10px 16px;gap:10px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"▸";color:var(--brand);flex:none}
+.faq details[open] summary::before{content:"▾"}
 .faq summary::marker{color:var(--brand)}
-.faq p{margin:10px 0 2px;color:var(--muted);font-size:14.5px}
+.faq p{margin:0;padding:0 16px 14px;color:var(--muted);font-size:14.5px}
 .kv{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .chip{font-size:13px;font-weight:700;color:#dbe6ff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
 footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;
@@ -245,32 +249,32 @@ footer nav a{display:inline-flex;align-items:center;min-height:44px}
       <p class="section-lead">從作業、公告到教材，把 Tronclass 上每天要手動巡一輪的事情自動化。</p>
       <div class="grid">
         <article class="card">
-          <div class="ico">🔔</div>
+          <div class="ico" aria-hidden="true">🔔</div>
           <h3>即時推播通知</h3>
           <p>作業快到期、老師發布公告或教材上架時立刻推播：課程名稱、事件內容、時間與前往連結一次附上，不必再盯著手機刷新。</p>
         </article>
         <article class="card">
-          <div class="ico">⏰</div>
+          <div class="ico" aria-hidden="true">⏰</div>
           <h3>作業與測驗截止提醒</h3>
           <p>彙整所有課程的作業、測驗與待辦，標示已繳／未繳與截止時間，並在到期前提醒，避免漏交。</p>
         </article>
         <article class="card">
-          <div class="ico">☁️</div>
+          <div class="ico" aria-hidden="true">☁️</div>
           <h3>教材雲端硬碟</h3>
           <p>一鍵把 iClass 當學期教材匯入伺服器（依系所／課程自動分類），支援線上預覽、分享連結、WebDAV 與資料夾管理。</p>
         </article>
         <article class="card">
-          <div class="ico">📣</div>
+          <div class="ico" aria-hidden="true">📣</div>
           <h3>公告摘要與翻譯</h3>
           <p>課程公告集中顯示，可一鍵 AI 摘要重點、翻譯成中文，附件直接在面板內預覽或下載。</p>
         </article>
         <article class="card">
-          <div class="ico">🗓️</div>
+          <div class="ico" aria-hidden="true">🗓️</div>
           <h3>課表、學分與每日摘要</h3>
           <p>課表匯入與提醒、學分統計、每日早晨摘要，一頁看完今天該做什麼。</p>
         </article>
         <article class="card">
-          <div class="ico">🔐</div>
+          <div class="ico" aria-hidden="true">🔐</div>
           <h3>多帳號與安全機制</h3>
           <p>多個 iClass 帳號同時監控、通行密鑰（Passkey）登入、登入裝置管理與 IP 黑名單，異常登入會留下紀錄與告警。</p>
         </article>
@@ -313,22 +317,22 @@ footer nav a{display:inline-flex;align-items:center;min-height:44px}
       <p class="section-lead">你的 iClass 帳號與資料只留在自己架設的伺服器上，登入與重要管理操作都有紀錄。</p>
       <div class="grid">
         <article class="card">
-          <div class="ico">🔑</div>
+          <div class="ico" aria-hidden="true">🔑</div>
           <h3>通行密鑰登入</h3>
           <p>支援 Passkey（通行密鑰），登入面板時可以不必輸入密碼。</p>
         </article>
         <article class="card">
-          <div class="ico">🛡️</div>
+          <div class="ico" aria-hidden="true">🛡️</div>
           <h3>登入失敗會限速</h3>
           <p>連續登入失敗的帳號會被暫時鎖定，降低被猜密碼的風險。</p>
         </article>
         <article class="card">
-          <div class="ico">📍</div>
+          <div class="ico" aria-hidden="true">📍</div>
           <h3>新地點登入告警</h3>
           <p>出現新的登入地點或 IP 時會發出告警，並寫入紀錄。</p>
         </article>
         <article class="card">
-          <div class="ico">📜</div>
+          <div class="ico" aria-hidden="true">📜</div>
           <h3>登入與管理紀錄</h3>
           <p>登入與重要管理操作都會寫入稽核紀錄，方便事後追查。</p>
         </article>

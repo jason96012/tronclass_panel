@@ -605,8 +605,10 @@ pub(super) fn sanitize_header_filename(value: &str) -> String {
     value
         .chars()
         .map(|ch| match ch {
-            '"' | '\\' | '\r' | '\n' => '_',
-            _ => ch,
+            // The quoted fallback is ASCII only; filename* carries UTF-8.
+            '"' | '\\' => '_',
+            ch if ch.is_ascii() && !ch.is_ascii_control() => ch,
+            _ => '_',
         })
         .collect()
 }
@@ -758,3 +760,17 @@ pub(super) fn material_total_size(root: &Path) -> std::io::Result<u64> {
     Ok(total)
 }
 
+
+#[cfg(test)]
+mod content_disposition_filename_tests {
+    use super::*;
+    #[test]
+    fn non_ascii_and_controls_produce_valid_header_with_utf8_filename() {
+        for name in ["電子商務.pdf", "講稿中英對照.pdf", "a\r\n\"b.pdf", "😀.pdf"] {
+            let value = format_content_disposition("inline", name);
+            assert!(value.is_ascii());
+            assert!(axum::http::HeaderValue::from_str(&value).is_ok());
+            assert!(value.contains(&format!("filename*=UTF-8''{}", percent_encode_filename(name))));
+        }
+    }
+}

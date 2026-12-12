@@ -67,6 +67,20 @@
     th, td { font-size:12px; padding:8px; }
   }
 
+  /* Compact cards on phones: keep actions visible without sideways scrolling. */
+  @media(max-width:640px){
+    #content > table,#content > table > tbody,#content > table > tbody > tr,#content > table > tbody > tr > td{display:block;width:100%}
+    #content > table > thead{display:none}
+    #content > table > tbody > tr:not(.log-row){border:1px solid var(--line,#cbd5e1);border-radius:12px;margin:0 0 12px;padding:6px;background:var(--card,#fff)}
+    #content > table > tbody > tr > td{white-space:normal;overflow-wrap:anywhere;border:0}
+    #content > table > tbody > tr > td:nth-child(2)::before{content:'到期：'}
+    #content > table > tbody > tr > td:nth-child(4)::before{content:'密碼：'}
+    #content > table > tbody > tr > td:nth-child(5)::before{content:'檢視次數：'}
+    #content > table > tbody > tr > td:nth-child(6)::before{content:'最後存取：'}
+    #content > table > tbody > tr > td:last-child button{margin:3px 4px 3px 0}
+    #content .log-row > td{overflow-x:auto}
+  }
+
   /* CSP_STYLE_ATTR_STAGED_V1：供外部 JS（注入本頁 DOM）使用的 class，取代 inline style */
   .share-modal-title{font-size:16px;font-weight:600;margin-bottom:6px}
   .share-qr-box{display:flex;justify-content:center;margin:10px 0}

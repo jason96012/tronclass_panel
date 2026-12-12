@@ -856,9 +856,12 @@
     return {
       login: '登入成功',
       login_failed: '登入失敗',
+      login_csrf_rejected: '登入請求遭 CSRF 拒絕',
       passkey_login: '通行密鑰',
       upload: '上傳教材',
       material_upload: '上傳教材',
+      move: '移動檔案',
+      rename: '重新命名',
       delete_file: '刪除檔案',
       material_delete: '刪除檔案',
       create_folder: '建立資料夾',
@@ -917,7 +920,7 @@
         return '<tr>' +
           '<td class="td-time">' + fmtTime(x.time || x.timestamp) + '</td>' +
           '<td>' + pill(isOk ? 'ok' : 'bad', isOk ? '成功' : '失敗') + '</td>' +
-          '<td><b>' + esc(x.actor || x.account_id || '-') + '</b></td>' +
+          '<td><b>' + esc((x.actor || x.account_id) === '<token-admin>' ? '管理員（身分未具名）' : (x.actor || x.account_id || '-')) + '</b></td>' +
           '<td><span class="small">' + esc(x.account_id || '-') + '</span></td>' +
           '<td class="td-time">' + esc(x.ip || '-') + '</td>' +
           '<td class="td-break-word">' + esc(x.details || x.detail || x.message || actionLabel(x.action)) + '</td>' +
@@ -935,11 +938,11 @@
             pill(isOk ? 'ok' : 'bad', isOk ? '成功' : '失敗') +
           '</div>' +
           '<div class="card-actor-row">' +
-            '<span class="card-actor-name">' + esc(x.actor || x.account_id || '-') + '</span>' +
+            '<span class="card-actor-name">' + esc((x.actor || x.account_id) === '<token-admin>' ? '管理員（身分未具名）' : (x.actor || x.account_id || '-')) + '</span>' +
             '<span class="card-account-id">' + esc(x.account_id || '') + '</span>' +
           '</div>' +
           '<div class="card-details-row">' +
-            '動作：<b>' + esc(actionLabel(x.action)) + '</b> ｜ ' + esc(x.details || x.detail || x.message || '-') +
+            '動作：<b>' + esc(String(x.action || '').toLowerCase() === 'login' ? (isOk ? '登入成功' : '登入失敗') : actionLabel(x.action)) + '</b> ｜ ' + esc(x.details || x.detail || x.message || '-') +
           '</div>' +
         '</div>';
       }).join('') : '<div class="empty">目前沒有登入紀錄</div>';
@@ -958,8 +961,8 @@
       q('filesBody').innerHTML = arr.length ? arr.map(x => {
         return '<tr>' +
           '<td class="td-time">' + fmtTime(x.time || x.timestamp) + '</td>' +
-          '<td>' + pill(x.status || 'ok', '成功') + '</td>' +
-          '<td><b>' + esc(x.actor || x.account_id || '-') + '</b></td>' +
+          '<td>' + pill(x.result || x.status || '', (x.result === 'success' || x.status === 'ok') ? '成功' : (x.result || x.status || '未知')) + '</td>' +
+          '<td><b>' + esc((x.actor || x.account_id) === '<token-admin>' ? '管理員（身分未具名）' : (x.actor || x.account_id || '-')) + '</b></td>' +
           '<td>' + esc(actionLabel(x.event_type || x.action)) + '</td>' +
           '<td class="td-break-all">' + esc(x.file_path || x.path || x.name || '-') + '</td>' +
         '</tr>';
@@ -971,10 +974,10 @@
         return '<div class="record-card">' +
           '<div class="card-header-row">' +
             '<span class="card-time">' + fmtTime(x.time || x.timestamp) + '</span>' +
-            pill(x.status || 'ok', '成功') +
+            pill(x.result || x.status || '', (x.result === 'success' || x.status === 'ok') ? '成功' : (x.result || x.status || '未知')) +
           '</div>' +
           '<div class="card-actor-row">' +
-            '<span class="card-actor-name">' + esc(x.actor || x.account_id || '-') + '</span>' +
+            '<span class="card-actor-name">' + esc((x.actor || x.account_id) === '<token-admin>' ? '管理員（身分未具名）' : (x.actor || x.account_id || '-')) + '</span>' +
             '<span class="card-account-id">' + esc(actionLabel(x.event_type || x.action)) + '</span>' +
           '</div>' +
           '<div class="card-details-row break-all">' +

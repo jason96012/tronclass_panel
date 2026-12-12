@@ -35,9 +35,9 @@ use serde_json::json;
 
 pub(super) async fn manifest_handler() -> Response {
     let manifest = json!({
-        "name": "Tronclass Rollcall",
-        "short_name": "Tronclass",
-        "description": "Tronclass/iClass 點名監控、教材與管理工具",
+        "name": "jasonserver｜Tronclass 課程自動化面板",
+        "short_name": "jasonserver",
+        "description": "Tronclass 作業提醒、課程通知與教材管理",
         "start_url": "/admin",
         "scope": "/",
         "display": "standalone",
@@ -55,25 +55,25 @@ pub(super) async fn manifest_handler() -> Response {
         //   3. any 條目留給 Windows／舊 Android 等不套遮罩的平台。
         "icons": [
             {
-                "src": "/admin/pwa/icon-512.png?v=pwaicon9",
+                "src": "/admin/pwa/icon-512.png?v=pwaicon10",
                 "sizes": "512x512",
                 "type": "image/png",
                 "purpose": "maskable"
             },
             {
-                "src": "/admin/pwa/icon-192.png?v=pwaicon9",
+                "src": "/admin/pwa/icon-192.png?v=pwaicon10",
                 "sizes": "192x192",
                 "type": "image/png",
                 "purpose": "maskable"
             },
             {
-                "src": "/admin/pwa/icon-512.png?v=pwaicon9",
+                "src": "/admin/pwa/icon-512.png?v=pwaicon10",
                 "sizes": "512x512",
                 "type": "image/png",
                 "purpose": "any"
             },
             {
-                "src": "/admin/pwa/icon-192.png?v=pwaicon9",
+                "src": "/admin/pwa/icon-192.png?v=pwaicon10",
                 "sizes": "192x192",
                 "type": "image/png",
                 "purpose": "any"
@@ -230,18 +230,9 @@ self.addEventListener('notificationclick', event => {
 
 pub(super) async fn icon_handler() -> Response {
     const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22c55e"/>
-      <stop offset="0.55" stop-color="#2563eb"/>
-      <stop offset="1" stop-color="#8b5cf6"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="#eff6ff"/>
-  <rect x="96" y="124" width="210" height="260" rx="26" fill="url(#g)" opacity="0.96"/>
-  <rect x="154" y="92" width="210" height="260" rx="26" fill="#2563eb" opacity="0.88"/>
-  <rect x="212" y="144" width="210" height="260" rx="26" fill="#0f172a" opacity="0.92"/>
-  <path d="M256 226h126M256 276h126M256 326h78" stroke="#fff" stroke-width="28" stroke-linecap="round"/>
+  <defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#6e4aef"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <text x="256" y="332" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="160" font-weight="800">JS</text>
 </svg>"##;
 
     (
@@ -267,6 +258,20 @@ fn png_response(bytes: &'static [u8]) -> Response {
         bytes,
     )
         .into_response()
+}
+
+// Root aliases have historically been requested without a version query.
+// Revalidate instead of retaining an old photo under the same URL for a week.
+pub(super) async fn favicon_handler() -> Response {
+    let mut response = png_response(include_bytes!("static/pwa/icon-192.png"));
+    response.headers_mut().insert(header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-cache"));
+    response
+}
+
+pub(super) async fn root_apple_touch_icon_handler() -> Response {
+    let mut response = png_response(include_bytes!("static/pwa/apple-touch-icon.png"));
+    response.headers_mut().insert(header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-cache"));
+    response
 }
 
 pub(super) async fn icon_192_handler() -> Response {

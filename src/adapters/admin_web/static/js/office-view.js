@@ -175,14 +175,32 @@
   var NS_P = 'http://schemas.openxmlformats.org/presentationml/2006/main';
   var NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
+  // Scoped to this module: the admin default Trusted Types policy sanitizes
+  // strings as HTML, destroying OOXML namespaces before XML parsing. This
+  // private policy is used ONLY by DOMParser's inert application/xml path;
+  // parsed nodes are never inserted into the live document. All rendered
+  // text still goes through escapeHtml and the existing HTML sanitizer.
+  var officeXmlPolicy = null;
+  if (window.trustedTypes) {
+    try {
+      officeXmlPolicy = window.trustedTypes.createPolicy('tron-office-xml', {
+        createHTML: function (value) {
+          var text = String(value);
+          if (/<!DOCTYPE/i.test(text)) throw new TypeError('XML document type is not supported');
+          return text;
+        }
+      });
+    } catch (_) { /* Other pages may not allow the scoped policy. */ }
+  }
   function xml(str) {
-    // XML_PARSER_TOLERANT_V1: 部分匯出檔帶 BOM 或前導空白，會讓 DOMParser
-    // 直接回 parsererror；先剝掉再解析，parsererror 時再試一次乾淨版。
     if (typeof str === 'string') str = str.replace(/^\uFEFF+/, '').replace(/\u0000/g, '').replace(/^\s+/, '');
-    var doc = new DOMParser().parseFromString(str, 'application/xml');
-    if (doc.getElementsByTagName('parsererror').length) {
-      doc = new DOMParser().parseFromString(str.trim(), 'application/xml');
+    if (/<!DOCTYPE/i.test(str)) throw new Error('XML document type is not supported');
+    var parser = new DOMParser();
+    function parse(value) {
+      return parser.parseFromString(officeXmlPolicy ? officeXmlPolicy.createHTML(value) : value, 'application/xml');
     }
+    var doc = parse(str);
+    if (doc.getElementsByTagName('parsererror').length) doc = parse(str.trim());
     return doc;
   }
 
@@ -213,6 +231,13 @@
 
   var W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   var W_R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  // OOXML Strict uses a different Word namespace. Determine it per document,
+  // rather than mutating a global while concurrent previews are rendering.
+  function wordNamespace(node) {
+    var doc = node && (node.nodeType === 9 ? node : node.ownerDocument);
+    var ns = doc && doc.documentElement && doc.documentElement.namespaceURI;
+    return ns === 'http://purl.oclc.org/ooxml/wordprocessingml/main' ? ns : W_NS;
+  }
 
   // 讀取「可能在命名空間前綴內」的屬性（如 w:val）。getAttribute('val') 對前綴屬性會回傳 null，
   // 改用 attributes 依 localName 比對，才能穩定取到值。
@@ -229,28 +254,28 @@
   function docxRunStyle(rPr) {
     if (!rPr) return {};
     var st = {};
-    if (rPr.getElementsByTagNameNS(W_NS, 'b')[0]) st.fontWeight = 'bold';
-    if (rPr.getElementsByTagNameNS(W_NS, 'i')[0]) st.fontStyle = 'italic';
-    if (rPr.getElementsByTagNameNS(W_NS, 'u')[0]) st.textDecoration = 'underline';
-    var color = rPr.getElementsByTagNameNS(W_NS, 'color')[0];
+    if (rPr.getElementsByTagNameNS(wordNamespace(rPr), 'b')[0]) st.fontWeight = 'bold';
+    if (rPr.getElementsByTagNameNS(wordNamespace(rPr), 'i')[0]) st.fontStyle = 'italic';
+    if (rPr.getElementsByTagNameNS(wordNamespace(rPr), 'u')[0]) st.textDecoration = 'underline';
+    var color = rPr.getElementsByTagNameNS(wordNamespace(rPr), 'color')[0];
     var colorVal = color && attrLocal(color, 'val');
     if (colorVal && colorVal !== 'auto') {
       st.color = '#' + colorVal;
     }
-    var sz = rPr.getElementsByTagNameNS(W_NS, 'sz')[0];
+    var sz = rPr.getElementsByTagNameNS(wordNamespace(rPr), 'sz')[0];
     var szV = sz && parseInt(attrLocal(sz, 'val'), 10);
     if (!isNaN(szV) && szV > 0) st.fontSize = (szV / 2) + 'pt'; // 單位為半 pt
     return st;
   }
 
   function docxParaHtml(p, media) {
-    var pPr = p.getElementsByTagNameNS(W_NS, 'pPr')[0];
+    var pPr = p.getElementsByTagNameNS(wordNamespace(p), 'pPr')[0];
     var styleName = '';
     var pstyle = '';
     if (pPr) {
-      var pStyle = pPr.getElementsByTagNameNS(W_NS, 'pStyle')[0];
+      var pStyle = pPr.getElementsByTagNameNS(wordNamespace(pPr), 'pStyle')[0];
       if (pStyle) styleName = attrLocal(pStyle, 'val');
-      var jc = pPr.getElementsByTagNameNS(W_NS, 'jc')[0];
+      var jc = pPr.getElementsByTagNameNS(wordNamespace(pPr), 'jc')[0];
       if (jc) {
         var v = attrLocal(jc, 'val');
         if (v === 'center') pstyle += 'text-align:center;';
@@ -267,18 +292,18 @@
     var bullet = /ListBullet|List/i.test(styleName);
 
     var html = '';
-    var runs = p.getElementsByTagNameNS(W_NS, 'r');
+    var runs = p.getElementsByTagNameNS(wordNamespace(p), 'r');
     for (var i = 0; i < runs.length; i++) {
-      var rPr = runs[i].getElementsByTagNameNS(W_NS, 'rPr')[0];
+      var rPr = runs[i].getElementsByTagNameNS(wordNamespace(runs[i]), 'rPr')[0];
       var st = docxRunStyle(rPr);
-      var t = runs[i].getElementsByTagNameNS(W_NS, 't')[0];
+      var t = runs[i].getElementsByTagNameNS(wordNamespace(runs[i]), 't')[0];
       if (t) {
         var txt = (t.textContent || '').replace(/\u00a0/g, ' ');
         if (i === 0) txt = txt.replace(/^[\s\u2022]+/, ''); // 避免標題已含 • 又再加上
         html += '<span style="' + styleAttr(st) + '">' + escapeHtml(txt) + '</span>';
       }
       // 內嵌圖片
-      var drawing = runs[i].getElementsByTagNameNS(W_NS, 'drawing')[0];
+      var drawing = runs[i].getElementsByTagNameNS(wordNamespace(runs[i]), 'drawing')[0];
       if (drawing) {
         var blip = drawing.getElementsByTagNameNS(NS_A, 'blip')[0];
         if (blip) {
@@ -300,7 +325,7 @@
 
   function docxCellHtml(tc, media) {
     var html = '';
-    var ps = tc.getElementsByTagNameNS(W_NS, 'p');
+    var ps = tc.getElementsByTagNameNS(wordNamespace(tc), 'p');
     for (var pi = 0; pi < ps.length; pi++) {
       html += docxParaHtml(ps[pi], media);
     }
@@ -309,10 +334,10 @@
   }
 
   function docxTableHtml(tbl, media) {
-    var rows = tbl.getElementsByTagNameNS(W_NS, 'tr');
+    var rows = tbl.getElementsByTagNameNS(wordNamespace(tbl), 'tr');
     var html = '<table style="border-collapse:collapse;width:100%;margin:8px 0;"><tbody>';
     for (var r = 0; r < rows.length; r++) {
-      var cells = rows[r].getElementsByTagNameNS(W_NS, 'tc');
+      var cells = rows[r].getElementsByTagNameNS(wordNamespace(rows[r]), 'tc');
       html += '<tr>';
       for (var c = 0; c < cells.length; c++) html += docxCellHtml(cells[c], media);
       html += '</tr>';
@@ -430,7 +455,10 @@
       return '<div class="tron-office-error">此 Word 檔缺少 word/document.xml（可能是舊版 .doc 二進位格式）。請按上方「下載」查看。</div>';
     }
     var docXml = xml(docText);
-    var body = docXml.getElementsByTagNameNS(W_NS, 'body')[0];
+    if (docXml.getElementsByTagName('parsererror').length) {
+      return '<div class="tron-office-error">Word 文件的 XML 無法解析，請下載原檔查看。</div>';
+    }
+    var body = docXml.getElementsByTagNameNS(wordNamespace(docXml), 'body')[0];
     if (!body) {
       return '<div class="tron-office-error">此 Word 檔的 document.xml 沒有 body 節點，無法解析。請按上方「下載」查看。</div>';
     }

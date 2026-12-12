@@ -150,7 +150,7 @@
           var id = a.account_id || a.id || a.username || '';
           if (!id) return;
           var name = a.user_name || a.name || a.display_name || a.username || '';
-          sel.appendChild(new Option((id + (name ? '  ' + name : '')).trim(), id));
+          sel.appendChild(new Option((id + (name && name !== id ? '  ' + name : '')).trim(), id));
         });
         var preferred = (st.current_account_id && st.current_account_id !== '<token-admin>') ? st.current_account_id : '';
         if (old) sel.value = old;
@@ -352,7 +352,7 @@
     q('overviewDesc').textContent = g.audit_year
       ? '畢業審核條件比照 ' + g.audit_year + ' 學年度入學新生' + (g.min_semesters ? '；修業學期 ' + (g.completed_semesters || 0) + '/' + g.min_semesters : '')
       : '';
-    q('fetchedBadge').textContent = fetchedAt ? ('同步於 ' + fmtTime(fetchedAt)) : '—';
+    q('fetchedBadge').textContent = fetchedAt ? ('同步於 ' + fmtTime(fetchedAt) + ((Date.now() / 1000 - Number(fetchedAt) > 30 * 86400) ? '（超過 30 天，建議同步）' : '')) : '同步時間未知';
 
     q('earnedBig').innerHTML = esc(s.degreeEarned) + '<small> / ' + esc(s.total || '—') + ' 學分</small>';
     var note = '畢業學分＝及格學分 ' + s.degreeEarned + '（不含體育 ' + s.peCredits + '、全民國防 ' + s.defenseCredits + ' 學分，二者不列入畢業門檻）';
@@ -580,7 +580,7 @@
         if (!done && s.doingCodes[(r.course_code || '').toUpperCase()]) doing = true;
         var mark = done ? '✅' : (doing ? '📖' : '⬜');
         var cls = done ? ' done' : (doing ? ' doing' : '');
-        var meta = (r.term || '') + (r.credits ? '　' + r.credits + ' 學分' : '') + (gradeTxt ? '　成績 ' + esc(gradeTxt) : '');
+        var meta = (r.term || '') + (r.credits ? '　' + r.credits + ' 學分' : '　學分未列或為 0，請向校方確認') + (gradeTxt ? '　成績 ' + esc(gradeTxt) : '');
         html += '<div class="req-row' + cls + '"><span class="mark">' + mark + '</span>' +
           '<span class="name">' + esc(r.name) + (r.course_code ? ' <span class="meta">' + esc(r.course_code) + '</span>' : '') + '</span>' +
           '<span class="meta">' + meta + '</span></div>';
@@ -612,7 +612,7 @@
     var h = '';
     var reqSub = '已修 ' + c.reqGot + ' / ' + (s.requiredNeed || '—');
     if (c.doingCount) reqSub += '；修課中 ' + c.doingCount + ' 門 ' + c.doingCredits + ' 學分';
-    if (c.pendCount) reqSub += '；未修 ' + c.pendCount + ' 門 ' + c.pendCredits + ' 學分';
+    if (c.pendCount) reqSub += '；清單 ' + c.pendCount + ' 門，已列學分合計 ' + c.pendCredits + '（含未確認學分的課程）';
     h += item(c.reqGap === 0, '必修學分', reqSub, right(c.reqGap));
     h += item(c.elGap === 0, '本系選修', '已修 ' + s.deptElectivePassed + ' / ' + (s.electiveNeed || '—') + '；修課中選修之學分待成績公布後計入', right(c.elGap));
     h += item(c.oGap === 0, '自由選修', '已修 ' + s.freeElectivePassed + ' / ' + (s.otherNeed || '—'), right(c.oGap));
@@ -626,13 +626,13 @@
       h += item(c.geGap === 0, '通識教育', geSub, right(c.geGap));
     }
     if (c.pendCount) {
-      h += '<details class="gap-more"><summary>未完成必修清單（' + c.pendCount + ' 門 ' + c.pendCredits + ' 學分）</summary>';
+      h += '<details class="gap-more"><summary>未完成必修清單（' + c.pendCount + ' 門，已列學分合計 ' + c.pendCredits + '）</summary><div class="small mb6">此清單與必修總缺口的計算口徑可能不同（例如通識、課程學分未列或代選規則），請以校方畢業審核為準。</div>';
       c.order.forEach(function (k) {
         h += '<div class="small mb6">' + esc(k) + '年級</div><div class="req-rows">';
         c.groups[k].forEach(function (r) {
           h += '<div class="req-row"><span class="mark">⬜</span><span class="name">' + esc(r.name) +
             ' <span class="meta">' + esc(r.course_code) + '</span></span><span class="meta">' +
-            esc(r.term || '') + (r.credits ? '　' + r.credits + ' 學分' : '') + '</span></div>';
+            esc(r.term || '') + (r.credits ? '　' + r.credits + ' 學分' : '　學分未列或為 0，請向校方確認') + '</span></div>';
         });
         h += '</div>';
       });
@@ -681,11 +681,17 @@
   }
 
   // ── 資料載入 ────────────────────────────────────────────────────────────
+  var reportLoadId = 0;
   async function loadReport(accountId, force) {
+    var loadId = ++reportLoadId;
+    q('content').classList.add('hidden-init');
+    q('emptyCard').classList.remove('hidden-init');
+    q('emptyText').textContent = '正在讀取學分快照…';
     try {
       var data = await api('/admin/api/credits' + (accountId ? '?account_id=' + encodeURIComponent(accountId) : ''));
+      if (loadId !== reportLoadId) return;
       if (!data.report) {
-        showEmpty();
+        showEmpty('尚未同步學分資料。請按「立即同步」取得校方快照。');
         return;
       }
       // 本學期課表（course_code 對照修課中；失敗不影響主顯示）。
@@ -694,8 +700,10 @@
         var tt = await api('/admin/api/timetable' + (accountId ? '?account_id=' + encodeURIComponent(accountId) : ''));
         entries = tt.entries || [];
       } catch (_) { /* 課表 optional */ }
+      if (loadId !== reportLoadId) return;
       render(data.report, data.fetched_at, entries);
     } catch (e) {
+      if (loadId !== reportLoadId) return;
       if (e.status === 401 || e.status === 403) {
         location.replace('/admin?next=' + encodeURIComponent('/admin/credits'));
         return;
@@ -755,7 +763,7 @@
     sel.onchange = function () { loadReport(sel.value); };
     q('syncBtn').onclick = runSync;
     if (sel.value) loadReport(sel.value);
-    else showEmpty();
+    else showEmpty('無法取得可用帳號或尚未同步學分資料，請確認帳號狀態後重試。');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

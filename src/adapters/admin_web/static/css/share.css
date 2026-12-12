@@ -19,3 +19,8 @@ header .dl:active{transform:scale(0.96);background:#1d4ed8}
 .tron-office-error{padding:36px 18px;text-align:center;color:#94a3b8;border:1px dashed #334155;border-radius:14px;font-size:13px}
 /* OFFICE_SNIFF_INFO_V1（fix47）：內容與副檔名不符時附上開頭位元組。 */
 .tron-office-diag{margin-top:10px;padding:8px 10px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8;background:rgba(148,163,184,.12);border-radius:8px;word-break:break-all;text-align:left}
+
+/* Mobile PDFs use the document's native vertical scroll, not a PDF iframe. */
+.share-pdf-pages{display:flex;flex-direction:column;align-items:center;gap:12px}
+.share-pdf-page{display:flex;justify-content:center;width:100%;max-width:100%;overflow:hidden}
+.share-pdf-page canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}

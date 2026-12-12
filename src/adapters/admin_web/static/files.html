@@ -523,10 +523,34 @@
       }
     }
     /* PDF 工具列只在手機尺寸出現（桌機維持原本只看頁面的樣子）。 */
-    .tron-pdf-bar{display:none}
+    #previewModal .modal{grid-template-rows:auto minmax(0,1fr)}
+    #previewModal #previewBody{min-height:0}
+    #previewModal #previewBody .tron-pdf{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    #previewModal #previewBody .tron-pdf-page{flex:0 0 auto}
+    #previewModal #previewBody .tron-pdf-bar{display:flex;position:sticky;top:0;z-index:6;flex:0 0 auto;box-sizing:border-box;align-items:center;justify-content:center;gap:8px;width:100%;padding:6px;background:#333a44;color:#fff;flex-wrap:wrap}
+    .tron-pdf-bar button,.tron-pdf-bar input{min-height:36px;border:1px solid #9ba5b3;border-radius:6px;background:#202832;color:#fff;padding:4px 8px}
+    .tron-pdf-bar input{width:62px;text-align:center}
+    @media(max-width:820px){
+      #previewModal #previewBody{min-height:0;-webkit-overflow-scrolling:touch}
+      #previewModal #previewBody .tron-pdf{height:100%!important;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+      #previewModal #previewBody .tron-pdf-bar{display:flex}
+    }
     .tron-pdf-info{color:var(--muted);font-size:12px;font-weight:700}
     /* 每頁一個插槽：canvas 置中，捲動／翻頁都有可靠的定位點。 */
     .tron-pdf-page{display:flex;justify-content:center;width:100%}
+    /* Compact, high-contrast phone controls. Keep touch targets at least 44px. */
+    @media(max-width:820px){
+      #previewModal #previewBody.pdf-active{padding:0;overflow:hidden}
+      #previewModal #previewBody .tron-pdf{padding:0 6px 12px;gap:8px;touch-action:pan-y pinch-zoom}
+      #previewModal #previewBody .tron-pdf-bar{gap:4px;flex-wrap:nowrap;padding:6px 4px;background:#26303c}
+      #previewModal #previewBody .tron-pdf-bar .tron-pdf-btn{min-width:0;min-height:44px;flex:1 1 60px;padding:0 4px;font-size:13px;white-space:nowrap}
+      #previewModal #previewBody .tron-pdf-bar .tron-pdf-info{flex:0 1 auto;min-width:52px;color:#fff;font-size:13px;text-align:center;white-space:nowrap}
+      #previewModal #previewBody .tron-pdf-bar input{box-sizing:border-box;width:52px;min-width:0;min-height:44px;padding:0 2px;font-size:16px}
+      #previewModal #previewBody .tron-pdf-bar input::placeholder{color:#cbd5e1;opacity:1}
+      #previewModal #previewBody .tron-pdf-bar .tron-pdf-go{flex:0 0 auto;min-width:44px;min-height:44px;padding:0 5px;font-size:13px}
+      #previewModal #previewBody .tron-pdf-page{scroll-margin-top:60px}
+    }
+
     .tron-office-error{padding:36px 18px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:14px;background:var(--surface);font-size:13px}
     /* OFFICE_SNIFF_INFO_V1（fix47）：內容與副檔名不符時附上開頭位元組。 */
     .tron-office-diag{margin-top:10px;padding:8px 10px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);background:rgba(148,163,184,.12);border-radius:8px;word-break:break-all;text-align:left}
@@ -1278,7 +1302,8 @@
 
     <div class="toolbar">
       <div class="toolbar-left">
-        <div id="summary" class="small">載入中...</div>
+        <div id="summary" class="small">載入中...</div><div id="mobileStorageText" class="small">容量計算中…</div>
+        <div class="small" role="note">內建 WebDAV 未啟用；若另有外部服務，請向管理員確認。</div>
       </div>
       <div class="toolbar-right">
         <select id="sortBy">
@@ -1380,7 +1405,7 @@
 (function(){
   'use strict';
   const LS_SESSION = 'tronclass_admin_session';
-  let files = [], folders = [], currentFolder = '', isAdmin = false;
+  let files = [], folders = [], currentFolder = '', isAdmin = false, listingTruncated = false, quotaBytes = 0;
   let view = localStorage.getItem('drive_view') || 'grid';
   let sort = 'modified_desc';
 
@@ -1724,10 +1749,12 @@
 
   function renderStorage(){
     const used = files.reduce((s, f) => s + Number(f.size || 0), 0);
-    const quota = 10 * 1024 * 1024 * 1024;
-    const p = Math.min(100, Math.round(used * 100 / quota));
+    const quota = quotaBytes;
+    const p = quota ? Math.min(100, Math.round(used * 100 / quota)) : 0;
     if (q('storageBar')) q('storageBar').style.width = p + '%';
-    if (q('storageText')) q('storageText').textContent = sizeLabel(used) + ' / 10 GB 已使用';
+    const storageLabel = (listingTruncated ? '全站清單已截斷，已列檔案至少 ' : '全站已列檔案合計 ') + sizeLabel(used) + (quota ? '；上傳總額限制 ' + sizeLabel(quota) : '；未提供配額資訊');
+    if (q('storageText')) q('storageText').textContent = storageLabel;
+    if (q('mobileStorageText')) q('mobileStorageText').textContent = storageLabel;
   }
 
   function folderCard(f){
@@ -1804,6 +1831,8 @@
     renderStorage();
     pruneSelection();
 
+    const knownFolders = folderSet();
+    const folderUnknown = !!currentFolder && !knownFolders.some(f => f === currentFolder || f.startsWith(currentFolder + '/'));
     const folds = childFolders();
     if (sort === 'name_desc') folds.reverse();
     const fList = directFiles();
@@ -1818,6 +1847,11 @@
     }
 
     renderListTable(folds, fList);
+    if (folderUnknown) {
+      const message = listingTruncated ? '清單已截斷，無法確認此資料夾；請重新整理或返回上層。' : '找不到此資料夾，可能已移動或刪除。';
+      if (q('fileGrid')) q('fileGrid').innerHTML = '<div class="empty">' + esc(message) + '</div>';
+      if (q('listBody')) q('listBody').innerHTML = '<tr><td colspan="5" class="empty">' + esc(message) + '</td></tr>';
+    }
 
     const isGrid = view === 'grid';
     if (q('fileGrid')) q('fileGrid').style.display = isGrid ? 'grid' : 'none';
@@ -1835,6 +1869,8 @@
       isAdmin = !!body.is_admin;
       files = (body.files || []).map(f => typeof f === 'string' ? { path: f, name: f } : f);
       folders = body.folders || [];
+      listingTruncated = !!body.truncated;
+      quotaBytes = Number(body.max_total_size_mb || 0) * 1024 * 1024;
       // CLOUD_LIST_CACHE_SINGLE_SCAN_V1：超過 5000 項時後端截斷，提醒使用者列表不完整。
       if (body.truncated) {
         toast('教材超過 ' + (body.max_list_entries || 5000) + ' 項，僅顯示部分列表', false);
@@ -2484,7 +2520,7 @@
     _previewXhrs = [];
     _previewInflight = {};
     const body = q('previewBody');
-    if (body) body.innerHTML = '';
+    if (body) { body.innerHTML = ''; body.classList.remove('pdf-active'); }
   }
 
   function isPdfBytes(bytes){
@@ -2608,15 +2644,18 @@
     _previewPdf = doc;
 
     const wrap = document.createElement('div');
-    wrap.className = 'tron-pdf';
+    wrap.className = 'tron-pdf'; wrap.tabIndex = 0; wrap.setAttribute('aria-label', 'PDF 文件，使用方向鍵或 Page Down 捲動');
     body.innerHTML = '';
+    body.classList.add('pdf-active');
     body.appendChild(wrap);
     // MATERIALS_MOBILE_V1（fix57）：留一份位元組 —— 轉向／改視窗大小時要用同一份
     // 以新寬度重畫（不重新下載）。關閉或換檔時在 invalidatePreviewWork() 清掉。
     _previewPdfBytes = data;
     const narrow = previewNarrow();
     // 手機把頁面用滿整個螢幕寬（桌機沿用原本的 28px 內縮）。
-    const targetWidth = Math.max(narrow ? 240 : 320, (body.clientWidth || 800) - (narrow ? 0 : 28));
+    const wrapStyle = getComputedStyle(wrap);
+    const horizontalPadding = (parseFloat(wrapStyle.paddingLeft) || 0) + (parseFloat(wrapStyle.paddingRight) || 0);
+    const targetWidth = Math.max(1, (wrap.clientWidth || body.clientWidth || 800) - horizontalPadding);
     let ratio = window.devicePixelRatio || 1;
     if (narrow) ratio = Math.min(ratio, PDF_RATIO_MAX_MOBILE);
     // 工具列（CSS 只在手機尺寸顯示）：頁碼＋上一頁／下一頁。
@@ -2631,7 +2670,12 @@
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button'; nextBtn.className = 'tron-pdf-btn'; nextBtn.textContent = '↓ 下一頁';
     nextBtn.addEventListener('click', () => pdfStep(1));
-    bar.appendChild(prevBtn); bar.appendChild(info); bar.appendChild(nextBtn);
+    const jump = document.createElement('input');
+    jump.type = 'number'; jump.min = '1'; jump.max = String(doc.numPages); jump.placeholder = '頁碼'; jump.setAttribute('aria-label', '跳至頁碼');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'tron-pdf-go'; go.textContent = '跳至';
+    const jumpToPage = () => { const n = Math.floor(Number(jump.value)); if (n >= 1 && n <= slots.length) slots[n-1].scrollIntoView({block:'start'}); };
+    go.addEventListener('click', jumpToPage); jump.addEventListener('keydown', e => { if (e.key === 'Enter') jumpToPage(); });
+    bar.appendChild(prevBtn); bar.appendChild(info); bar.appendChild(nextBtn); bar.appendChild(jump); bar.appendChild(go);
     wrap.appendChild(bar);
     // 每頁一個插槽（真元素）：canvas 置中，且「捲到某一頁」有可靠的定位點——
     // 之前的 display:contents 沒有自己的盒，翻頁與頁碼都無法定到特定頁。
@@ -2681,8 +2725,7 @@
     }
     if (doc.numPages > 1 && !previewCancelled(mine)){
       // 手機：先畫到 PDF_EAGER_PAGES_MOBILE，其餘捲到附近才畫（長講義不必一次畫完）。
-      let eagerEnd = doc.numPages;
-      if (narrow && PDF_EAGER_PAGES_MOBILE > 0) eagerEnd = Math.min(doc.numPages, PDF_EAGER_PAGES_MOBILE);
+      let eagerEnd = Math.min(doc.numPages, PDF_EAGER_PAGES_MOBILE);
       let cursor = 2;
       const fill = async () => {
         while (!previewCancelled(mine) && cursor <= eagerEnd){
@@ -2743,7 +2786,8 @@
     const info = q('tronPdfPage');
     if (!info) return;
     // 黏著工具列會蓋住頂端約 54px，判定線往下挪才不會慢一頁。
-    const line = _previewPdfWrap.getBoundingClientRect().top + 56;
+    const bar = _previewPdfWrap.querySelector('.tron-pdf-bar');
+    const line = _previewPdfWrap.getBoundingClientRect().top + (bar ? bar.getBoundingClientRect().height : 0) + 4;
     let cur = 1;
     for (let i = 0; i < _previewPdfSlots.length; i++){
       const el = _previewPdfSlots[i];
@@ -2781,7 +2825,9 @@
       const body = q('previewBody');
       if (!_previewPdfBytes || !_previewPdfWrap || !body) return;
       const narrow = previewNarrow();
-      const want = Math.max(narrow ? 240 : 320, (body.clientWidth || 800) - (narrow ? 0 : 28));
+      const style = getComputedStyle(_previewPdfWrap);
+      const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const want = Math.max(1, (_previewPdfWrap.clientWidth || body.clientWidth || 800) - padding);
       if (Math.abs(want - _previewPdfWidth) < 48) return;
       renderPdfData(_previewPdfBytes, { token: _previewToken }).catch(() => {});
     }, 260);
@@ -2794,7 +2840,7 @@
     const mine = _previewToken;
     const fallbackIframe = () => {
       if (previewCancelled(mine)) return;
-      body.innerHTML = '<iframe src="' + url + '#toolbar=1" type="application/pdf"></iframe>';
+      body.textContent = 'PDF 預覽無法載入，請使用上方「下載」開啟。';
     };
     body.innerHTML = '<div class="empty">正在載入 PDF 檢視器…</div>';
     // FILES_LAZY_LIB_V1: 先按需載入 PDF.js，否則下方的 `!window.pdfjsLib` 會誤判為
@@ -3017,6 +3063,7 @@
     const url = pv(path);
     // PREVIEW_CANCEL_V1（fix52）：讓上一個還在跑的預覽工作（PDF 背景補頁、下載）停手。
     invalidatePreviewWork();
+    if (q('previewBody')) q('previewBody').classList.remove('pdf-active');
     // URL_SHORTCUT_V1: .url 不開彈窗，直接跳轉到檔案內的網址。
     if (e === 'url') { await previewUrlFile(path, f); return; }
     if (q('previewTitle')) q('previewTitle').textContent = f.name || path;
@@ -3044,8 +3091,7 @@
       const image = document.createElement('img'); image.src = url; image.alt = '';
       body.replaceChildren(image);
     } else if (e === 'pdf') {
-      const frame = document.createElement('iframe'); frame.src = url;
-      frame.title = 'PDF 預覽'; body.replaceChildren(frame);
+      await renderPdfPreview(url, path, e);
     } else if (VIDEO_PREVIEW_EXTS.includes(e) || AUDIO_PREVIEW_EXTS.includes(e)) {
       const media = document.createElement(VIDEO_PREVIEW_EXTS.includes(e) ? 'video' : 'audio');
       media.src = url; media.controls = true; media.autoplay = true;
@@ -4422,6 +4468,13 @@ html[data-theme="dark"] .mobilebar a:hover, html[data-theme="dark"] .mobilebar b
       pointer-events:none!important;
     }
   }
+</style>
+<style id="FILES_HEADER_OPAQUE_V1">
+  header.topbar{background:#f6f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html[data-theme="dark"] header.topbar,html.dark-mode header.topbar{background:#0f141d!important}
+  @media(prefers-color-scheme:dark){html:not([data-theme="light"]) header.topbar{background:#0f141d!important}}
+  #mobileStorageText{display:none}
+  @media(max-width:820px){#mobileStorageText{display:block;overflow-wrap:anywhere}}
 </style>
 </body>
 </html>

@@ -307,18 +307,14 @@ pub(super) fn seo_status(headers: &HeaderMap) -> SeoStatus {
 /// `GET /sitemap.xml`
 ///
 /// 本站只有一個公開網址（介紹頁），其餘都在登入牆後。
-/// 附帶 ISO 8601 `<lastmod>` 與 `<changefreq>daily</changefreq>`，大幅提升 Bing 爬蟲排程索引的優先順序。
+/// 未追蹤內容實際修改時間，因此不提供推測性的 lastmod。
 fn sitemap_xml(headers: &HeaderMap) -> String {
     let origin = request_origin(headers);
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>{origin}/</loc>
-    <lastmod>{today}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
   </url>
 </urlset>
 "#

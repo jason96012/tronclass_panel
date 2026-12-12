@@ -55,7 +55,7 @@
   .animated-login-field input:focus{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.14)}
   .animated-login-field label{position:absolute;left:16px;top:17px;color:#64748b;font-size:15px;pointer-events:none;transition:.16s ease;font-weight:750}.animated-login-field.active label,.animated-login-field input:focus+label{top:7px;font-size:11px;color:#2563eb;font-weight:900}html.dark-mode .animated-login-field label{color:#94a3b8}html.dark-mode .animated-login-field.active label,html.dark-mode .animated-login-field input:focus+label{color:#93c5fd}
   .animated-toggle-password{position:absolute;right:10px;top:10px;width:38px;height:38px;border:0!important;background:transparent!important;color:#64748b!important;border-radius:12px!important;display:grid!important;place-items:center!important;min-height:38px!important;padding:0!important;cursor:pointer}.animated-toggle-password:hover{background:#eef3fb!important}html.dark-mode .animated-toggle-password:hover{background:rgba(148,163,184,.12)!important}
-  .animated-login-options{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}.animated-login-options label{display:flex;align-items:center;gap:8px;color:#64748b;font-size:13px;font-weight:800}.animated-login-options input{width:16px;height:16px;accent-color:#2563eb}.animated-secure-note{font-size:12px;color:#64748b;font-weight:750;text-align:right}html.dark-mode .animated-secure-note,.animated-login-options label{color:#94a3b8}
+  .animated-login-options{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}.animated-login-options label{display:flex;align-items:center;gap:8px;color:#64748b;font-size:13px;font-weight:800}.animated-login-options input{width:16px;height:16px;accent-color:#2563eb}.animated-secure-note{font-size:12px;color:#64748b;font-weight:750;text-align:right}.animated-login-options label,.animated-secure-note{color:#475569}html.dark-mode .animated-login-options label,html.dark-mode .animated-secure-note{color:#cbd5e1}
   .animated-login-submit{height:52px;border:0!important;border-radius:18px!important;background:linear-gradient(135deg,#2563eb,#60a5fa)!important;color:#fff!important;font-weight:950!important;font-size:16px!important;box-shadow:0 18px 34px rgba(37,99,235,.28)!important}.animated-login-submit:disabled{opacity:.7}.animated-login-submit.success-pulse{animation:animatedLoginSuccess .75s ease}
   @keyframes animatedLoginSuccess{0%{transform:scale(1)}45%{transform:scale(1.035)}100%{transform:scale(1)}}
   .animated-login-row{display:grid;grid-template-columns:1fr;gap:8px}.animated-passkey-btn{height:46px;border-radius:16px!important;border:1px solid #dbe3ef!important;background:#fff!important;color:#172033!important;font-weight:950!important}.animated-passkey-btn:hover{background:#eef3fb!important}html.dark-mode .animated-passkey-btn{background:rgba(15,23,42,.72)!important;color:#e5eefb!important;border-color:rgba(148,163,184,.28)!important}
@@ -215,6 +215,9 @@
   function translateText(text){
     if(!text) return text;
     var lower = String(text).toLowerCase();
+    if(lower.indexOf('missing or invalid csrf token') >= 0){
+      return '登入請求遭安全檢查拒絕，請重新整理頁面後再試。';
+    }
     if(lower.indexOf('the operation either timed out or was not allowed') >= 0 ||
        lower.indexOf('sctn-privacy-considerations-client') >= 0 ||
        lower.indexOf('notallowederror') >= 0){

@@ -98,7 +98,7 @@
     var nav = document.createElement('nav');
     nav.id = 'mobileNavFinalV2';
     nav.innerHTML = '' +
-      '<button data-go="/admin/dashboard#overview">' + icon('overview') + '<span>總覽</span></button>' +
+      '<button data-go="/admin#overview">' + icon('overview') + '<span>總覽</span></button>' +
       '<button data-go="/admin/dashboard#accounts">' + icon('accounts') + '<span>帳號</span></button>' +
       '<button data-go="/admin/dashboard#rollcall">' + icon('rollcall') + '<span>點名</span></button>' +
       '<button data-go="/admin/dashboard#timetable">' + icon('timetable') + '<span>課表</span></button>' +

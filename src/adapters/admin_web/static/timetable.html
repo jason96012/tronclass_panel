@@ -134,6 +134,7 @@
     top:0;
     white-space:nowrap;
   }
+  html.tron-auth-pending body #brandSub::after { content:'登入狀態確認中…'; }
 </style>
 <script id="consolidatedAdminAuthEarlyV1">
 (function(){
@@ -2259,6 +2260,12 @@ html[data-theme="dark"] #ttSyncNowBtn.other-account{border-color:#b45309 !import
 
 </style>
 <script src="/admin/static/js/mobile-nav.js"></script>
+<style id="timetable-header-opaque-v1">
+  /* Prevent content showing through a sticky header while scrolling. */
+  header{background:#f6f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html[data-theme="dark"] header,html.dark-mode header{background:#0b0f19!important}
+  @media(prefers-color-scheme:dark){html:not([data-theme="light"]) header{background:#0b0f19!important}}
+</style>
 <style id="nav-clearance-v2">
   /* NAV_BOTTOM_CLEARANCE_V2：比照總覽(dashboard.html)的做法，直接在頁面自己的
      <style> 裡寫死 main 的底部留白，不依賴 mobile-nav.js 動態注入的 <style>

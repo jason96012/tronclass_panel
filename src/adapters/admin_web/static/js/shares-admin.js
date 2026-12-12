@@ -86,14 +86,20 @@
     var content = document.getElementById('content');
     if (!list || !list.length) { setHTML(content, '<div class="empty">尚無分享連結</div>'); return; }
     var now = Math.floor(Date.now() / 1000);
-    var active = list.filter(function (r) { return !r.revoked && r.exp >= now; }).length;
+    var active = list.filter(function (r) { return !r.revoked && r.exp >= now && r.target_state === 'present' && (!r.max_views || r.views < r.max_views); }).length;
     var totalViews = list.reduce(function (s, r) { return s + (r.views || 0); }, 0);
-    var summary = '<div class="sub">共 ' + list.length + ' 條｜有效 ' + active + ' 條｜累計開啟預覽 ' + totalViews + ' 次</div>';
+    var missing = list.filter(function (r) { return r.target_state === 'missing'; }).length;
+    var unknown = list.filter(function (r) { return r.target_state !== 'present' && r.target_state !== 'missing'; }).length;
+    var summary = '<div class="sub">共 ' + list.length + ' 條｜已確認有效 ' + active + ' 條｜目標不存在 ' + missing + ' 條｜目標狀態未知 ' + unknown + ' 條｜累計開啟預覽 ' + totalViews + ' 次</div>'
+      + '<div class="sub">檔案不存在的連結仍保留紀錄；可手動撤銷。撤銷不會移除紀錄或改指其他檔案，請對新檔重新建立分享連結。</div>';
     var rows = list.map(function (r, i) {
       var revoked = !!r.revoked;
       var expired = r.exp < now;
       var badge = revoked ? '<span class="badge rev">已撤銷</span>'
         : expired ? '<span class="badge exp">已過期</span>'
+        : r.target_state === 'missing' ? '<span class="badge rev">檔案不存在</span>'
+        : r.target_state !== 'present' ? '<span class="badge exp">檔案狀態未知</span>'
+        : (r.max_views && r.views >= r.max_views) ? '<span class="badge exp">已達次數上限</span>'
         : '<span class="badge ok">有效</span>';
       return '<tr>'
         + '<td class="path">' + esc(r.path) + (r.sid ? '' : ' <span class="tag">舊版</span>') + '</td>'
@@ -130,7 +136,9 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ path: rec.path, exp: rec.exp, sid: rec.sid || '' })
-        }).then(function () { load(); }).catch(function () { alert('撤銷失敗'); });
+        }).then(function (r) { if (!r.ok) throw new Error('revoke failed'); return r.json(); })
+          .then(function (result) { if (!result.revoked) { alert('未找到可撤銷的連結，請重新整理確認。'); } load(); })
+          .catch(function () { alert('撤銷失敗'); });
       });
     });
   }
