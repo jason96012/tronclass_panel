@@ -209,6 +209,13 @@ pub(super) async fn admin_jszip_js_handler() -> Response {
     admin_static_asset("application/javascript; charset=utf-8", pages::JSZIP_MIN_JS)
 }
 
+pub(super) async fn material_preview_js_handler() -> Response {
+    admin_static_asset("application/javascript; charset=utf-8", pages::MATERIAL_PREVIEW_JS)
+}
+pub(super) async fn material_preview_css_handler() -> Response {
+    admin_static_asset("text/css; charset=utf-8", pages::MATERIAL_PREVIEW_CSS)
+}
+
 pub(super) async fn admin_office_view_js_handler() -> Response {
     admin_static_asset("application/javascript; charset=utf-8", pages::OFFICE_VIEW_JS)
 }
@@ -294,6 +301,10 @@ pub(super) async fn admin_share_css_handler() -> Response {
 // workerSrc 同源載入（worker-src 'self' 合法）。
 pub(super) async fn admin_pdf_js_handler() -> Response {
     admin_static_asset("application/javascript; charset=utf-8", pages::PDF_MIN_JS)
+}
+
+pub(super) async fn admin_pdf_module_handler() -> Response {
+    admin_static_asset("application/javascript; charset=utf-8", include_str!("static/js/pdf.module.mjs"))
 }
 
 pub(super) async fn admin_pdf_worker_js_handler() -> Response {

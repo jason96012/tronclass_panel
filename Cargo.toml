@@ -91,7 +91,8 @@ once_cell = "1"
 rand = "0.10.0"
 
 # Database (SQLite)
-sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio"] }
+sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio", "derive"] }
+libc = "0.2"
 
 [features]
 # SEC_OCR_OPT_IN_V1（審查 H-01）：ddddocr 是 Git 依賴，已固定 commit 但仍須審核來源與建置環境；

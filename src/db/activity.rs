@@ -131,38 +131,55 @@ const LOGIN_FAILURE_SQL_FILTER: &str = "(
 /// 串鏈簽章的版本號（寫入 `chain_version`）。
 const CHAIN_VERSION_CURRENT: i64 = 2;
 
-/// 找不到設定時使用的預設 HMAC 密鑰。這個字串寫在原始碼裡，任何人都知道，
-/// 所以只要用到它，驗證結果就必須明確警告。
-const DEFAULT_AUDIT_HMAC_KEY: &str = "default-audit-hmac-key-change-in-production";
-
 /// 所有會改動 activity_events 鏈頭的操作（寫入批次、清理）都要先拿這把鎖，
 /// 確保「讀取前一筆 hash → 寫入新列」不會被別的寫入插隊，避免鏈分岔。
 static ACTIVITY_CHAIN_LOCK: once_cell::sync::Lazy<tokio::sync::Mutex<()>> =
     once_cell::sync::Lazy::new(|| tokio::sync::Mutex::new(()));
 
-/// 讀取 HMAC 密鑰：優先 config.toml 的 `audit_hmac_key`，其次環境變數
-/// `TRONCLASS_AUDIT_HMAC_KEY`，都沒有就退回預設值。回傳 (密鑰, 是否為預設值)。
-fn audit_hmac_key() -> (String, bool) {
-    let configured = crate::config::try_get_config()
-        .and_then(|cfg| {
-            let k = cfg.audit_hmac_key.trim();
-            if k.is_empty() {
-                None
-            } else {
-                Some(k.to_string())
-            }
-        })
-        .or_else(|| std::env::var("TRONCLASS_AUDIT_HMAC_KEY").ok());
-    match configured {
-        Some(k) => (k, false),
-        None => {
-            static WARNED: once_cell::sync::OnceCell<()> = once_cell::sync::OnceCell::new();
-            WARNED.get_or_init(|| {
-                tracing::warn!("audit_hmac_key 未設定（config.toml 或 TRONCLASS_AUDIT_HMAC_KEY 環境變數），審計日誌防竄改使用預設密鑰，生產環境請設定");
-            });
-            (DEFAULT_AUDIT_HMAC_KEY.to_string(), true)
+/// Stable process key, explicitly configured or persisted locally. Invalid
+/// explicit keys are rejected rather than silently certifying an old chain.
+fn audit_hmac_key() -> Result<(String, bool)> {
+    static KEY: once_cell::sync::OnceCell<String> = once_cell::sync::OnceCell::new();
+    let key = KEY.get_or_try_init(|| -> Result<String> {
+        let explicit = std::env::var("TRONCLASS_AUDIT_HMAC_KEY").ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| crate::config::try_get_config()
+                .map(|c| c.audit_hmac_key.clone()).filter(|v| !v.trim().is_empty()));
+        if let Some(key) = explicit {
+            let key = key.trim().to_string();
+            if !valid_audit_key(&key) { return Err(miette::miette!("Invalid audit HMAC key; configure a random key of at least 32 bytes")); }
+            return Ok(key);
         }
-    }
+        let path = std::path::Path::new("config/audit_hmac.secret");
+        match std::fs::symlink_metadata(path) {
+            Ok(meta) => {
+                if !meta.is_file() { return Err(miette::miette!("Invalid audit key file")); }
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    if meta.permissions().mode() & 0o077 != 0 { return Err(miette::miette!("Audit key file must be private (0600)")); }
+                }
+                let key = std::fs::read_to_string(path).into_diagnostic()?.trim().to_string();
+                if !valid_audit_key(&key) { return Err(miette::miette!("Invalid persisted audit HMAC key")); }
+                Ok(key)
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let mut bytes = [0u8; 32];
+                getrandom::getrandom(&mut bytes).map_err(|_| miette::miette!("Audit key RNG failed"))?;
+                let key = hex::encode(bytes);
+                crate::atomic_write::write_atomic_with_mode(path, &key, 0o600).into_diagnostic()?;
+                tracing::warn!("New persistent audit key generated; older signatures made with a different key will not verify");
+                Ok(key)
+            }
+            Err(e) => Err(e).into_diagnostic(),
+        }
+    })?;
+    Ok((key.clone(), false))
+}
+
+fn valid_audit_key(key: &str) -> bool {
+    key.len() >= 32 && key != "default-audit-hmac-key-change-in-production"
+        && !key.bytes().all(|b| b == key.as_bytes()[0])
 }
 
 /// 一筆活動事件中參與簽章的欄位（寫入與驗證共用，確保兩邊算的是同一組資料）。
@@ -271,7 +288,7 @@ impl AccountsDb {
     /// 逐筆驗證 activity_events 的雜湊鏈。
     pub async fn verify_activity_chain(&self) -> Result<ActivityChainReport> {
         let _chain_guard = ACTIVITY_CHAIN_LOCK.lock().await;
-        let (key, key_is_default) = audit_hmac_key();
+        let (key, key_is_default) = audit_hmac_key()?;
 
         let rows = sqlx::query_as::<_, ChainRow>(
             "SELECT id, timestamp, time, kind, actor, action, account_id, path, result, details,
@@ -494,7 +511,7 @@ async fn insert_activity_events_batch(
         return Ok(());
     }
 
-    let (hmac_key, _) = audit_hmac_key();
+    let (hmac_key, _) = audit_hmac_key()?;
 
     // 鎖要在開始交易之前拿，並持有到提交之後。
     let _chain_guard = ACTIVITY_CHAIN_LOCK.lock().await;
@@ -706,7 +723,7 @@ mod chain_tests {
     #[tokio::test]
     async fn v1_rows_verify_under_original_formula() {
         let (_dir, db) = open_db().await;
-        let key = audit_hmac_key().0;
+        let key = audit_hmac_key().unwrap().0;
         let e = event(1, "login", "login", "success");
         let fields = SignedFields {
             timestamp: 1_700_000_000,
@@ -773,5 +790,17 @@ mod chain_tests {
         assert_ne!(a, b);
         // 前一筆 hash 不同，結果也要不同（鏈接）。
         assert_ne!(base("a", "b").hash_v2(b"key", "x"), base("a", "b").hash_v2(b"key", "y"));
+    }
+}
+
+#[cfg(test)]
+mod p1_key_tests {
+    use super::*;
+    #[test]
+    fn rejects_known_default_and_trivial_keys() {
+        assert!(!valid_audit_key("default-audit-hmac-key-change-in-production"));
+        assert!(!valid_audit_key("short"));
+        assert!(!valid_audit_key(&"0".repeat(64)));
+        assert!(valid_audit_key("a5d171f99c6e4ba1b9f4d2ae4776cc5c33d3b27b9f4378397d3c3e55b59deab2"));
     }
 }

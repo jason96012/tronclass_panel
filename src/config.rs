@@ -88,8 +88,8 @@ pub struct AppConfig {
     pub sqlite_busy_timeout_secs: u64,
 
     /// 審計日誌 HMAC-SHA256 密鑰，用於 activity_events 防竄改簽章。
-    /// 未設定時會退回環境變數 `TRONCLASS_AUDIT_HMAC_KEY`；兩者皆未設定時
-    /// 使用預設值並記錄警告，生產環境務必設定其中一個。
+    /// 優先使用 TRONCLASS_AUDIT_HMAC_KEY；未設定時讀取 config/audit_hmac.secret。
+    /// 新部署會安全產生並持久化金鑰。
     #[serde(default = "default_audit_hmac_key")]
     pub audit_hmac_key: String,
 
@@ -529,17 +529,8 @@ fn default_sqlite_busy_timeout_secs() -> u64 {
     15
 }
 
-/// 自動生成審計日誌 HMAC 密鑰（32 位元組 base64），免除營運者手動設定 config.toml。
-fn default_audit_hmac_key() -> String {
-    use std::fmt::Write;
-    let mut buf = [0u8; 32];
-    getrandom::getrandom(&mut buf).ok();
-    let mut s = String::with_capacity(44);
-    for b in buf {
-        let _ = write!(s, "{:02x}", b);
-    }
-    s
-}
+/// No transient or public default; activity.rs loads a persistent key.
+fn default_audit_hmac_key() -> String { String::new() }
 
 impl Default for AdminWebConfig {
     fn default() -> Self {

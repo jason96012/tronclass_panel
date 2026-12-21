@@ -770,9 +770,9 @@
     if (window.__tronEnsureFileLib) await window.__tronEnsureFileLib('pdf');
     if (mine !== attToken) return;
     if (!window.pdfjsLib) throw new Error('PDF 檢視器未載入');
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/admin/static/js/pdf.worker.min.js';
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/admin/static/js/pdf.worker.min.js?v=5.6.205';
     // PDF.js 會把 ArrayBuffer 轉移（detach）給 worker，因此傳副本。
-    var doc = await window.pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+    var doc = await window.pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false, useWasm: false }).promise;
     if (mine !== attToken){ try { doc.destroy(); } catch(_) {} return; }
     if (attPdfDoc){ try { attPdfDoc.destroy(); } catch(_) {} }
     attPdfDoc = doc;
@@ -818,7 +818,7 @@
       slot.style.minHeight = Math.floor(vp.height) + 'px';
       slot.appendChild(canvas);
       var task = page.render({
-        canvasContext: canvas.getContext('2d'), viewport: vp,
+        canvas: canvas, canvasContext: canvas.getContext('2d'), viewport: vp,
         transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null
       });
       attPdfTasks.push(task);

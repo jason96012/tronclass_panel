@@ -35,6 +35,8 @@ pub(super) fn theme_css() -> String {
 pub(super) const DOMPURIFY_JS: &str = include_str!("static/js/dompurify.min.js");
 pub(super) const TRUSTED_TYPES_INIT_JS: &str = include_str!("static/js/trusted-types-init.js");
 pub(super) const JSZIP_MIN_JS: &str = include_str!("static/js/jszip.min.js");
+pub(super) const MATERIAL_PREVIEW_JS: &str = include_str!("static/js/material-preview.js");
+pub(super) const MATERIAL_PREVIEW_CSS: &str = include_str!("static/css/material-preview.css");
 pub(super) const OFFICE_VIEW_JS: &str = include_str!("static/js/office-view.js");
 pub(super) const QR_CODE_MIN_JS: &str = include_str!("static/js/qrcode.min.js");
 // SHARE_ADMIN_V1: 分享連結管理頁（管理員專用）與其前端。
@@ -568,7 +570,7 @@ fn inject_files_office_assets_raw(html: &str) -> String {
     if (loaded[name]) return Promise.resolve();
     if (loaded.__p && loaded.__p[name]) return loaded.__p[name];
     var urls = {
-      pdf:     ['/admin/static/js/pdf.min.js'],
+      pdf:     ['/admin/static/js/pdf.min.js?v=5.6.205'],
       office:  ['/admin/static/js/jszip.min.js','/admin/static/js/office-view.js'],
       qrcode:  ['/admin/static/js/qrcode.min.js']
     };
@@ -576,7 +578,7 @@ fn inject_files_office_assets_raw(html: &str) -> String {
     if (!list) return Promise.resolve();
     var chain = Promise.resolve();
     list.forEach(function(u){ chain = chain.then(function(){ return loadOne(u); }); });
-    var p = chain.then(function(){ loaded[name] = true; });
+    var p = chain.then(function(){ return name === "pdf" ? window.tronPdfReady : undefined; }).then(function(){ loaded[name] = true; });
     if (!loaded.__p) loaded.__p = {};
     loaded.__p[name] = p;
     return p;
@@ -784,6 +786,7 @@ pub(super) async fn admin_passkey_page_handler(
 pub(super) struct PageSession {
     pub(super) session: AdminSession,
     pub(super) fresh_cookies: Option<SessionTokens>,
+    pub(super) access_key: String,
 }
 
 /// 解析頁面請求的 session（access → refresh 輪換）。回 `None` 表示未登入。
@@ -802,6 +805,7 @@ pub(super) async fn resolve_page_session(
         if let Some(session) = state.authorize_any(&token).await {
             return Some(PageSession {
                 session,
+                access_key: crate::db::session_lookup_key(&token),
                 fresh_cookies: None,
             });
         }
@@ -814,6 +818,7 @@ pub(super) async fn resolve_page_session(
         if let Some(session) = state.authorize_any(&candidate).await {
             return Some(PageSession {
                 session,
+                access_key: crate::db::session_lookup_key(&candidate),
                 fresh_cookies: None,
             });
         }
@@ -835,6 +840,7 @@ pub(super) async fn resolve_page_session(
         };
         return Some(PageSession {
             session,
+            access_key: crate::db::session_lookup_key(&tokens.access),
             fresh_cookies: Some(tokens),
         });
     }

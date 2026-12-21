@@ -24,7 +24,7 @@
 //!   互相污染——症狀是代理頁一直轉圈、面板被登出、得清掉網站資料才恢復。
 //!   現在恢復「不種任何上游 cookie」，只把 CSRF 需要的那顆 `csrftoken` 值留在
 //!   伺服器記憶體，並由注入的 script 交給頁面（PROXY_CSRF_BRIDGE_V1，見
-//!   `inject_token_keep_script`）——完全不經過瀏覽器 cookie。
+//!   `inject_csrf_bridge`）——完全不經過瀏覽器 cookie。
 //! - 上游 30x 的 Location 若指向 iClass 網域，改寫為相對路徑（瀏覽器留在
 //!   代理內循環），reqwest 不自動跟隨轉址。
 
@@ -38,7 +38,7 @@ const TC_ACCOUNT_COOKIE_MAX_AGE_SECS: u64 = 8 * 60 * 60;
 /// TC_NAV_TOKEN_V1（fix34）：短效票券 cookie——實測使用者瀏覽器對 /tc/ 頂層
 /// 導航不帶任何 cookie，但 /tc/ 頁面的子資源請求（/static、/api）正常帶。
 /// 導航用 URL 內的一次性 token 鑑權；子資源在票券效期（120 秒）內用它。
-const TC_TICKET_COOKIE: &str = "tc_proxy_ticket";
+const TC_TICKET_COOKIE: &str = "__Host-tc_proxy_ticket";
 /// 轉發 body 上限，只給 multipart（作業附件、教材等上傳）。
 pub(super) const TC_PROXY_BODY_LIMIT: usize = 32 * 1024 * 1024;
 /// R-22（2026-11-05 實作）：非 multipart 的本體（JSON、表單、文字、其他二進位）上限 4MB，
@@ -76,6 +76,11 @@ const DROP_RESP_HEADERS: &[&str] = &[
     "transfer-encoding",
     "connection",
     "keep-alive",
+    "access-control-allow-origin",
+    "access-control-allow-credentials",
+    "access-control-allow-headers",
+    "access-control-allow-methods",
+    "service-worker-allowed",
 ];
 
 // TC_PROXY_TLS_FIX_V1（fix24）：本專案 reqwest 是 default-features=false，
@@ -128,6 +133,43 @@ pub(super) struct TcGoQuery {
     pub(super) item_id: Option<i64>,
     #[serde(default)]
     pub(super) kind: String,
+}
+
+// P0: explicit host separation. Reverse proxy must preserve original Host.
+fn configured_https_origin(name: &str) -> Option<url::Url> {
+    let raw = std::env::var(name).ok()?;
+    let u = url::Url::parse(raw.trim()).ok()?;
+    if u.scheme() != "https" || u.username() != "" || u.password().is_some()
+        || u.path() != "/" || u.query().is_some() || u.fragment().is_some()
+        || u.port_or_known_default() != Some(443) || u.domain().is_none() {
+        return None;
+    }
+    Some(u)
+}
+
+fn proxy_origins() -> Option<(url::Url, url::Url)> {
+    let panel = configured_https_origin("TRONCLASS_PANEL_ORIGIN")?;
+    let proxy = configured_https_origin("TRONCLASS_TC_PROXY_ORIGIN")?;
+    if panel.host_str() == proxy.host_str() { return None; }
+    Some((panel, proxy))
+}
+
+fn matches_origin_host(headers: &HeaderMap, origin: &url::Url) -> bool {
+    let Some(host) = headers.get(axum::http::header::HOST).and_then(|h| h.to_str().ok())
+        .and_then(|h| h.parse::<axum::http::uri::Authority>().ok()) else { return false; };
+    host.host().eq_ignore_ascii_case(origin.host_str().unwrap_or(""))
+        && host.port_u16().unwrap_or(443) == 443
+}
+
+pub(super) fn is_isolated_proxy_host(headers: &HeaderMap) -> bool {
+    proxy_origins().is_some_and(|(_, proxy)| matches_origin_host(headers, &proxy))
+}
+
+fn proxy_redirect(url: &str) -> Response {
+    let mut res = Redirect::to(url).into_response();
+    res.headers_mut().insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-store"));
+    res.headers_mut().insert(axum::http::header::REFERRER_POLICY, axum::http::HeaderValue::from_static("no-referrer"));
+    res
 }
 
 /// GET /admin/tc-go：記住代理帳號 → 302 到代理內的 iClass 目標頁。
@@ -235,39 +277,39 @@ async fn tc_go_after_auth(
         }
     };
 
-    // TC_NAV_TOKEN_V1（fix34）：實測（2026-09-14 log）使用者瀏覽器對 /tc/ 頂層
-    // 導航不帶任何 cookie（has_access/has_refresh 全 false）——在轉址 URL 帶
-    // token 供導航鑑權；另種票券 cookie 供 /tc/ 頁面的子資源請求（/static、
-    // /api）短時間內重複使用。
-    //
-    // TC_URL_GRANT_REPLAY_V1（fix36）：URL token 現在有效期間內可重複使用
-    // （每次滑動 30 分鐘）——iClass 分頁的 F5／上一頁／站內導航全靠它；票券
-    // token 則維持「只能當 cookie 用」。
-    let nav_token = state.mint_tc_nav_token(&account_id, session.is_admin, true);
-    let ticket_token = state.mint_tc_nav_token(&account_id, session.is_admin, false);
-    let target_with_token = append_query_before_fragment(&target_path, "tc_token", &nav_token);
-    let mut response: Response = Redirect::to(&format!("/tc{target_with_token}")).into_response();
-    let secure = if super::request_uses_https(headers) { "; Secure" } else { "" };
-    let cookie = format!(
-        "{TC_ACCOUNT_COOKIE}={account_id}; Path=/; Max-Age={TC_ACCOUNT_COOKIE_MAX_AGE_SECS}; HttpOnly; SameSite=Lax{secure}"
-    );
-    if let Ok(value) = axum::http::HeaderValue::from_str(&cookie) {
-        response
-            .headers_mut()
-            .append(axum::http::header::SET_COOKIE, value);
+    // Check live issuer/target status even if Dashboard session was cached.
+    if session.is_viewer || state.account_is_suspended(&session.account_id).await
+        || state.account_is_suspended(&account_id).await {
+        return tc_error_page(StatusCode::FORBIDDEN, "帳號已停權或不可代理");
     }
-    let ticket_ttl = super::TC_NAV_TICKET_TTL_SECS;
-    let ticket = format!(
-        "{TC_TICKET_COOKIE}={ticket_token}; Path=/; Max-Age={ticket_ttl}; HttpOnly; SameSite=Lax{secure}"
-    );
-    if let Ok(value) = axum::http::HeaderValue::from_str(&ticket) {
-        response
-            .headers_mut()
-            .append(axum::http::header::SET_COOKIE, value);
+    if let Some((panel, proxy)) = proxy_origins() {
+        if !matches_origin_host(headers, &panel) || !super::request_uses_https(headers) {
+            return tc_error_page(StatusCode::FORBIDDEN, "面板來源不符");
+        }
+        let Some(nav_token) = state.mint_tc_nav_token(&session.account_id, &page.access_key, &account_id, true) else {
+            return tc_error_page(StatusCode::SERVICE_UNAVAILABLE, "代理授權暫時不可用");
+        };
+        let target = append_query_before_fragment(&target_path, "tc_token", &nav_token);
+        return proxy_redirect(&format!("{}{}", proxy.origin().ascii_serialization(), target));
     }
-    // TC_GO_ALL_PATHS_COOKIES_V1：本次若做了 refresh 輪換，新 cookie 由
-    // `tc_go_handler` 統一附加（所有出口一致），這裡不必再處理。
-    response
+    // No isolated origin configured: preserve safe school deep links, without
+    // exposing upstream executable HTML on Dashboard. School login may be required.
+    let Some(config) = crate::config::try_get_config() else {
+        return tc_error_page(StatusCode::SERVICE_UNAVAILABLE, "設定尚未就緒");
+    };
+    let Some(provider) = config.providers.get(&raw.provider) else {
+        return tc_error_page(StatusCode::SERVICE_UNAVAILABLE, "學校設定不存在");
+    };
+    let Ok(base) = url::Url::parse(&provider.base_url) else {
+        return tc_error_page(StatusCode::SERVICE_UNAVAILABLE, "學校網址無效");
+    };
+    if base.scheme() != "https" || base.username() != "" || base.password().is_some() {
+        return tc_error_page(StatusCode::FORBIDDEN, "學校網址必須使用 HTTPS");
+    }
+    match base.join(&target_path) {
+        Ok(url) => proxy_redirect(url.as_str()),
+        Err(_) => tc_error_page(StatusCode::BAD_REQUEST, "學校網址無效"),
+    }
 }
 
 /// 代理主 handler：掛在 `/tc/{*path}` 與頂層 `/static`、`/api`、`/course`、`/uploads`。
@@ -275,15 +317,61 @@ pub(super) async fn tc_proxy_handler(
     State(state): State<AdminWebState>,
     request: axum::extract::Request,
 ) -> Response {
+    if !is_isolated_proxy_host(request.headers()) || !super::request_uses_https(request.headers()) {
+        return tc_error_page(StatusCode::FORBIDDEN, "代理僅能由獨立 HTTPS 網域存取");
+    }
     let (parts, body) = request.into_parts();
-    let pq = parts
-        .uri
-        .path_and_query()
-        .map(|v| v.as_str().to_string())
-        .unwrap_or_else(|| "/".to_string());
-    let upstream_raw = strip_tc_prefix(&pq);
-    // TC_NAV_TOKEN_V1（fix34）：提取並剝除 tc_token——鑑權用，不轉發上游。
-    let (upstream_pq, tc_token) = extract_tc_token(&upstream_raw);
+    let pq = parts.uri.path_and_query().map(|v| v.as_str()).unwrap_or("/");
+    let (upstream_pq, tc_token) = extract_tc_token(&strip_tc_prefix(pq));
+    if let Some(token) = tc_token {
+        if parts.method != Method::GET {
+            return tc_error_page(StatusCode::FORBIDDEN, "授權交換僅接受 GET");
+        }
+        let Some(grant) = state.consume_tc_grant(&token, true) else {
+            return tc_error_page(StatusCode::UNAUTHORIZED, "代理授權已失效，請回面板重開");
+        };
+        if !state.tc_grant_active(&grant).await {
+            return tc_error_page(StatusCode::UNAUTHORIZED, "代理授權已失效");
+        }
+        let Some(ticket) = state.mint_tc_nav_token(&grant.issuer_account, &grant.session_key, &grant.account_id, false) else {
+            return tc_error_page(StatusCode::SERVICE_UNAVAILABLE, "代理忙碌");
+        };
+        // Use a fixed path prefix to avoid redirecting to a network-path reference.
+        let mut res = proxy_redirect(&format!("/tc{upstream_pq}"));
+        let cookie = format!("{TC_TICKET_COOKIE}={ticket}; Path=/; Max-Age={}; Secure; HttpOnly; SameSite=Lax", super::TC_PAGE_GRANT_TTL_SECS);
+        if let Ok(v) = axum::http::HeaderValue::from_str(&cookie) {
+            res.headers_mut().append(axum::http::header::SET_COOKIE, v);
+        }
+        return res;
+    }
+    // No foreign origin may trigger an upstream mutation.
+    if parts.method != Method::GET && parts.method != Method::HEAD {
+        let expected = proxy_origins().map(|(_, p)| p.origin().ascii_serialization());
+        let actual = parts.headers.get(axum::http::header::ORIGIN).and_then(|v| v.to_str().ok());
+        if actual.is_none() || actual != expected.as_deref() {
+            return tc_error_page(StatusCode::FORBIDDEN, "跨來源代理請求已拒絕");
+        }
+    }
+    let grant = tc_ticket_from_headers(&parts.headers)
+        .and_then(|ticket| state.consume_tc_grant(&ticket, false));
+    let grant = match grant {
+        Some(grant) if state.tc_grant_active(&grant).await => Some(grant),
+        _ => None,
+    };
+    if parts.method != Method::GET && parts.method != Method::HEAD {
+        let Some(ref authorized) = grant else {
+            return tc_error_page(StatusCode::UNAUTHORIZED, "代理授權已失效");
+        };
+        let csrf = state.proxied_csrf_token(&authorized.account_id);
+        let supplied = parts.headers.get("x-csrftoken")
+            .and_then(|v| v.to_str().ok());
+        if !csrf.as_deref().is_some_and(|v| is_valid_csrf_token(v) && supplied == Some(v)) {
+            return tc_error_page(StatusCode::FORBIDDEN, "代理 CSRF 驗證失敗，請重新整理");
+        }
+        if parts.headers.get("sec-fetch-site").is_some_and(|v| v.as_bytes() != b"same-origin") {
+            return tc_error_page(StatusCode::FORBIDDEN, "跨來源代理請求已拒絕");
+        }
+    }
     let limit = tc_body_limit_for(&parts.headers);
     let body_bytes = match axum::body::to_bytes(body, limit).await {
         Ok(bytes) => bytes,
@@ -299,7 +387,7 @@ pub(super) async fn tc_proxy_handler(
         parts.method,
         &upstream_pq,
         body_bytes,
-        tc_token.as_deref(),
+        grant.as_ref(),
     )
     .await
 }
@@ -379,7 +467,7 @@ fn tc_ticket_from_headers(headers: &HeaderMap) -> Option<String> {
         };
         if name.trim() == TC_TICKET_COOKIE {
             let value = value.trim();
-            if !value.is_empty() && value.bytes().all(|b| b.is_ascii_hexdigit()) {
+            if super::is_valid_session_token_format(value) {
                 return Some(value.to_string());
             }
         }
@@ -387,54 +475,17 @@ fn tc_ticket_from_headers(headers: &HeaderMap) -> Option<String> {
     None
 }
 
-/// TC_TOKEN_HEADER_AUTH_V1（fix36）：讀取代理頁面注入腳本送出的 `X-TC-Token`。
-/// 與 Referer 內的 token 同一把祕密、同樣走「頁面授權」語義（不消耗、滑動）。
-/// 這是 cookie 不送、網址又被 SPA 改寫時的最後一道保險。
-fn tc_token_from_header(headers: &HeaderMap) -> Option<String> {
-    let value = headers.get("x-tc-token")?.to_str().ok()?.trim().to_string();
-    if !value.is_empty() && value.bytes().all(|b| b.is_ascii_hexdigit()) {
-        Some(value)
-    } else {
-        None
-    }
-}
-
-/// TC_PROXY_TOKEN_KEEP_V1（fix36）：把 `tc_token` 從「只有導覽那一次」變成
-/// 「整頁生命週期都在」。
-///
-/// 背景：使用者的瀏覽器對 /tc/ 家族的請求不帶任何 cookie（實測 log），代理
-/// 鑑權只能落在「URL／Referer 內的 token」。但 iClass 是前端路由 SPA：站內切換
-/// 時會用 history.pushState / replaceState 改寫 query，token 一旦被洗掉，這一頁
-/// 之後的 XHR／子資源就沒有 token 可帶，使用者看到的是「按鈕進去了，但頁面一直
-/// 說要登入／資料載不出來」。
-///
-/// 因此在代理的 HTML 最前面（SPA 任何程式碼之前）注入一小段腳本：
-///   ① `pushState`／`replaceState` 的同源 URL 一律保留 `tc_token`；
-///   ② 同源 `fetch`／`XMLHttpRequest` 一律附上 `X-TC-Token` 標頭——這條最強，
-///      不依賴 cookie、也不依賴網址怎麼被改寫。
-///
-/// 兩者都只在同源時生效（token 不會外流到學校或其他網域）；token 一定是 32 位
-/// hex（簽發端是 UUID simple hex），格式不符就完全不注入，避免字串注入風險。
-fn inject_token_keep_script(html: &str, token: Option<&str>, csrf: Option<&str>) -> String {
-    // token 一律 32 位 hex（簽發端是 UUID simple hex，見 mint_tc_nav_token）；csrf 是
-    // Django 的英數字串。兩者各自獨立驗證：只有一半有效就只注入那一半；都不合法
-    // 完全不注入——避免任何字串注入風險。
-    let token = token.filter(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_hexdigit()));
+// Bridge only the upstream CSRF token; never inject a proxy bearer into script.
+fn inject_csrf_bridge(html: &str, csrf: Option<&str>) -> String {
     let csrf = csrf.filter(|c| is_valid_csrf_token(c));
-    if token.is_none() && csrf.is_none() {
-        return html.to_string();
-    }
+    if csrf.is_none() { return html.to_string(); }
     // 用 push_str 拼接而不用 format!：JS 內有大量大括號，format! 的跳脫一旦漏掉
     // 就編譯失敗（本工作區不能編譯，故此處刻意避開這個風險）。
     // JS 原始碼一律用 r#"..."# raw string，內部雙引號不需要跳脫。
     let mut script = String::with_capacity(3072);
     script.push_str(
-        r#"<script>/* TC_PROXY_TOKEN_KEEP_V1 */
-(function(){var T=""#,
-    );
-    script.push_str(token.unwrap_or(""));
-    script.push_str(
-        r#"",C=""#,
+        r#"<script>/* TC_PROXY_CSRF_BRIDGE */
+(function(){var C=""#,
     );
     script.push_str(csrf.unwrap_or(""));
     script.push_str(
@@ -442,32 +493,24 @@ fn inject_token_keep_script(html: &str, token: Option<&str>, csrf: Option<&str>)
 /* PROXY_CSRF_BRIDGE_V1（fix40）：iClass 的 CSRF token 由伺服器注入。上游 cookie
    一律不落地面板網域，因此這裡種一顆同值的 csrftoken 供 SPA 讀取，並在
    XHR／fetch 沒有（或帶空值）X-CSRFToken 時補上——POST／PUT／DELETE 才不會
-   被 Django／DRF 判 CSRF Failed。T 為空時全部略過。 */
-if(C){try{document.cookie="csrftoken="+C+"; Path=/; SameSite=Lax";}catch(e){}}
-var keep=function(u){if(!T||u==null)return u;try{var x=new URL(String(u),location.origin);
-if(x.origin!==location.origin)return u;
-var q=x.searchParams;if(q.get("tc_token")!==T)q.set("tc_token",T);
-return x.pathname+x.search+x.hash;}catch(e){return u;}};
-["pushState","replaceState"].forEach(function(f){
-var o=history[f];if(typeof o!=="function")return;
-history[f]=function(s,t,u){return o.call(this,s,t,keep(u));};});
+   被 Django／DRF 判 CSRF Failed。 */
+if(C){try{document.cookie="csrftoken="+C+"; Path=/; Secure; SameSite=Lax";}catch(e){}}
 var csrfBad=function(v){return !v||v==="null"||v==="undefined";};
 var of=window.fetch;
 if(typeof of==="function"){
 window.fetch=function(input,init){
 try{
-if(typeof Request!=="undefined"&&input instanceof Request){
-var h=new Headers(input.headers);
-if(T&&!h.has("X-TC-Token"))h.set("X-TC-Token",T);
-if(C&&csrfBad(h.get("X-CSRFToken")))h.set("X-CSRFToken",C);
-input=new Request(input,{headers:h});
+if(typeof Request!=="undefined"&&input instanceof Request&&new URL(input.url).origin===location.origin){
+init=init?Object.assign({},init):{};
+var h=new Headers(init.headers||input.headers);
+h.set("X-CSRFToken",C);
+init.headers=h;
 }else if(typeof input==="string"||input instanceof URL){
 var x=new URL(String(input),location.origin);
 if(x.origin===location.origin){
 init=init?Object.assign({},init):{};
 var h2=new Headers(init.headers||{});
-if(T&&!h2.has("X-TC-Token"))h2.set("X-TC-Token",T);
-if(C&&csrfBad(h2.get("X-CSRFToken")))h2.set("X-CSRFToken",C);
+h2.set("X-CSRFToken",C);
 init.headers=h2;}
 }}catch(e){}
 return of.call(window,input,init);};}
@@ -476,10 +519,10 @@ XMLHttpRequest.prototype.open=function(m,u){
 try{var x=new URL(String(u),location.origin);this.__tcSame=x.origin===location.origin;}catch(e){this.__tcSame=false;}
 return xo.apply(this,arguments);};
 XMLHttpRequest.prototype.setRequestHeader=function(n,v){
-try{if(C&&String(n).toLowerCase()==="x-csrftoken"&&csrfBad(v))return;}catch(e){}
+try{if(this.__tcSame&&C&&String(n).toLowerCase()==="x-csrftoken")return;}catch(e){}
 return xs.apply(this,arguments);};
 XMLHttpRequest.prototype.send=function(){
-try{if(this.__tcSame){if(T)xs.call(this,"X-TC-Token",T);if(C)xs.call(this,"X-CSRFToken",C);}}catch(e){}
+try{if(this.__tcSame){if(C)xs.call(this,"X-CSRFToken",C);}}catch(e){}
 return xsend.apply(this,arguments);};
 }catch(e){}})();</script>"#,
     );
@@ -503,53 +546,6 @@ fn is_public_tc_asset(pq: &str) -> bool {
     pq == "/static" || pq.starts_with("/static/")
 }
 
-/// TC_REFERER_GRANT_V1（fix35）：從 Referer（=發起請求的頁面完整 URL）提取
-/// tc_token。實測 iClass 不送 Referrer-Policy header、HTML 也無 meta 標籤 →
-/// 瀏覽器預設 strict-origin-when-cross-origin：同源請求的 Referer 帶完整
-/// query（含 tc_token）。嚴格同源檢查：referer 的 host 必須等於本請求的
-/// Host header（referer 有明寫 port 時 Host 也須同 port）——跨站頁面無法
-/// 僞造「帶有效 token 的 referer」，token 本身就是秘密。
-fn tc_token_from_referer(headers: &HeaderMap) -> Option<String> {
-    let referer = headers.get(axum::http::header::REFERER)?.to_str().ok()?;
-    let parsed = url::Url::parse(referer).ok()?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return None;
-    }
-    let referer_host = parsed.host_str()?.to_ascii_lowercase();
-    let own_host = headers
-        .get(axum::http::header::HOST)?
-        .to_str()
-        .ok()?
-        .trim()
-        .to_ascii_lowercase();
-    let (own_name, own_port) = match own_host.split_once(':') {
-        Some((name, port)) => (name.to_string(), Some(port.to_string())),
-        None => (own_host.clone(), None),
-    };
-    if referer_host != own_name {
-        return None;
-    }
-    if let Some(port) = parsed.port() {
-        let port_matches = match own_port.as_deref() {
-            Some(own) => own == port.to_string(),
-            None => false,
-        };
-        if !port_matches {
-            return None;
-        }
-    }
-    let query = parsed.query()?;
-    for (name, value) in url::form_urlencoded::parse(query.as_bytes()) {
-        if name == "tc_token" {
-            let value = value.trim();
-            if !value.is_empty() && value.bytes().all(|b| b.is_ascii_hexdigit()) {
-                return Some(value.to_string());
-            }
-        }
-    }
-    None
-}
-
 /// TC_NAV_LOGIN_REDIRECT_V1（fix31）：頂層導航請求（sec-fetch-dest: document）
 /// 的鑑權失敗改 302 登入頁；子資源請求保持 401。缺 header 時（老瀏覽器／
 /// curl）保守視為非導航，維持錯誤頁。
@@ -566,134 +562,21 @@ async fn tc_proxy_core(
     method: axum::http::Method,
     upstream_pq: &str,
     body: axum::body::Bytes,
-    tc_token: Option<&str>,
+    grant: Option<&super::TcNavTokenEntry>,
 ) -> Response {
-    // ── 面板鑑權（cookie → URL token → 票券 cookie → X-TC-Token → Referer）──
-    //
-    // TC_PROXY_NO_ROTATE_V1（fix36）：這裡**只讀取 cookie、絕不輪換**。
-    //
-    // 舊版呼叫 `resolve_page_session`（access 失效→以 refresh 輪換）。那個設計
-    // 有兩個致命後果：
-    //   1) 輪換會消耗（單用）舊 refresh、撤銷舊 access，而新 cookie 只在「成功
-    //      回應」才附回瀏覽器；本函式任何 early return（409 沒有 iClass session、
-    //      502 上游失敗、被導向上游登入頁…）都把新 cookie 丟掉 → 使用者只是按了
-    //      一次「↗ iClass」，面板 session 就變成「已消耗的 refresh＋已撤銷的
-    //      access」→ 下一個面板請求 401 → 前端把 cookie 清掉 → 「點按鈕後重整
-    //      就被登出」。
-    //   2) iClass 頁面會連續發出數十個子資源／XHR 請求，每個都可能在讀到同一個
-    //      refresh cookie 後競相輪換：第一個成功、其餘全部失敗（token 單用）。
-    //
-    // 代理路徑的鑑權本來就由 /admin/tc-go 簽發的 token 承擔（token 不會因為
-    // 面板輪換而失效），面板 cookie 只是「順手可用就沿用」的加分項，因此改成
-    // 唯讀查詢即可；面板本身的續期照舊由頁面層與前端 refresh 負責。
-    let maybe_session = state.authorize_any_from_cookies(headers).await;
-    // TC_PUBLIC_STATIC_V1（fix35）：/static/* 是 iClass 公開編譯資產——不需
-    // 面板鑑權（下方仍先試鑑權，成功可沿用帳號的 provider 與上游 cookie）。
-    let public_asset = is_public_tc_asset(upstream_pq);
-    // TC_NAV_TOKEN_V1（fix34）＋TC_REFERER_GRANT_V1（fix35）：cookie 全滅時
-    // （實測該瀏覽器對 /tc/ 頁面家族的導航與子資源都不帶 cookie，連剛種的
-    // Path=/ 票券也不送），依序 fallback：① URL token（導航；有效期間內可重複
-    // 使用，每次滑動——TC_URL_GRANT_REPLAY_V1）→ ② 票券 cookie → ③ Referer
-    // 內的 token（頁面的子資源／XHR／站內導航；Referer=頁面完整 URL 含
-    // tc_token，同樣滑動）。
-    // TC_TOKEN_KEEP_V1（fix36）：記下「這一頁真正拿來授權成功的那把 token」，
-    // 稍後注入頁面（見 inject_token_keep_script）——SPA 洗掉網址、瀏覽器又不送
-    // cookie 時，這把 token 就是後續 XHR／站內導覽唯一的續命索。
-    let header_token = tc_token_from_header(headers);
-    let referer_token = tc_token_from_referer(headers);
-    let mut page_token: Option<String> = None;
-    let auth: Option<(String, bool)> = match maybe_session.as_ref() {
-        Some(session) => Some((session.account_id.clone(), session.is_admin)),
-        None => {
-            let mut resolved = tc_token.and_then(|t| state.consume_tc_nav_token_via_url(t));
-            if resolved.is_some() {
-                page_token = tc_token.map(str::to_string);
-            }
-            if resolved.is_none() {
-                if let Some(ticket) = tc_ticket_from_headers(headers) {
-                    resolved = state.consume_tc_nav_token(&ticket);
-                    if resolved.is_some() {
-                        page_token = Some(ticket);
-                    }
-                }
-            }
-            if resolved.is_none() {
-                if let Some(token) = header_token.as_deref() {
-                    resolved = state.consume_tc_nav_token_via_referer(token);
-                    if resolved.is_some() {
-                        page_token = header_token.clone();
-                    }
-                }
-            }
-            if resolved.is_none() {
-                if let Some(token) = referer_token.as_deref() {
-                    resolved = state.consume_tc_nav_token_via_referer(token);
-                    if resolved.is_some() {
-                        page_token = referer_token.clone();
-                    }
-                }
-            }
-            resolved
-        }
-    };
-    if auth.is_none() && !public_asset {
-        // TC_NAV_LOGIN_REDIRECT_V1（fix31）：留下診斷線索——access/refresh
-        // cookie 的「存在性」（不記值），搭配 sec-fetch-dest 判別導航或子資源。
-        // fix35 加 Referer 欄位：判別瀏覽器是否連 Referer 都不送。
-        tracing::warn!(
-            has_access_cookie = super::session_cookie_from_headers(headers).is_some(),
-            has_refresh_cookie = super::refresh_cookie_from_headers(headers).is_some(),
-            has_tc_token = tc_token.is_some(),
-            has_ticket_cookie = tc_ticket_from_headers(headers).is_some(),
-            has_referer = headers.contains_key(axum::http::header::REFERER),
-            referer_had_token = referer_token.is_some(),
-            has_header_token = header_token.is_some(),
-            is_navigation = is_tc_navigation_request(headers),
-            "tc proxy 面板鑑權失敗"
-        );
-        // 導航請求（HTML 文檔）改送登入頁而非錯誤頁：登入頁會再做一次
-        // refresh 輪換（成功＝直接進 dashboard，再按一次按鈕即可；失敗＝
-        // 顯示登入表單）。使用者永遠不會卡死在錯誤頁。子資源（XHR／圖片／
-        // CSS）維持 401 錯誤頁，避免 fetch 被導去拿登入頁 HTML。
-        if is_tc_navigation_request(headers) {
-            return Redirect::to("/admin?next=%2Fadmin%2Fdashboard").into_response();
-        }
-        return tc_error_page(
-            StatusCode::UNAUTHORIZED,
-            "請先登入面板，再從作業／公告頁的按鈕進入 iClass",
-        );
-    }
-    if let Some(session) = maybe_session.as_ref() {
-        // token/ticket 鑑權路徑不經此檢查——/admin/tc-go 簽發前已經擋掉
-        // must_change_password（fix34 語義不變）。
-        if session.must_change_password {
-            return tc_error_page(
-                StatusCode::UNAUTHORIZED,
-                "請先回面板完成密碼變更，再使用 iClass 代理",
-            );
-        }
-    }
-    // ── 代理帳號：cookie 指定，未指定用登入者本人；公開資產匿名（免帳號）──
-    let (account_id, raw) = match auth.as_ref() {
-        Some((sess_account_id, sess_is_admin)) => {
-            let account_id =
-                tc_account_from_headers(headers).unwrap_or_else(|| sess_account_id.clone());
-            if !sess_is_admin && account_id != *sess_account_id {
-                return tc_error_page(StatusCode::FORBIDDEN, "只能瀏覽自己帳號的 iClass 頁面");
-            }
+    let public_asset = is_public_tc_asset(upstream_pq)
+        && (method == Method::GET || method == Method::HEAD);
+    let auth = grant;
+    let (account_id, raw) = match grant {
+        Some(grant) => {
+            let account_id = grant.account_id.clone();
             let Some(raw) = state.accounts_db.get(&account_id).await.ok().flatten() else {
-                return tc_error_page(StatusCode::NOT_FOUND, "找不到代理帳號，請回到面板重新開啟");
+                return tc_error_page(StatusCode::NOT_FOUND, "找不到代理帳號");
             };
-            if !raw.enabled {
-                return tc_error_page(StatusCode::BAD_REQUEST, "該帳號目前已停用");
-            }
-            // VIEWER_NO_SCHOOL_API_V1：檢視者帳號沒有學校 session 可代理。
-            if raw.is_viewer {
-                return tc_error_page(StatusCode::BAD_REQUEST, "檢視者帳號沒有 iClass session，無法代理");
-            }
             (account_id, Some(raw))
         }
-        None => (String::new(), None),
+        None if public_asset => (String::new(), None),
+        None => return tc_error_page(StatusCode::UNAUTHORIZED, "請回面板重新開啟 iClass"),
     };
     let mut cookie_value = raw
         .as_ref()
@@ -768,7 +651,7 @@ async fn tc_proxy_core(
     {
         Ok(resp) => resp,
         Err(e) => {
-            warn!(account = %account_id, error = %e, "iClass 代理請求失敗");
+            warn!(account = %account_id, "iClass 代理請求失敗");
             return tc_error_page(StatusCode::BAD_GATEWAY, "iClass 連線失敗，請稍後再試");
         }
     };
@@ -795,7 +678,7 @@ async fn tc_proxy_core(
                 {
                     Ok(resp) => resp,
                     Err(e) => {
-                        warn!(account = %account_id, error = %e, "iClass 代理重試請求失敗");
+                        warn!(account = %account_id, "iClass 代理重試請求失敗");
                         return tc_error_page(StatusCode::BAD_GATEWAY, "iClass 連線失敗，請稍後再試");
                     }
                 };
@@ -851,12 +734,16 @@ async fn tc_proxy_core(
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .is_some_and(|v| v.trim().to_ascii_lowercase().starts_with("text/html"));
-    if content_type_is_html {
+    {
         response_headers.insert(
             axum::http::header::CACHE_CONTROL,
             axum::http::HeaderValue::from_static("no-store"),
         );
     }
+    response_headers.insert(axum::http::header::REFERRER_POLICY,
+        axum::http::HeaderValue::from_static("no-referrer"));
+    response_headers.insert(axum::http::header::X_CONTENT_TYPE_OPTIONS,
+        axum::http::HeaderValue::from_static("nosniff"));
     // Binary downloads and JSON need no injection. Forward incrementally rather
     // than collecting an unbounded upstream body in server memory. Stream errors
     // after headers have been sent terminate the response, not a fake success.
@@ -897,7 +784,7 @@ async fn tc_proxy_core(
             }
             Ok(None) => break,
             Err(e) => {
-                warn!(account = %account_id, error = %e, "iClass 代理回應讀取失敗");
+                warn!(account = %account_id, "iClass 代理回應讀取失敗");
                 return tc_error_page(StatusCode::BAD_GATEWAY, "iClass 回應讀取失敗，請稍後再試");
             }
         }
@@ -910,11 +797,7 @@ async fn tc_proxy_core(
     let csrf_for_page = state.proxied_csrf_token(&account_id);
     let bytes = if content_type_is_html {
         match std::str::from_utf8(&bytes) {
-            Ok(html) => inject_token_keep_script(
-                html,
-                page_token.as_deref(),
-                csrf_for_page.as_deref(),
-            )
+            Ok(html) => inject_csrf_bridge(html, csrf_for_page.as_deref())
             .into_bytes(),
             Err(_) => bytes.to_vec(),
         }

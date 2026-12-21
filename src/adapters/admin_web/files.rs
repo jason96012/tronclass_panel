@@ -442,12 +442,13 @@ async fn stream_material_file_response(
     // Vec<u8>. Stream `MATERIAL_STREAM_CHUNK_SIZE` chunks from tokio::fs::File so
     // large PDFs/videos do not spike memory usage per request.
     // RANGE_STREAM_V1: 有 Range 時先 seek 到起點，再只讀約定的位元組數。
-    let mut file = match tokio::fs::File::open(&path).await {
-        Ok(file) => file,
-        Err(e) => {
+    let open_path = path.clone();
+    let mut file = match tokio::task::spawn_blocking(move || open_material_file(&materials_root(), &open_path)).await {
+        Ok(Ok(file)) => tokio::fs::File::from_std(file),
+        _ => {
             return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": format!("{read_error_label}：{e}") })),
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": read_error_label })),
             )
                 .into_response();
         }
@@ -973,7 +974,26 @@ fn pct(value: &str) -> String {
         .replace('+', "%20")
 }
 
-/// SHARE_V1: 常數時間驗證 {path|exp} 的 HMAC 簽章（/pub/office 與 /pub/share 共用）。
+// Legacy sharing and short-lived Office embedding use distinct HMAC purposes.
+// P0: Different purpose from legacy public sharing. Old Office-only URLs expire on upgrade.
+fn office_embed_sig(path: &str, exp: u64) -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(OFFICE_PREVIEW_SECRET.as_bytes())
+        .expect("HMAC accepts any key length");
+    mac.update(format!("office-embed-v2|{path}|{exp}").as_bytes());
+    hex::encode(mac.finalize().into_bytes())
+}
+
+fn verify_office_embed_sig(path: &str, exp: u64, sig: &str) -> bool {
+    hex::decode(sig)
+        .map(|raw| {
+            let mut mac = Hmac::<Sha256>::new_from_slice(OFFICE_PREVIEW_SECRET.as_bytes())
+                .expect("HMAC accepts any key length");
+            mac.update(format!("office-embed-v2|{path}|{exp}").as_bytes());
+            mac.verify_slice(&raw).is_ok()
+        })
+        .unwrap_or(false)
+}
+
 fn verify_office_sig(path: &str, exp: u64, sig: &str) -> bool {
     hex::decode(sig)
         .map(|raw| {
@@ -1017,8 +1037,12 @@ pub(super) async fn admin_files_office_embed_handler(
         )
             .into_response();
     }
+    let full = match secure_existing_material_path_response(&materials_root(), &rel, "not found") {
+        Ok(path) => path, Err(response) => return response,
+    };
+    if !full.is_file() { return bad_request_response("只能預覽檔案"); }
     let exp = office_now_secs() + OFFICE_EMBED_TTL_SECS;
-    let sig = office_sig(&rel_str, exp);
+    let sig = office_embed_sig(&rel_str, exp);
     let public_path = format!("/pub/office?path={}&exp={exp}&sig={sig}", pct(&rel_str));
     (StatusCode::OK, Json(json!({ "public_path": public_path }))).into_response()
 }
@@ -1063,7 +1087,7 @@ pub(super) struct ShareAccessEntry {
 
 const SHARE_ACCESS_LOG_MAX: usize = 200;
 const SHARE_TTL_CHOICES: [u64; 5] = [3600, 86_400, 259_200, 604_800, 2_592_000];
-const SHARE_PASSWORD_MIN_CHARS: usize = 4;
+const SHARE_PASSWORD_MIN_CHARS: usize = 12;
 const SHARE_PASSWORD_MAX_CHARS: usize = 64;
 const SHARE_MAX_VIEWS_LIMIT: u32 = 10_000;
 const SHARE_UNLOCK_RATE_LIMIT: u32 = 10;
@@ -1089,7 +1113,7 @@ static SHARE_LINKS: once_cell::sync::Lazy<std::sync::Mutex<Vec<ShareLinkRecord>>
         std::sync::Mutex::new(v)
     });
 
-fn persist_share_links(list: &[ShareLinkRecord]) {
+fn persist_share_links(list: &[ShareLinkRecord]) -> bool {
     let mut out = String::new();
     for r in list {
         if let Ok(s) = serde_json::to_string(r) {
@@ -1101,7 +1125,9 @@ fn persist_share_links(list: &[ShareLinkRecord]) {
     // ATOMIC_WRITE_V1
     if let Err(e) = crate::atomic_write::write_atomic(path, out) {
         tracing::warn!("無法寫入 share_links.jsonl：{e}");
+        return false;
     }
+    true
 }
 
 fn record_share_link(path: &str, exp: i64) {
@@ -1133,9 +1159,7 @@ fn revoke_share_link(path: &str, exp: i64) -> bool {
                 changed = true;
             }
         }
-        if changed {
-            persist_share_links(&list);
-        }
+        if changed && !persist_share_links(&list) { return false; }
         changed
     } else {
         false
@@ -1147,10 +1171,10 @@ fn is_share_revoked(path: &str, exp: i64) -> bool {
     SHARE_LINKS
         .lock()
         .map(|l| {
-            l.iter()
-                .any(|r| r.sid.is_empty() && r.path == path && r.exp == exp && r.revoked)
+            !l.iter()
+                .any(|r| r.sid.is_empty() && r.path == path && r.exp == exp && !r.revoked)
         })
-        .unwrap_or(false)
+        .unwrap_or(true)
 }
 
 // SHARE_V2: 新式分享連結（帶 sid）。簽章綁定 sid，使用者無法移除 sid 來繞過
@@ -1255,8 +1279,7 @@ fn share_count_view(sid: &str, ip: &str, ua: &str) -> bool {
         list[i].views = list[i].views.saturating_add(1);
         share_push_entry(&mut list[i], ip, ua, "view");
     }
-    persist_share_links(&list);
-    !limit_hit
+    persist_share_links(&list) && !limit_hit
 }
 
 fn revoke_share_by_sid(sid: &str) -> bool {
@@ -1270,8 +1293,7 @@ fn revoke_share_by_sid(sid: &str) -> bool {
         return false;
     }
     list[i].revoked = true;
-    persist_share_links(&list);
-    true
+    persist_share_links(&list)
 }
 
 /// 分享連結的公開網址（前端直接使用，不必再自行組 sig）。
@@ -1327,7 +1349,7 @@ pub(super) async fn admin_shares_list_handler(
                         })
                         .collect();
                     let target_state = match safe_relative_path(&r.path).filter(|p| !p.as_os_str().is_empty()) {
-                        Some(path) => match std::fs::metadata(root.join(path)) {
+                        Some(path) => match secure_existing_material_path(&root, &path).and_then(std::fs::metadata) {
                             Ok(meta) if meta.is_file() => "present",
                             Ok(_) => "missing",
                             Err(e) if e.kind() == std::io::ErrorKind::NotFound => "missing",
@@ -1341,7 +1363,7 @@ pub(super) async fn admin_shares_list_handler(
                         "exp": r.exp,
                         "created": r.created,
                         "revoked": r.revoked,
-                        "sig": office_sig(&r.path, r.exp as u64),
+                        "sig": if r.sid.is_empty() { office_sig(&r.path, r.exp as u64) } else { share_sig_v2(&r.path, r.exp as u64, &r.sid) },
                         "sid": r.sid,
                         "public_path": share_public_path(r),
                         "has_password": r.password_hash.is_some(),
@@ -1394,7 +1416,7 @@ pub(super) async fn admin_files_share_link_handler(
     State(state): State<AdminWebState>,
     Query(query): Query<AdminFilesQuery>,
 ) -> Response {
-    let Some(_session) = state.authorize(&query.token).await else {
+    let Some(session) = state.authorize(&query.token).await else {
         return unauthorized_response();
     };
     let Some(rel) = query
@@ -1407,9 +1429,22 @@ pub(super) async fn admin_files_share_link_handler(
     };
     let rel_str = rel.to_string_lossy().into_owned();
     let exp = office_now_secs() + SHARE_TTL_SECS;
-    let sig = office_sig(&rel_str, exp);
-    record_share_link(&rel_str, exp as i64);
-    let public_path = format!("/pub/share?path={}&exp={exp}&sig={sig}", pct(&rel_str));
+    let root = session_materials_root(&session);
+    let path = match secure_existing_material_path_response(&root, &rel, "file not found") {
+        Ok(path) => path, Err(response) => return response,
+    };
+    if !path.is_file() { return bad_request_response("只能分享檔案"); }
+    let record = ShareLinkRecord {
+        path: rel_str, exp: exp as i64, created: office_now_secs() as i64,
+        revoked: false, sid: new_share_sid(), password_hash: None,
+        max_views: None, views: 0, access: Vec::new(),
+    };
+    let public_path = share_public_path(&record);
+    let Ok(mut list) = SHARE_LINKS.lock() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "share storage unavailable").into_response();
+    };
+    list.push(record);
+    if !persist_share_links(&list) { list.pop(); return (StatusCode::SERVICE_UNAVAILABLE, "share storage unavailable").into_response(); }
     (StatusCode::OK, Json(json!({ "public_path": public_path }))).into_response()
 }
 
@@ -1420,7 +1455,7 @@ pub(super) struct AdminShareCreateRequest {
     // 有效期秒數；0 代表預設 7 天，其餘只接受 SHARE_TTL_CHOICES。
     #[serde(default)]
     ttl_secs: u64,
-    // 空字串代表無密碼；否則 4–64 字元。
+    // 空字串代表無密碼；否則 12–64 字元。
     #[serde(default)]
     password: String,
     // 0 代表不限；否則 1–SHARE_MAX_VIEWS_LIMIT。
@@ -1465,7 +1500,7 @@ pub(super) async fn admin_files_share_link2_handler(
     if password_chars > 0
         && !(SHARE_PASSWORD_MIN_CHARS..=SHARE_PASSWORD_MAX_CHARS).contains(&password_chars)
     {
-        return bad_request_response("分享密碼需為 4–64 個字元（留空代表不設密碼）");
+        return bad_request_response("分享密碼需為 12–64 個字元（留空代表不設密碼）");
     }
     if req.max_views > SHARE_MAX_VIEWS_LIMIT {
         return bad_request_response("檢視次數上限需介於 1–10000（0 代表不限）");
@@ -1521,7 +1556,7 @@ pub(super) async fn admin_files_share_link2_handler(
     match SHARE_LINKS.lock() {
         Ok(mut list) => {
             list.push(record);
-            persist_share_links(&list);
+            if !persist_share_links(&list) { list.pop(); return (StatusCode::SERVICE_UNAVAILABLE, "share storage unavailable").into_response(); }
         }
         Err(_) => {
             return (
@@ -1826,10 +1861,10 @@ pub(super) async fn admin_files_preview_log_handler(
         return unauthorized_response();
     };
     tracing::warn!(
-        path = %sanitize_log_field(&body.path, 300),
-        ext = %sanitize_log_field(&body.ext, 16),
-        stage = %sanitize_log_field(&body.stage, 64),
-        message = %sanitize_log_field(&body.message, 500),
+        stage = match body.stage.as_str() {
+            "load" => "load", "magic" => "magic", "branch" => "branch",
+            "local-result" => "local-result", "fail" => "fail", _ => "other",
+        },
         "files preview client error"
     );
     (StatusCode::NO_CONTENT, ()).into_response()
@@ -1851,22 +1886,25 @@ fn pub_rate_exceeded_scoped(scope: &str, ip: &str, limit: u32, window_secs: u64)
     // 隱私位址空間逐請求輪換，即可無限繞過公開端點限速（分享頁 120/分、
     // 預覽紀錄 10/分），且每次輪換都讓記憶體多長一筆。改成與黑名單／登入節流
     // 同一把尺（IP_BLACKLIST_V6_GROUP_V1）：IPv6 收斂成 /64、IPv4-mapped 先收斂。
-    let key = format!("{scope}{}", crate::trusted_ip::blacklist_group_key(ip));
+    let key = if scope == "unlock-share:" || scope == "unlock-global:" {
+        format!("{scope}{ip}")
+    } else { format!("{scope}{}", crate::trusted_ip::blacklist_group_key(ip)) };
     let now = office_now_secs();
     let Ok(mut map) = PUB_RATE_LIMIT.lock() else {
-        return false;
+        return true;
     };
 
     if map.len() > 4096 {
-        map.retain(|_, (start, _)| now.saturating_sub(*start) < window_secs);
+        map.retain(|_, (start, _)| now.saturating_sub(*start) < 900);
     }
 
+    if map.len() >= 8192 && !map.contains_key(&key) { return true; }
     let entry = map.entry(key).or_insert((now, 0));
     if now.saturating_sub(entry.0) >= window_secs {
         *entry = (now, 1);
         false
     } else {
-        entry.1 += 1;
+        entry.1 = entry.1.saturating_add(1);
         entry.1 > limit
     }
 }
@@ -1894,14 +1932,14 @@ pub(super) async fn public_share_log_handler(
     ClientIp(ip): ClientIp,
     Json(body): Json<PreviewLogRequest>,
 ) -> Response {
-    if pub_rate_exceeded(&ip, 10, 60) {
+    if pub_rate_exceeded_scoped("preview-log:", &ip, 10, 60) {
         return too_many_requests_response();
     }
     tracing::warn!(
-        path = %sanitize_log_field(&body.path, 300),
-        ext = %sanitize_log_field(&body.ext, 16),
-        stage = %sanitize_log_field(&body.stage, 64),
-        message = %sanitize_log_field(&body.message, 500),
+        stage = match body.stage.as_str() {
+            "load" => "load", "magic" => "magic", "branch" => "branch",
+            "local-result" => "local-result", "fail" => "fail", _ => "other",
+        },
         "share page client report"
     );
     (StatusCode::NO_CONTENT, ()).into_response()
@@ -1942,34 +1980,29 @@ pub(super) async fn public_office_file_handler(
         tracing::warn!("pub office request missing params");
         return (StatusCode::BAD_REQUEST, Json(json!({ "error": "missing params" }))).into_response();
     };
-    tracing::info!(path = %path, exp, "pub office request received");
+    tracing::info!(exp, "pub office request received");
     if office_now_secs() > exp {
-        tracing::warn!(path = %path, exp, "pub office rejected: link expired");
+        tracing::warn!(exp, "pub office rejected: link expired");
         return (StatusCode::FORBIDDEN, Json(json!({ "error": "link expired" }))).into_response();
     }
     // 常數時間驗證：重新計算 HMAC 並比對簽章位元組。
-    let sig_ok = hex::decode(&sig)
-        .map(|raw| {
-            let mut mac = Hmac::<Sha256>::new_from_slice(OFFICE_PREVIEW_SECRET.as_bytes())
-                .expect("HMAC accepts any key length");
-            mac.update(format!("office-preview|{path}|{exp}").as_bytes());
-            mac.verify_slice(&raw).is_ok()
-        })
-        .unwrap_or(false);
+    let sig_ok = verify_office_embed_sig(&path, exp, &sig);
     if !sig_ok {
-        tracing::warn!(path = %path, exp, "pub office rejected: bad signature");
+        tracing::warn!(exp, "pub office rejected: bad signature");
         return (StatusCode::FORBIDDEN, Json(json!({ "error": "bad signature" }))).into_response();
     }
     let Some(rel) = safe_relative_path(&path).filter(|p| !p.as_os_str().is_empty()) else {
         return (StatusCode::BAD_REQUEST, Json(json!({ "error": "invalid path" }))).into_response();
     };
-    let full = materials_root().join(&rel);
+    let full = match secure_existing_material_path_response(&materials_root(), &rel, "not found") {
+        Ok(path) => path, Err(response) => return response,
+    };
     if !full.is_file() {
         return (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))).into_response();
     }
     // SHARE_V1: dl=1 → attachment（下載）；否則 inline（預覽/供檢視器抓取）。
     let disposition = if query.dl.as_deref() == Some("1") { "attachment" } else { "inline" };
-    tracing::info!(path = %path, disposition, "pub office streaming file");
+    tracing::info!(disposition, "pub office streaming file");
     stream_material_file_response(
         full,
         disposition,
@@ -2009,6 +2042,7 @@ const SHARE_PAGE: &str = r#"<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
 <link rel="stylesheet" href="/pub/static/css/share.css">
+<link rel="stylesheet" href="/pub/static/css/material-preview.css">
 <meta id="share-ext" content="__EXTATTR__">
 <meta id="share-raw" content="__RAWATTR__">
 <meta id="share-office" content="__OFFICEATTR__">
@@ -2017,8 +2051,9 @@ __SCRIPTS__
 <body>
 <header><span class="t">__TITLE__</span><a class="dl" href="__DLATTR__" download="__TITLE__">下載</a></header>
 <div id="stage"><div class="msg">載入中…</div></div>
-<script src="/pub/static/js/pdf.min.js"></script>
-<script src="/pub/static/js/share-preview.js"></script>
+<script src="/pub/static/js/pdf.min.js?v=5.6.205"></script>
+<script src="/pub/static/js/material-preview.js"></script>
+<script src="/pub/static/js/share-preview.js?v=p0-1"></script>
 </body>
 </html>"#;
 
@@ -2049,7 +2084,7 @@ const SHARE_GATE_PAGE: &str = r#"<!doctype html>
 <input type="hidden" name="exp" value="__EXP__">
 <input type="hidden" name="sig" value="__SIG__">
 <input type="hidden" name="sid" value="__SID__">
-<label>密碼 <input type="password" name="password" required minlength="4" maxlength="64" autocomplete="off" autofocus></label>
+<label>密碼 <input type="password" name="password" required maxlength="64" autocomplete="off" autofocus></label>
 <button type="submit">開啟</button>
 __ERROR__
 </form>
@@ -2109,6 +2144,7 @@ pub(super) async fn public_share_unlock_handler(
     if pub_rate_exceeded_scoped("unlock:", &ip, SHARE_UNLOCK_RATE_LIMIT, 60) {
         return too_many_requests_response();
     }
+    if body.len() > 16 * 1024 { return (StatusCode::PAYLOAD_TOO_LARGE, "unlock payload too large").into_response(); }
     let mut form = std::collections::HashMap::<String, String>::new();
     for (key, value) in url::form_urlencoded::parse(&body) {
         form.insert(key.into_owned(), value.into_owned());
@@ -2136,6 +2172,12 @@ pub(super) async fn public_share_unlock_handler(
     }
     let ua = share_request_ua(&headers);
     if let Some(hash) = rec.password_hash.clone() {
+        // Valid signed share only: bound guesses across all IPs, before Argon2.
+        if password.chars().count() > SHARE_PASSWORD_MAX_CHARS
+            || pub_rate_exceeded_scoped("unlock-share:", &sid, 20, 900)
+            || pub_rate_exceeded_scoped("unlock-global:", "global", 120, 60) {
+            return too_many_requests_response();
+        }
         let ok = crate::dashboard_auth::verify_dashboard_password_async(password, hash).await;
         if !ok {
             share_access_append(&sid, &ip, &ua, "unlock_fail");
@@ -2187,7 +2229,7 @@ pub(super) async fn public_share_preview_handler(
         return (StatusCode::BAD_REQUEST, "missing params").into_response();
     };
     if office_now_secs() > exp {
-        tracing::warn!(path = %path, exp, "pub share rejected: link expired");
+        tracing::warn!(exp, "pub share rejected: link expired");
         return (StatusCode::FORBIDDEN, "分享連結已過期").into_response();
     }
     // SHARE_V2: 帶 sid 的連結改用 v2 簽章（綁定 sid），並讀取其密碼／次數狀態；
@@ -2196,7 +2238,7 @@ pub(super) async fn public_share_preview_handler(
     let share_rec: Option<ShareLinkRecord> = match &sid {
         Some(sid) => {
             if !share_sid_is_valid(sid) || !verify_share_sig_v2(&path, exp, sid, &sig) {
-                tracing::warn!(path = %path, exp, "pub share rejected: bad v2 signature");
+                tracing::warn!(exp, "pub share rejected: bad v2 signature");
                 return (StatusCode::FORBIDDEN, "分享連結無效").into_response();
             }
             match share_snapshot_by_sid(sid) {
@@ -2206,7 +2248,7 @@ pub(super) async fn public_share_preview_handler(
         }
         None => {
             if !verify_office_sig(&path, exp, &sig) {
-                tracing::warn!(path = %path, exp, "pub share rejected: bad signature");
+                tracing::warn!(exp, "pub share rejected: bad signature");
                 return (StatusCode::FORBIDDEN, "分享連結無效").into_response();
             }
             None
@@ -2217,13 +2259,15 @@ pub(super) async fn public_share_preview_handler(
         None => is_share_revoked(&path, exp as i64),
     };
     if revoked {
-        tracing::warn!(path = %path, exp, "pub share rejected: revoked");
+        tracing::warn!(exp, "pub share rejected: revoked");
         return (StatusCode::FORBIDDEN, "分享連結已撤銷").into_response();
     }
     let Some(rel) = safe_relative_path(&path).filter(|p| !p.as_os_str().is_empty()) else {
         return (StatusCode::BAD_REQUEST, "invalid path").into_response();
     };
-    let full = materials_root().join(&rel);
+    let full = match secure_existing_material_path_response(&materials_root(), &rel, "檔案不存在") {
+        Ok(path) => path, Err(response) => return response,
+    };
     if !full.is_file() {
         return (StatusCode::NOT_FOUND, "檔案不存在").into_response();
     }
@@ -2260,7 +2304,7 @@ pub(super) async fn public_share_preview_handler(
             }
         }
         let disposition = if query.dl.as_deref() == Some("1") { "attachment" } else { "inline" };
-        tracing::info!(path = %path, disposition, "pub share streaming raw file");
+        tracing::info!(disposition, "pub share streaming raw file");
         let mut response = stream_material_file_response(
             full,
             disposition,
@@ -2299,16 +2343,12 @@ pub(super) async fn public_share_preview_handler(
     // 現簽 15 分鐘 /pub/office 連結（proven 可被微軟抓取）。
     // SHARE_V2: 帶 sid 的連結不輸出此連結——/pub/office 是 v1 簽章且 15 分鐘內
     // 不經密碼與次數檢查，會讓限制失效；舊版 Office 格式改由下載按鈕備援。
-    let office_src = if sid.is_some() {
-        String::new()
-    } else {
-        let embed_exp = office_now_secs() + OFFICE_EMBED_TTL_SECS;
-        let embed_sig = office_sig(&rel_str, embed_exp);
-        format!("/pub/office?path={}&exp={embed_exp}&sig={embed_sig}", pct(&rel_str))
-    };
-    let is_modern_office = ["docx", "pptx", "xlsx", "odt", "ods", "odp", "rtf"].contains(&ext.as_str());
+    // P0: never issue a fresh independent Office grant from a share URL;
+    // an independent grant would survive revocation of its originating share.
+    let office_src = if sid.is_some() { String::new() } else { raw_url.clone() };
+    let is_modern_office = ["docx", "pptx", "xlsx", "odt", "ods", "odp", "rtf", "doc", "ppt", "xls"].contains(&ext.as_str());
     let scripts = if is_modern_office {
-        "<script src=\"/pub/static/js/jszip.min.js\"></script>\n<script src=\"/pub/static/js/office-view.js\"></script>"
+        "<script src=\"/pub/static/js/dompurify.min.js\"></script>\n<script src=\"/pub/static/js/jszip.min.js\"></script>\n<script src=\"/pub/static/js/office-view.js\"></script>"
     } else {
         ""
     };
@@ -2328,7 +2368,7 @@ pub(super) async fn public_share_preview_handler(
         .replace("__DLATTR__", &esc_attr(&dl_url));
     // ASSET_VERSION_AUTO_V1：分享頁直接由 Rust 回傳，這裡也要統一改寫 /pub/static/... 版號。
     let page = super::asset_versions::rewrite_asset_versions(&page).into_owned();
-    tracing::info!(path = %path, ext = %ext, raw_url = %raw_url, office_src = %office_src, "pub share page served");
+    tracing::info!("pub share page served");
     let mut res = Response::new(page.into());
     *res.status_mut() = StatusCode::OK;
     let h = res.headers_mut();
@@ -2400,7 +2440,7 @@ pub(super) async fn admin_files_preview_handler(
     // PREVIEW_LOG_V1: 在後台 console 留下預覽請求紀錄（path/ext/大小），
     // 搭配前端 preview-log 端點，方便從 Pterodactyl 日誌排查預覽問題。
     let size = tokio::fs::metadata(&full_path).await.map(|m| m.len()).unwrap_or(0);
-    tracing::info!(path = %rel.display(), ext = %ext, size = size, "files preview requested");
+    tracing::info!("files preview requested");
 
     // NO_LIBREOFFICE_PREVIEW_V1 / PREVIEW_ENGINES_V1
     // 一律串流「原始檔案」位元組，伺服器不呼叫任何外部轉檔程式。
@@ -2610,7 +2650,7 @@ pub(super) async fn admin_files_upload_handler(
         }
         let dest = unique_material_path(&dir, &file_name);
         let temp_path = dir.join(format!(".{}.uploading", Uuid::new_v4().simple()));
-        let mut out = match tokio::fs::File::create(&temp_path).await {
+        let mut out = match tokio::fs::OpenOptions::new().write(true).create_new(true).open(&temp_path).await {
             Ok(file) => file,
             Err(e) => {
                 return (
@@ -3060,5 +3100,27 @@ mod shared_pdf_frame_policy_tests {
                 assert!(policy.to_str().unwrap().contains("frame-ancestors 'self'"));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod p0_share_regression {
+    use super::*;
+    #[test]
+    fn signed_purposes_are_not_interchangeable() {
+        let path = "test/report.docx";
+        let exp = 9_999_999_999;
+        let legacy = office_sig(path, exp);
+        let embed = office_embed_sig(path, exp);
+        let share = share_sig_v2(path, exp, "test-sid");
+        assert!(verify_office_sig(path, exp, &legacy));
+        assert!(verify_office_embed_sig(path, exp, &embed));
+        assert!(verify_share_sig_v2(path, exp, "test-sid", &share));
+        assert!(!verify_office_embed_sig(path, exp, &legacy));
+        assert!(!verify_office_embed_sig(path, exp, &share));
+        assert!(!verify_office_sig(path, exp, &embed));
+        assert!(!verify_office_sig(path, exp, &share));
+        assert!(!verify_share_sig_v2(path, exp, "wrong-sid", &share));
+        assert!(!verify_office_embed_sig(path, exp + 1, &embed));
     }
 }

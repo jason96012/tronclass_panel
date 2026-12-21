@@ -219,9 +219,14 @@ impl AccountsDb {
 
     /// 依 Access Token 查詢單一 Dashboard Session
     pub async fn get_dashboard_session(&self, token: &str) -> Result<Option<DashboardSessionRow>> {
+        self.get_dashboard_session_hashed_key(&session_lookup_key(token)).await
+    }
+
+    // P0: delegated proxy grants store the existing SHA-256 session key, not a raw bearer.
+    pub(crate) async fn get_dashboard_session_hashed_key(&self, key: &str) -> Result<Option<DashboardSessionRow>> {
         let sql = format!("SELECT {SESSION_COLUMNS} FROM dashboard_sessions WHERE token = ?");
         let row = sqlx::query_as::<_, DashboardSessionRow>(&sql)
-            .bind(session_lookup_key(token))
+            .bind(key)
             .fetch_optional(&self.pool)
             .await
             .into_diagnostic()

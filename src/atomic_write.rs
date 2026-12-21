@@ -59,17 +59,16 @@ fn write_atomic_inner(target: &Path, contents: &[u8], mode: Option<u32>) -> io::
     }
     let tmp = temp_path_for(target);
     let result = (|| -> io::Result<()> {
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)?;
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
         #[cfg(unix)]
         if let Some(mode) = mode {
-            use std::os::unix::fs::PermissionsExt;
-            file.set_permissions(fs::Permissions::from_mode(mode))?;
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(mode);
         }
         #[cfg(not(unix))]
         let _ = mode;
+        let mut file = options.open(&tmp)?;
         file.write_all(contents)?;
         // 內容先落盤，rename 之後才不會出現「檔名已換、內容還在 page cache」的狀況。
         file.sync_all()?;

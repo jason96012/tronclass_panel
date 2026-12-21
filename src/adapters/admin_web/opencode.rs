@@ -358,108 +358,10 @@ fn write_opencode_config(cfg: &OpencodeConfig) -> Result<(), String> {
 /// 回傳 `true` 表示 opencode.json 的內容確實改變（例如舊版檔案第一次套用模型清單）。
 /// 這種情況下 sidecar 必須重啟才會讀到新設定，呼叫端要自行要求重啟。
 /// opencode.json 不存在時什麼都不做（由 ptero-start.sh 的 oc_ensure_config 建立）。
-fn sync_opencode_workspace(config: &OpencodeConfig) -> Result<bool, String> {
-    let workspace_dir = std::path::Path::new(OPENCODE_WORKSPACE);
-    std::fs::create_dir_all(workspace_dir).map_err(|e| format!("建立 workspace 失敗: {e}"))?;
-
-    // 寫入 nvidia.key：NVIDIA 服務商的共用金鑰（所有 NVIDIA 模型都參考這一個檔）。
-    // 沒有金鑰時寫空檔，權限一律 0600。
-    let provider_key = config
-        .provider_keys
-        .get(OPENCODE_PROVIDER)
-        .cloned()
-        .unwrap_or_default();
-    let key_path = workspace_dir.join("nvidia.key");
-    std::fs::write(&key_path, provider_key)
-        .map_err(|e| format!("寫入 nvidia.key 失敗: {e}"))?;
-    let _ = std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o600));
-
-    // 自訂供應商金鑰（CUSTOM_PROVIDER_V1）：同樣寫成 0600 檔，opencode.json 用 {file:./custom.key} 參考。
-    let custom_key = config
-        .provider_keys
-        .get(OPENCODE_CUSTOM_PROVIDER)
-        .cloned()
-        .unwrap_or_default();
-    let custom_key_path = workspace_dir.join(OPENCODE_CUSTOM_KEY_FILE);
-    std::fs::write(&custom_key_path, custom_key)
-        .map_err(|e| format!("寫入 custom.key 失敗: {e}"))?;
-    let _ = std::fs::set_permissions(&custom_key_path, std::fs::Permissions::from_mode(0o600));
-
-    let opencode_json_path = workspace_dir.join("opencode.json");
-    let text = match std::fs::read_to_string(&opencode_json_path) {
-        Ok(t) => t,
-        Err(_) => return Ok(false),
-    };
-    let before: Value = serde_json::from_str(&text)
-        .map_err(|e| format!("opencode.json 解析失敗: {e}"))?;
-    if !before.is_object() {
-        return Err("opencode.json 格式錯誤（不是物件）".to_string());
-    }
-
-    let mut oc = before.clone();
-    let models_map: serde_json::Map<String, Value> = effective_models(config)
-        .into_iter()
-        .map(|id| {
-            let entry = json!({ "name": id.clone() });
-            (id, entry)
-        })
-        .collect();
-
-    // 頂層預設模型：opencode 格式為 provider/model
-    oc["model"] = json!(format!("{}/{}", OPENCODE_PROVIDER, config.model));
-
-    if !oc.get("provider").map_or(false, |p| p.is_object()) {
-        oc["provider"] = json!({});
-    }
-    if !oc["provider"].get(OPENCODE_PROVIDER).map_or(false, |p| p.is_object()) {
-        oc["provider"][OPENCODE_PROVIDER] = json!({});
-    }
-    let nvidia: &mut Value = &mut oc["provider"][OPENCODE_PROVIDER];
-    nvidia["models"] = Value::Object(models_map);
-    if !nvidia.get("options").map_or(false, |o| o.is_object()) {
-        nvidia["options"] = json!({});
-    }
-    nvidia["options"]["baseURL"] = json!(config.base_url);
-    // apiKey 使用 file:./nvidia.key 參考
-    nvidia["options"]["apiKey"] = json!("{file:./nvidia.key}");
-    // 舊版會把 model 寫進 options（opencode 不認這個欄位），清掉
-    if let Some(options) = nvidia["options"].as_object_mut() {
-        options.remove("model");
-    }
-
-    // 自訂供應商：有 Base URL 才寫入 provider.custom；沒有就移除我們寫過的那一段。
-    // npm 採 @ai-sdk/openai-compatible（opencode 文件建議的 OpenAI 相容寫法）。
-    if config.custom.base_url.trim().is_empty() {
-        if let Some(providers) = oc["provider"].as_object_mut() {
-            providers.remove(OPENCODE_CUSTOM_PROVIDER);
-        }
-    } else {
-        let custom_models: serde_json::Map<String, Value> = effective_custom_models(&config.custom)
-            .into_iter()
-            .map(|id| {
-                let entry = json!({ "name": id.clone() });
-                (id, entry)
-            })
-            .collect();
-        oc["provider"][OPENCODE_CUSTOM_PROVIDER] = json!({
-            "npm": "@ai-sdk/openai-compatible",
-            "name": custom_display_name(&config.custom),
-            "options": {
-                "baseURL": config.custom.base_url.trim(),
-                "apiKey": format!("{{file:./{}}}", OPENCODE_CUSTOM_KEY_FILE),
-            },
-            "models": Value::Object(custom_models),
-        });
-    }
-
-    if oc == before {
-        return Ok(false);
-    }
-    let updated = serde_json::to_string_pretty(&oc)
-        .map_err(|e| format!("序列化 opencode.json 失敗: {e}"))?;
-    crate::atomic_write::write_atomic_with_mode(&opencode_json_path, updated, 0o600)
-        .map_err(|e| format!("寫入 opencode.json 失敗: {e}"))?;
-    Ok(true)
+fn sync_opencode_workspace(_config: &OpencodeConfig) -> Result<bool, String> {
+    // P0: retain encrypted settings and direct provider summaries, but never
+    // materialise clear-text provider secrets into the local agent workspace.
+    Ok(false)
 }
 
 /// 同步 workspace；內容有變時要求 watchdog 重啟 sidecar。回傳 true 表示已要求重啟。
@@ -487,9 +389,8 @@ fn request_sidecar_restart() {
 
 /// 讀取 opencode server 密碼
 fn read_opencode_password() -> Result<String, String> {
-    std::fs::read_to_string(OPENCODE_SERVER_PASS_FILE)
-        .map(|s| s.trim().to_string())
-        .map_err(|e| format!("讀取密碼失敗: {e}"))
+    // Deny even if a legacy process remains on localhost after a hot reload.
+    Err("本機 OpenCode 工具代理已停用：需要獨立安全隔離".to_string())
 }
 
 /// 檢查 opencode server 健康狀態

@@ -130,6 +130,44 @@ pub(super) fn secure_existing_material_path(
     Ok(canonical)
 }
 
+/// Open a regular material file without following any child symlink, including
+/// a concurrent swap after textual validation. Linux Wings uses openat on
+/// directory descriptors; the configured root itself is administrator-trusted.
+#[cfg(target_os = "linux")]
+pub(super) fn open_material_file(root: &Path, path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::OpenOptionsExt;
+    let root = root.canonicalize()?;
+    let rel = path.strip_prefix(&root).map_err(|_| permission_denied("outside materials root"))?;
+    let mut dir = std::fs::OpenOptions::new().read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW).open(&root)?;
+    let mut components = rel.components().peekable();
+    while let Some(component) = components.next() {
+        let Component::Normal(name) = component else { return Err(permission_denied("invalid path")); };
+        let name = std::ffi::CString::new(name.as_bytes())
+            .map_err(|_| permission_denied("invalid path"))?;
+        let last = components.peek().is_none();
+        let flags = libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK
+            | if last { 0 } else { libc::O_DIRECTORY };
+        // SAFETY: dir and name outlive this call; successful fd is uniquely owned.
+        let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags) };
+        if fd < 0 { return Err(std::io::Error::last_os_error()); }
+        let opened = unsafe { std::fs::File::from_raw_fd(fd) };
+        if last {
+            if !opened.metadata()?.is_file() { return Err(permission_denied("not a regular file")); }
+            return Ok(opened);
+        }
+        dir = opened;
+    }
+    Err(permission_denied("not a file"))
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(super) fn open_material_file(_root: &Path, _path: &Path) -> std::io::Result<std::fs::File> {
+    Err(permission_denied("secure material streaming requires Linux"))
+}
+
 /// Validate a path that may not exist yet, while ensuring every existing
 /// parent is a real directory below the materials root. This is used before
 /// `create_dir_all`, which would otherwise follow a directory symlink.
@@ -166,7 +204,7 @@ pub(super) fn secure_material_path_for_create(
 }
 
 pub(super) fn safe_relative_path(value: &str) -> Option<PathBuf> {
-    if value.len() > 1024 {
+    if value.len() > 1024 || value.starts_with('/') || value.starts_with('\\') || value.as_bytes().get(1) == Some(&b':') {
         return None;
     }
     let mut out = PathBuf::new();
@@ -772,5 +810,29 @@ mod content_disposition_filename_tests {
             assert!(axum::http::HeaderValue::from_str(&value).is_ok());
             assert!(value.contains(&format!("filename*=UTF-8''{}", percent_encode_filename(name))));
         }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod p1_path_tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+    #[test]
+    fn rejects_absolute_traversal_and_swapped_symlink() {
+        assert!(safe_relative_path("/etc/passwd").is_none());
+        assert!(safe_relative_path("../outside").is_none());
+        assert!(safe_relative_path("C:\\secrets").is_none());
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("materials");
+        std::fs::create_dir(&root).unwrap();
+        let file = root.join("data.txt");
+        std::fs::write(&file, "safe").unwrap();
+        assert!(open_material_file(&root, &file).is_ok());
+        let resolved = secure_existing_material_path(&root, Path::new("data.txt")).unwrap();
+        let outsider = temp.path().join("outside");
+        std::fs::write(&outsider, "outside").unwrap();
+        std::fs::remove_file(&file).unwrap();
+        symlink(&outsider, &file).unwrap();
+        assert!(open_material_file(&root, &resolved).is_err());
     }
 }

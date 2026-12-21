@@ -1104,6 +1104,101 @@
 </script>
 <!-- DASHBOARD_NULL_HREF_FINAL_V2_END -->
 
+<style id="tronclassAdminV2Style">
+/* Tronclass Admin 2.0 — Linear navigation + Vercel overview.
+   Scoped to the main dashboard only; existing page behavior and data bindings stay intact. */
+:root {
+  --admin-v2-bg: #f7f8fc;
+  --admin-v2-border: #e7eaf1;
+  --admin-v2-accent: #5856d6;
+  --admin-v2-accent-soft: rgba(88, 86, 214, .09);
+}
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+body.logged-in { background: var(--bg, var(--admin-v2-bg)); }
+body.logged-in .topbar {
+  min-height: 72px; padding: 12px 30px; border-bottom: 1px solid var(--line2);
+  box-shadow: 0 1px 2px rgba(15,23,42,.025);
+}
+body.logged-in .mark { border-radius: 11px !important; background: #5856d6 !important; box-shadow: none !important; }
+body.logged-in .title { letter-spacing: -.035em; font-size: 17px; }
+body.logged-in main { width: auto !important; max-width: none !important; margin: 0 !important; padding: 26px 34px 44px 282px !important; }
+body.logged-in main > .protected { max-width: 1500px; margin: 0 auto; }
+body.logged-in .tabs {
+  position: fixed; z-index: 45; left: 0; top: 72px; bottom: 0; width: 248px;
+  display: flex !important; flex-direction: column; align-items: stretch; gap: 5px;
+  overflow-x: hidden; overflow-y: auto; padding: 26px 16px 24px;
+  margin: 0; border-right: 1px solid var(--line2);
+  background: var(--card); scrollbar-width: thin;
+}
+body.logged-in .tabs::before {
+  content: "WORKSPACE"; display: block; padding: 0 12px 10px;
+  color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .12em;
+}
+body.logged-in .tabs .tab {
+  position: relative; justify-content: flex-start; width: 100%; min-height: 42px;
+  padding: 0 13px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font-size: 13px; font-weight: 650; text-align: left;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+body.logged-in .tabs .tab:hover { background: var(--soft); color: var(--text); }
+body.logged-in .tabs .tab.active {
+  color: var(--primary); background: var(--admin-v2-accent-soft);
+  border: 0; box-shadow: inset 2px 0 0 var(--admin-v2-accent);
+}
+body.logged-in .hero { align-items: center; margin: 2px 0 22px; }
+body.logged-in .hero h1 { font-size: clamp(26px, 3vw, 34px); letter-spacing: -.045em; }
+body.logged-in .hero-kicker { color: var(--admin-v2-accent); font-weight: 800; }
+body.logged-in .grid.cards { gap: 14px; margin-bottom: 18px; }
+body.logged-in .stat, body.logged-in .panel, body.logged-in .next-card {
+  border: 1px solid var(--line2) !important; border-radius: 13px !important;
+  box-shadow: 0 1px 2px rgba(15,23,42,.025), 0 8px 24px rgba(15,23,42,.025) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+body.logged-in .stat { padding: 18px 19px; }
+body.logged-in .stat-value { font-size: 32px !important; font-weight: 760 !important; letter-spacing: -.045em; }
+body.logged-in .stat-label { font-size: 12px !important; text-transform: none !important; letter-spacing: 0 !important; }
+body.logged-in .panel { padding: 19px; }
+body.logged-in .toolbar { gap: 14px; }
+body.logged-in .toolbar h2, body.logged-in .panel h2 { font-size: 15px; letter-spacing: -.015em; }
+body.logged-in button, body.logged-in a.button { border-radius: 9px; font-weight: 650; }
+body.logged-in input, body.logged-in select { border-radius: 9px; }
+body.logged-in .quick { gap: 10px; }
+body.logged-in .quick button, body.logged-in .quick a { min-height: 46px; }
+body.logged-in .table-wrap { border-radius: 11px; }
+body.logged-in th { font-weight: 700; }
+body.logged-in .item { border-radius: 10px; box-shadow: none; }
+@media (prefers-color-scheme: dark) {
+  :root { --admin-v2-border: #293244; --admin-v2-accent-soft: rgba(129,140,248,.13); }
+  body.logged-in .stat, body.logged-in .panel, body.logged-in .next-card {
+    box-shadow: 0 1px 2px rgba(0,0,0,.12) !important;
+  }
+}
+@media (max-width: 820px) {
+  body.logged-in .topbar { min-height: 62px; padding: 9px 14px !important; }
+  body.logged-in main { padding: 18px 14px calc(100px + var(--safe)) !important; }
+  body.logged-in .tabs {
+    position: static; width: auto; height: auto; display: flex !important;
+    flex-direction: row; gap: 6px; overflow-x: auto; overflow-y: hidden;
+    padding: 4px 0 12px; margin: 0 0 14px; border: 0; background: transparent;
+  }
+  body.logged-in .tabs::before { display: none; }
+  body.logged-in .tabs .tab { width: auto; min-width: max-content; min-height: 38px; padding: 0 13px; }
+  body.logged-in .tabs .tab.active { box-shadow: none; }
+  body.logged-in .hero { margin-bottom: 16px; }
+  body.logged-in .stat { padding: 15px; }
+  body.logged-in .panel { padding: 15px; }
+}
+@media (max-width: 480px) {
+  body.logged-in .topbar .top-actions { gap: 5px; }
+  body.logged-in .topbar .top-actions .button { min-height: 36px; padding: 0 10px; }
+  body.logged-in .hero h1 { font-size: 27px; }
+  body.logged-in .grid.cards { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+  body.logged-in .stat-value { font-size: 27px !important; }
+  body.logged-in .quick { grid-template-columns: 1fr 1fr !important; }
+}
+
+</style>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f8fafc">
@@ -1809,7 +1904,7 @@
 </head>
 <body class="logged-in auth-ok dash-auth-ok">
 
-<header class="topbar"><div class="brand"><div class="mark">D</div><div><div class="title">Tronclass Dashboard</div><div id="brandSub" class="sub">載入中…</div></div></div><div class="top-actions"><!-- TOPBAR_LOGOUT_ONLY_V1: 頂欄僅保留登出（meLink 原已被 CSS 隱藏） --><a id="meLink" class="button secondary" href="/admin/me">我的頁面</a><button id="logoutBtn" class="secondary" type="button">登出</button><button id="refreshAll" class="icon" type="button">↻</button></div></header>
+<header class="topbar"><div class="brand"><div class="mark">T</div><div><div class="title">Tronclass</div><div id="brandSub" class="sub">載入中…</div></div></div><div class="top-actions"><!-- TOPBAR_LOGOUT_ONLY_V1: 頂欄僅保留登出（meLink 原已被 CSS 隱藏） --><a id="meLink" class="button secondary" href="/admin/me">我的頁面</a><button id="logoutBtn" class="secondary" type="button">登出</button><button id="refreshAll" class="icon" type="button">↻</button></div></header>
 <main><div class="protected"><section class="hero"><div class="hero-copy"><div class="hero-top"><span class="hero-kicker">管理</span><span id="lastUpdated" class="pill">尚未更新</span></div><h1>Dashboard</h1><div id="overviewHint" class="small">總覽、帳號、點名、課表、教材與維護。</div></div></section><nav class="tabs"><button class="tab active" data-view="overview">總覽</button><button class="tab" data-view="accounts">帳號</button><button class="tab" data-view="rollcall">點名</button><button class="tab" data-view="timetable">課表</button><button class="tab" data-view="materials">教材</button><button class="tab" data-view="maintenance" data-admin-only="1">維護</button></nav><section id="view-overview" class="view active"><div class="grid cards"><div class="stat"><div class="stat-label">總帳號</div><div id="statTotal" class="stat-value">-</div><div class="stat-hint">目前載入</div></div><div class="stat"><div class="stat-label">運行中</div><div id="statRunning" class="stat-value">-</div><div id="statPaused" class="stat-hint">暫停 -</div></div><div class="stat"><div class="stat-label">偵測中</div><div id="statDetected" class="stat-value">-</div><div class="stat-hint">30 分鐘內</div></div><div class="stat"><div class="stat-label">累計失敗</div><div id="statFailures" class="stat-value">-</div><div class="stat-hint">連續失敗加總</div></div></div><section id="nextClassCard"></section><div class="panel mb14"><div class="toolbar"><div><h2>常用操作</h2><div class="small">核心操作。</div></div><div id="actionMsg" class="small"></div></div><div class="quick"><button id="forceAll">立即檢查全部</button><button id="reauthAll" class="secondary">全部重新登入</button><a id="homeworkQuickLink" class="button secondary" href="/admin/homework">作業截止倒數</a><a id="creditsQuickLink" class="button secondary" href="/admin/credits">學分狀態</a><a id="activityLink" class="button secondary" data-admin-only="1" href="/admin/activity">登入與檔案紀錄</a><button id="startAll" class="secondary">全部開始監控</button></div></div><div class="grid two"><section class="panel"><div class="toolbar"><h2>最近偵測到點名</h2><button class="secondary" data-switch="rollcall">打開點名</button></div><div id="detectedList" class="list"></div></section><section class="panel"><div class="toolbar"><h2>最近點名結果</h2><button class="secondary" data-switch="rollcall">查看全部</button></div><div id="recentResults" class="list"></div></section></div></section><section id="view-accounts" class="view"><div class="panel"><div class="toolbar"><div><h2>帳號管理</h2><div id="accountsSummary" class="small">載入中...</div></div><div class="toolbar-right"><button id="quickPromoteAdminBtn" class="button secondary" type="button" data-admin-only="1">設為管理員</button><button id="quickAddAccountBtn" class="button secondary" type="button" title="新增帳號" data-admin-only="1">＋ 新增帳號</button><input id="accountSearch" type="search" placeholder="搜尋帳號 / 姓名..."></div></div><div class="table-wrap"><table class="accounts-table"><thead><tr><th>狀態</th><th>帳號</th><th>權限</th><th>最後檢查</th><th>最後成功</th><th>近期點名</th><th>失敗</th><th>操作</th></tr></thead><tbody id="accountsBody"><tr><td colspan="7">載入中...</td></tr></tbody></table></div><!-- ACCOUNT_HOT_ADD_FEEDBACK_V1：在資料庫但沒在監控的帳號（管理員） --><div id="inactiveAccountsBox" class="inactive-box hidden-init"><div class="inactive-title">未在監控的帳號</div><div class="small mb8">這些帳號已存在資料庫，但目前沒有監控循環在跑（新增時登入失敗、或以 CLI 離線新增）。修正後按「啟動監控」重試，不必重啟服務。</div><div id="inactiveAccountsList" class="list"></div></div></div></section><section id="view-rollcall" class="view rollcall-view"><div class="panel rc-stats"><div class="toolbar"><div><h2>出席統計</h2><div class="small" id="attHint">統計所選期間內各課程點名累積成功率，並清楚標示最新一次點名狀態（重啟不會消失）。</div></div><div class="toolbar-right"><select id="attRange" aria-label="統計範圍"><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90" selected>近 90 天</option><option value="0">全部</option></select><button id="attReload" class="secondary" type="button">重新整理</button></div></div><div id="attSummary" class="grid cards" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px;"></div><div id="attBody"></div></div><section class="panel rc-detected"><div class="toolbar"><h2>目前偵測到點名</h2><button id="forceAllRollcall">立即檢查全部</button><button id="resetRollcalls" class="secondary" title="ROLLCALL_FORCE_RESET_V1：結束所有帳號進行中的點名等待（QR／數字／雷達），然後立即重新偵測一次" style="display:none">強制結束並重新偵測</button></div><div id="rollcallDetectedList" class="list"></div></section><section class="panel rc-results"><div class="toolbar"><h2>點名結果</h2><select id="historyAccountFilter"><option value="">全部帳號</option></select></div><div id="rollcallHistoryList" class="list"></div></section></section><section id="view-timetable" class="view"><div class="panel"><div class="toolbar"><div><h2>課表</h2><div class="small">查看課表，按「編輯課表」後可手動輸入。</div></div><div class="toolbar-right"><select id="timetableAccount"></select><button id="ttReload" class="secondary">重新整理</button><button id="ttEdit">編輯課表</button><button id="ttBack" class="secondary hidden-init">返回查看</button></div></div><div id="ttMain"></div></div></section><section id="view-materials" class="view"><div class="panel"><div class="toolbar"><div><h2>教材</h2><div id="filesSummary" class="small">開啟教材雲端硬碟。</div></div><a id="filesLink" class="button" href="/admin/files">打開雲端硬碟</a></div></div></section><section id="view-maintenance" class="view" data-admin-only="1"><div class="panel"><div class="toolbar"><h2>維護</h2><button id="refreshHealth" class="secondary">健康資訊</button></div><pre id="healthBox" class="health-pre">尚未讀取</pre><div class="quick mt12"><a id="logsLink" class="button secondary" href="/admin/activity">登入與檔案紀錄</a><button id="stopAll" class="danger">全部暫停</button></div></div></section></div></main><nav class="mobile-nav protected" id="mobileNav"><button data-view="overview">總覽</button><button data-view="accounts">帳號</button><button data-view="rollcall">點名</button><button data-view="timetable">課表</button><button id="mobileMore">更多</button></nav><div id="mobileSheet" class="mobile-sheet"><div class="sheet"><h3>更多功能</h3><div class="sheet-grid"><a id="mHomework" class="button secondary" href="/admin/homework">作業截止時間</a><a id="mFiles" class="button secondary" href="/admin/files">雲端硬碟</a><a class="button secondary" href="/admin/detection-schedule">點名排程</a><a id="mActivity" class="button secondary" data-admin-only="1" href="/admin/activity">登入/檔案紀錄</a><button id="mRefresh" class="secondary" type="button">重新整理</button><button id="mLogout" class="danger" type="button">登出</button></div></div></div><div id="historyModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div id="historyTitle" class="w760">點名紀錄</div><button id="closeHistory" class="icon">×</button></div><div id="historyBody" class="modal-body"></div></div></div><div id="unattendedModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div id="unattendedTitle" class="w760">未點到名冊</div><button id="closeUnattended" class="icon" type="button">×</button></div><div id="unattendedBody" class="modal-body"></div></div></div><div id="tkuNoticeModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div class="w760">校園網路登入提示</div><button id="closeTkuNotice" class="icon" type="button">×</button></div><div class="modal-body"><p>系統偵測到您目前透過<b>淡江大學校園網路</b>登入本系統。</p><p>為了資安考量，這次登入的工作階段（session）只會維持 <b>1 小時</b>，跟一般登入的 12 小時／7 天效期不同；逾時後系統會要求您重新登入，請留意尚未儲存的操作。</p><div style="margin-top:14px;display:flex;justify-content:flex-end"><button id="tkuNoticeOk" type="button">我知道了</button></div></div></div></div><div id="toast" class="toast"></div>
 <div id="addAccountModal" class="modal-backdrop">
   <div class="modal modal-520">

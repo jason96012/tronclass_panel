@@ -504,6 +504,16 @@ pub(super) async fn ensure_stock_sidecar() -> Result<(), String> {
     Ok(())
 }
 
+// Legacy portfolio has no owner column. Require an explicitly designated owner
+// rather than guess ownership or expose the same positions to multiple users.
+async fn stock_owner_allowed(state: &AdminWebState, session: &super::AdminSession) -> bool {
+    if !session.is_admin || session.is_viewer { return false; }
+    let Ok(owner) = std::env::var("TRONCLASS_STOCK_OWNER_ACCOUNT_ID") else { return false; };
+    if owner.is_empty() || owner != session.account_id { return false; }
+    let Ok(Some(account)) = state.accounts_db.get(&owner).await else { return false; };
+    account.enabled && account.is_admin && !account.is_viewer && !state.account_is_suspended(&owner).await
+}
+
 /// GET /admin/stock
 pub(super) async fn admin_stock_page_handler(
     State(state): State<AdminWebState>,
@@ -513,6 +523,9 @@ pub(super) async fn admin_stock_page_handler(
     let Some(page) = super::pages::resolve_page_session(&state, &headers, &query.token).await else {
         return admin_login_redirect("/admin/stock");
     };
+    if !stock_owner_allowed(&state, &page.session).await {
+        return (StatusCode::FORBIDDEN, "stock portfolio owner authorization required").into_response();
+    }
     if page.session.must_change_password {
         return super::pages::attach_fresh_cookies(
             must_change_password_redirect(),
@@ -535,9 +548,12 @@ pub(super) async fn admin_stock_api_proxy(
     AxumPath(rest): AxumPath<String>,
     request: axum::extract::Request,
 ) -> Response {
-    let Some(_session) = state.authorize(&query.token).await else {
+    let Some(session) = state.authorize(&query.token).await else {
         return unauthorized_response();
     };
+    if !stock_owner_allowed(&state, &session).await {
+        return (StatusCode::FORBIDDEN, "stock portfolio owner authorization required").into_response();
+    }
     let method = request.method().clone();
     let mutating = method == Method::POST
         || method == Method::PUT

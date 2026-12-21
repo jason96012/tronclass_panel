@@ -2198,19 +2198,55 @@ pub struct AdminWebState {
 
 /// TC_NAV_TOKEN_V1：token 內容。single_use=true 給轉址 URL；false 給
 /// tc_proxy_ticket cookie（短效子資源票券）。兩者用途不同，見 `url_grant`。
+#[derive(Clone)]
 struct TcNavTokenEntry {
+    issuer_account: String,
+    session_key: String,
     account_id: String,
-    is_admin: bool,
     expires_at: Instant,
     single_use: bool,
-    /// TC_REFERER_GRANT_V1（fix35）：URL 消費後轉為「頁面授權」——同一頁面的
-    /// 子資源／XHR／站內導航以 Referer（=頁面完整 URL，含 tc_token）鑑權；
-    /// 效期滑動。
-    referer_grant: bool,
-    /// TC_URL_GRANT_REPLAY_V1（fix36）：此條目可否「以 URL query 身分重複使用」。
-    /// 由 `mint_tc_nav_token` 依 single_use 決定：轉址 URL 用的 token 可以
-    ///（F5／上一頁／站內導航都靠它），cookie 票券的不行（避免票券被塞進網址）。
-    url_grant: bool,
+}
+
+fn take_tc_grant(
+    grants: &mut HashMap<String, TcNavTokenEntry>, key: &str,
+    exchange: bool, now: Instant,
+) -> Option<TcNavTokenEntry> {
+    let entry = grants.get(key)?.clone();
+    if entry.expires_at <= now {
+        grants.remove(key);
+        return None;
+    }
+    if entry.single_use != exchange { return None; }
+    if exchange { grants.remove(key); }
+    Some(entry)
+}
+
+#[cfg(test)]
+mod p0_grant_regression {
+    use super::*;
+    fn grant(now: Instant, single_use: bool) -> TcNavTokenEntry {
+        TcNavTokenEntry {
+            issuer_account: "issuer".into(), account_id: "target".into(),
+            session_key: "hashed-session".into(), expires_at: now + Duration::from_secs(90),
+            single_use,
+        }
+    }
+    #[test]
+    fn exchange_is_single_use_and_distinct_from_cookie() {
+        let now = Instant::now();
+        let mut grants = HashMap::new();
+        grants.insert("exchange".into(), grant(now, true));
+        assert!(take_tc_grant(&mut grants, "exchange", false, now).is_none());
+        assert!(take_tc_grant(&mut grants, "exchange", true, now).is_some());
+        assert!(take_tc_grant(&mut grants, "exchange", true, now).is_none());
+        grants.insert("cookie".into(), grant(now, false));
+        assert!(take_tc_grant(&mut grants, "cookie", true, now).is_none());
+        let first = take_tc_grant(&mut grants, "cookie", false, now).unwrap();
+        let second = take_tc_grant(&mut grants, "cookie", false, now + Duration::from_secs(89)).unwrap();
+        assert_eq!(first.expires_at, second.expires_at);
+        assert!(take_tc_grant(&mut grants, "cookie", false, now + Duration::from_secs(90)).is_none());
+        assert!(!grants.contains_key("cookie"));
+    }
 }
 
 /// REFRESH_ROTATE_GRACE_V1（fix38）：輪換寬限視窗內保留的輪換結果。
@@ -2481,118 +2517,60 @@ impl AdminWebState {
         }
     }
 
-    /// TC_NAV_TOKEN_V1（fix34）：簽發 /tc/ 導航 token。single_use=true 供轉址
-    /// URL；false 供 tc_proxy_ticket cookie（短效可重複）。每次簽發順手清理
-    /// 過期條目，map 體積有界。
-    ///
-    /// TC_URL_GRANT_REPLAY_V1（fix36）：`url_grant` 直接沿用 single_use——
-    /// 「放進轉址 URL 的 token」就是允許以 URL 身分重複使用的那一顆。
-    fn mint_tc_nav_token(&self, account_id: &str, is_admin: bool, single_use: bool) -> String {
-        // SESSION_TOKEN_256_V1（fix128）：與 session 同級的 256-bit 亂數。
+    // P0: short-lived one-time exchange and revocable fixed-lifetime cookie grants.
+    fn mint_tc_nav_token(&self, issuer_account: &str, session_key: &str,
+        account_id: &str, single_use: bool) -> Option<String> {
         let token = mint_secure_token();
-        let mut guard = self
-            .tc_nav_tokens
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
+        let mut guard = self.tc_nav_tokens.lock().ok()?;
         guard.retain(|_, entry| entry.expires_at > Instant::now());
-        guard.insert(
-            token.clone(),
-            TcNavTokenEntry {
-                account_id: account_id.to_string(),
-                is_admin,
-                expires_at: Instant::now()
-                    + Duration::from_secs(if single_use {
-                        TC_NAV_TOKEN_TTL_SECS
-                    } else {
-                        TC_NAV_TICKET_TTL_SECS
-                    }),
-                single_use,
-                referer_grant: false,
-                url_grant: single_use,
-            },
-        );
-        token
+        if guard.len() >= MAX_SESSIONS { return None; }
+        guard.insert(crate::db::session_lookup_key(&token), TcNavTokenEntry {
+            issuer_account: issuer_account.to_string(),
+            session_key: session_key.to_string(),
+            account_id: account_id.to_string(),
+            expires_at: Instant::now() + Duration::from_secs(
+                if single_use { TC_NAV_TOKEN_TTL_SECS } else { TC_PAGE_GRANT_TTL_SECS }),
+            single_use,
+        });
+        Some(token)
     }
 
-    /// TC_NAV_TOKEN_V1：以「cookie 票券」身分消費 token（tc_proxy_ticket）。
-    /// single_use 條目即取即刪；ticket 條目在效期內可重複消費。
-    /// TC_PAGE_GRANT_SLIDE_V1（fix36）：每次消費滑動延長效期——票券與 Referer
-    /// 授權同一把祕密，既然 Referer 可滑動，票券也一致（閒置才過期）。
-    fn consume_tc_nav_token(&self, token: &str) -> Option<(String, bool)> {
-        let token = token.trim();
-        if token.is_empty() {
-            return None;
-        }
-        let mut guard = self
-            .tc_nav_tokens
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        let entry = guard.get_mut(token)?;
-        if entry.expires_at <= Instant::now() {
-            guard.remove(token);
-            return None;
-        }
-        let result = Some((entry.account_id.clone(), entry.is_admin));
-        if entry.single_use {
-            guard.remove(token);
-        } else {
-            entry.expires_at = Instant::now() + Duration::from_secs(TC_PAGE_GRANT_TTL_SECS);
-        }
-        result
+    // URL exchange is one-use; cookie ticket is fixed-lifetime. No URL/header/referrer replay.
+    fn consume_tc_grant(&self, token: &str, exchange: bool) -> Option<TcNavTokenEntry> {
+        if token.len() != 64 || !is_valid_session_token_format(token) { return None; }
+        let key = crate::db::session_lookup_key(token);
+        let mut guard = self.tc_nav_tokens.lock().ok()?;
+        take_tc_grant(&mut guard, &key, exchange, Instant::now())
     }
 
-    /// TC_REFERER_GRANT_V1（fix35）：以「URL query」身分消費 token（導航請求）。
-    /// 首次消費把 single_use 條目轉成頁面授權（referer_grant=true）。
-    ///
-    /// TC_URL_GRANT_REPLAY_V1（fix36）：`url_grant` 條目在效期內**可以**重複
-    /// 以 URL 消費（每次滑動延長）——這是 iClass 分頁 F5／上一頁／站內導航的
-    /// 生路。舊版一律拒絕第二次，重載就掉到登入頁。cookie 票券（url_grant=
-    /// false）仍然不得當 URL 用。
-    fn consume_tc_nav_token_via_url(&self, token: &str) -> Option<(String, bool)> {
-        let token = token.trim();
-        if token.is_empty() {
-            return None;
+    async fn tc_grant_active(&self, grant: &TcNavTokenEntry) -> bool {
+        // Always re-read durable session and current issuer/target status; no cached role.
+        let Ok(Some(row)) = self.accounts_db.get_dashboard_session_hashed_key(&grant.session_key).await else {
+            return false;
+        };
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64;
+        if row.expires_at <= now || row.account_id != grant.issuer_account
+            || row.must_change_password || row.is_viewer {
+            return false;
         }
-        let mut guard = self
-            .tc_nav_tokens
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        let entry = guard.get_mut(token)?;
-        if entry.expires_at <= Instant::now() {
-            guard.remove(token);
-            return None;
+        let Ok(Some(issuer)) = self.accounts_db.get(&grant.issuer_account).await else { return false; };
+        if !issuer.enabled || issuer.is_viewer || self.account_is_suspended(&grant.issuer_account).await {
+            return false;
         }
-        if !entry.url_grant {
-            return None;
+        if grant.account_id != grant.issuer_account && !(row.is_admin && issuer.is_admin) {
+            return false;
         }
-        let result = (entry.account_id.clone(), entry.is_admin);
-        if entry.single_use {
-            entry.single_use = false;
-            entry.referer_grant = true;
-        }
-        entry.expires_at = Instant::now() + Duration::from_secs(TC_PAGE_GRANT_TTL_SECS);
-        Some(result)
+        let Ok(Some(target)) = self.accounts_db.get(&grant.account_id).await else { return false; };
+        target.enabled && !target.is_viewer && !self.account_is_suspended(&grant.account_id).await
     }
 
-    /// TC_REFERER_GRANT_V1（fix35）：以「Referer」身分消費 token（頁面的子資源／
-    /// XHR／站內導航；Referer=頁面完整 URL，query 內含 tc_token）。任何有效
-    /// 條目皆可用；每次使用滑動延長效期（頁面持續活動就不過期）。
-    fn consume_tc_nav_token_via_referer(&self, token: &str) -> Option<(String, bool)> {
-        let token = token.trim();
-        if token.is_empty() {
-            return None;
+    fn revoke_tc_grants(&self, account: Option<&str>, session_key: Option<&str>) {
+        if let Ok(mut grants) = self.tc_nav_tokens.lock() {
+            grants.retain(|_, grant| {
+                !account.is_some_and(|id| grant.issuer_account == id || grant.account_id == id)
+                    && !session_key.is_some_and(|key| grant.session_key == key)
+            });
         }
-        let mut guard = self
-            .tc_nav_tokens
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        let entry = guard.get_mut(token)?;
-        if entry.expires_at <= Instant::now() {
-            guard.remove(token);
-            return None;
-        }
-        entry.expires_at = Instant::now() + Duration::from_secs(TC_PAGE_GRANT_TTL_SECS);
-        Some((entry.account_id.clone(), entry.is_admin))
     }
 
     async fn authorize(&self, token: &str) -> Option<AdminSession> {
@@ -2724,6 +2702,7 @@ impl AdminWebState {
     }
 
     async fn revoke_sessions_for_account(&self, account_id: &str) -> bool {
+        self.revoke_tc_grants(Some(account_id), None);
         // Clear local access even on DB error, but never report durable success.
         let durable_revocation = match self.accounts_db
             .delete_dashboard_sessions_by_account(account_id).await {
@@ -3165,6 +3144,7 @@ impl AdminWebState {
     async fn revoke_session(&self, token: &str) -> bool {
         let token_trimmed = token.trim();
         let key = crate::db::session_lookup_key(token_trimmed);
+        self.revoke_tc_grants(None, Some(&key));
         // REVOKE_ORDER_V1：先刪 DB、再移除記憶體。反過來的話，寫回記憶體的一方
         // （開機水合、DB 回填）可能在兩步之間讀到還沒刪的列，把已撤銷的 session 復活。
         let failed = if let Err(e) = self.accounts_db.delete_dashboard_session(token_trimmed).await {
@@ -3181,6 +3161,7 @@ impl AdminWebState {
     /// 值）的呼叫端（登入裝置管理、rotate 延遲清理），全程零明文處理。
     async fn revoke_session_by_hashed_key(&self, key: &str) {
         let key_trimmed = key.trim();
+        self.revoke_tc_grants(None, Some(key_trimmed));
         // REVOKE_ORDER_V1：先刪 DB、再移除記憶體（理由見 revoke_session）。
         if let Err(e) = self
             .accounts_db
@@ -3399,6 +3380,8 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
             "/admin/static/js/jszip.min.js",
             get(static_assets::admin_jszip_js_handler),
         )
+        .route("/admin/static/js/material-preview.js", get(static_assets::material_preview_js_handler))
+        .route("/admin/static/css/material-preview.css", get(static_assets::material_preview_css_handler))
         .route(
             "/admin/static/js/office-view.js",
             get(static_assets::admin_office_view_js_handler),
@@ -3491,6 +3474,10 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
         .route(
             "/admin/static/js/pdf.min.js",
             get(static_assets::admin_pdf_js_handler),
+        )
+        .route(
+            "/admin/static/js/pdf.module.mjs",
+            get(static_assets::admin_pdf_module_handler),
         )
         .route(
             "/admin/static/js/pdf.worker.min.js",
@@ -3902,6 +3889,9 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
             "/pub/static/js/jszip.min.js",
             get(static_assets::admin_jszip_js_handler),
         )
+        .route("/pub/static/js/material-preview.js", get(static_assets::material_preview_js_handler))
+        .route("/pub/static/css/material-preview.css", get(static_assets::material_preview_css_handler))
+        .route("/pub/static/js/dompurify.min.js", get(static_assets::admin_dompurify_js_handler))
         .route(
             "/pub/static/js/office-view.js",
             get(static_assets::admin_office_view_js_handler),
@@ -3917,6 +3907,10 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
         .route(
             "/pub/static/js/pdf.min.js",
             get(static_assets::admin_pdf_js_handler),
+        )
+        .route(
+            "/pub/static/js/pdf.module.mjs",
+            get(static_assets::admin_pdf_module_handler),
         )
         .route(
             "/pub/static/js/pdf.worker.min.js",
@@ -4380,7 +4374,7 @@ async fn no_compression_for_file_streams_middleware(
 // Includes authenticated iClass proxy aliases outside /admin. Scanner,
 // number, radar and LINE webhook belong to a separate merged router.
 fn admin_path_requires_https(path: &str) -> bool {
-    path.starts_with("/admin") || path == "/homework"
+    path.starts_with("/admin") || path == "/homework" || path == "/pub" || path.starts_with("/pub/") || is_tc_proxy_path(path)
         || path.starts_with("/tc/") || path.starts_with("/api/")
         || path.starts_with("/static/") || path.starts_with("/course/")
         || path.starts_with("/uploads/") || path == "/bulletin-list"
@@ -4454,19 +4448,27 @@ fn is_safe_redirect_authority(value: &str) -> bool {
 /// over loopback, and `TrustedProxies` always includes loopback, so genuine
 /// Tunnel traffic keeps its `__Host-` cookies and no login loop is introduced.
 fn request_uses_https(headers: &HeaderMap) -> bool {
-    if headers
-        .get("x-forwarded-proto")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').next())
-        .is_some_and(|value| value.trim().eq_ignore_ascii_case("https"))
-    {
-        return true;
+    let all_schemes = headers.get_all("x-forwarded-proto");
+    let mut schemes = all_schemes.iter();
+    let proto = schemes.next();
+    if schemes.next().is_some() { return false; }
+    let all_visitors = headers.get_all("cf-visitor");
+    let mut visitors = all_visitors.iter();
+    let visitor = visitors.next();
+    if visitors.next().is_some() { return false; }
+    let cf = match visitor {
+        Some(value) => {
+            let Some(parsed) = value.to_str().ok().and_then(|v| serde_json::from_str::<serde_json::Value>(v).ok()) else { return false; };
+            match parsed.get("scheme").and_then(|v| v.as_str()) {
+                Some("https") => Some(true), Some("http") => Some(false), _ => return false,
+            }
+        }
+        None => None,
+    };
+    match proto {
+        Some(value) => value.to_str().ok() == Some("https") && cf != Some(false),
+        None => cf == Some(true),
     }
-
-    headers
-        .get("cf-visitor")
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.contains("https"))
 }
 
 /// Headers that describe the *original* client connection. They are only
@@ -4981,7 +4983,9 @@ fn same_origin_request(headers: &HeaderMap) -> bool {
         .and_then(|value| value.to_str().ok())
         .map(str::trim);
     match sec_fetch_site {
-        Some(site) if site.eq_ignore_ascii_case("same-origin") => return true,
+        Some(site) if site.eq_ignore_ascii_case("same-origin") => {
+            if !headers.contains_key(header::ORIGIN) { return true; }
+        },
         Some(_) => return false,
         None => {}
     }
@@ -5324,6 +5328,12 @@ async fn admin_security_headers_middleware(
     // /admin/static assets can keep their Cache-Control instead of no-store.
     // PERFORMANCE_PATH_CHECK_V1: use &str directly, no allocation needed.
     let path = request.uri().path();
+    // P0: unknown/missing separate proxy origin disables all reverse-proxy routes.
+    // The isolated origin must NEVER host dashboard/admin/public app routes.
+    let proxy_host = tc_proxy::is_isolated_proxy_host(request.headers());
+    if is_tc_proxy_path(path) != proxy_host {
+        return (StatusCode::FORBIDDEN, [(header::CACHE_CONTROL, "no-store"), (header::REFERRER_POLICY, "no-referrer")], "iClass origin isolation required").into_response();
+    }
     // TRONCLASS_PROXY_PASSTHROUGH_V1（fix29）：頂層代理路由（/tc、/static、/api、
     // /course、/uploads）回傳的是 iClass 的原始頁面與資源。iClass 自己的 JS 沒有
     // Trusted Types policy，若上游回應沒帶 CSP，下面的 fallback 會給 iClass 的
@@ -5962,5 +5972,24 @@ mod security_toggle_cache_generation_tests {
         assert!(cache.finish_load("geo", generation, load_id, now, false));
         assert!(matches!(cache.lookup("geo", now + Duration::from_millis(500)), SecurityToggleLookup::Cached(false)));
         assert!(matches!(cache.lookup("geo", now + SECURITY_SETTING_CACHE_TTL), SecurityToggleLookup::Load { .. }));
+    }
+}
+
+#[cfg(test)]
+mod p1_transport_tests {
+    use super::*;
+    #[test]
+    fn https_requires_exact_non_conflicting_provenance() {
+        let mut h = HeaderMap::new();
+        h.insert("cf-visitor", HeaderValue::from_static("{\"scheme\":\"http\",\"x\":\"https\"}"));
+        assert!(!request_uses_https(&h));
+        h.insert("x-forwarded-proto", HeaderValue::from_static("https"));
+        assert!(!request_uses_https(&h));
+        h.remove("cf-visitor");
+        assert!(request_uses_https(&h));
+        h.append("x-forwarded-proto", HeaderValue::from_static("http"));
+        assert!(!request_uses_https(&h));
+        assert!(admin_path_requires_https("/pub/share/unlock"));
+        assert!(admin_path_requires_https("/tc"));
     }
 }

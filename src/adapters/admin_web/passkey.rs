@@ -80,31 +80,20 @@ pub(super) fn passkey_webauthn_from_headers(headers: &HeaderMap) -> Result<Webau
                 .into_response());
         }
     }
-    let origin = headers
-        .get(header::ORIGIN)
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_string)
-        .or_else(|| {
-            let host = headers.get(header::HOST)?.to_str().ok()?;
-            let proto = headers
-                .get("x-forwarded-proto")
-                .and_then(|value| value.to_str().ok())
-                .unwrap_or(
-                    if host.starts_with("127.0.0.1") || host.starts_with("localhost") {
-                        "http"
-                    } else {
-                        "https"
-                    },
-                );
-            Some(format!("{proto}://{host}"))
-        })
-        .ok_or_else(|| {
-            (
-                StatusCode::BAD_REQUEST,
-                Json(json!({ "error": "missing Origin and Host for passkey" })),
-            )
-                .into_response()
-        })?;
+    // Build relying-party origin only from the validated TLS/Host, never a
+    // caller-supplied Origin or forwarded host.
+    let host = headers.get(header::HOST).and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<axum::http::uri::Authority>().ok())
+        .ok_or_else(|| (StatusCode::BAD_REQUEST, "invalid passkey Host").into_response())?;
+    if !request_uses_https(headers) {
+        return Err((StatusCode::FORBIDDEN, "Passkey requires HTTPS").into_response());
+    }
+    let origin = format!("https://{host}");
+    if let Some(value) = headers.get(header::ORIGIN) {
+        if value.to_str().ok() != Some(origin.as_str()) {
+            return Err((StatusCode::FORBIDDEN, "Passkey origin mismatch").into_response());
+        }
+    }
     let parsed = match url::Url::parse(&origin) {
         Ok(parsed) => parsed,
         Err(_) => {
@@ -124,7 +113,7 @@ pub(super) fn passkey_webauthn_from_headers(headers: &HeaderMap) -> Result<Webau
     };
     Ok(Webauthn::new(rp_id, "Tronclass Rollcall", &origin)
         .authenticator_attachment(Attachment::Any)
-        .require_user_verification(false))
+        .require_user_verification(true))
 }
 
 pub(super) async fn cleanup_passkey_states() {

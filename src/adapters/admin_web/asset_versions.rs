@@ -25,6 +25,11 @@ use std::borrow::Cow;
 /// 內嵌檔案；清單若未來有遺漏，遺漏者只是不會推進 build id（其 URL 仍被
 /// 改寫，行為與手動版號現狀相同，不會更糟）。
 const ASSETS: &[(&str, &str)] = &[
+    ("/admin/static/js/material-preview.js", include_str!("static/js/material-preview.js")),
+    ("/admin/static/css/material-preview.css", include_str!("static/css/material-preview.css")),
+    ("/pub/static/js/material-preview.js", include_str!("static/js/material-preview.js")),
+    ("/pub/static/css/material-preview.css", include_str!("static/css/material-preview.css")),
+    ("/pub/static/js/dompurify.min.js", include_str!("static/js/dompurify.min.js")),
     // CSS
     ("/admin/static/theme.css", include_str!("static/theme.css")),
     (
@@ -228,6 +233,10 @@ const ASSETS: &[(&str, &str)] = &[
     (
         "/admin/static/js/pdf.min.js",
         include_str!("static/js/pdf.min.js"),
+    ),
+    (
+        "/admin/static/js/pdf.module.mjs",
+        include_str!("static/js/pdf.module.mjs"),
     ),
     (
         "/admin/static/js/pdf.worker.min.js",

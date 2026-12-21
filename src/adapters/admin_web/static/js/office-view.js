@@ -54,20 +54,20 @@
     return { left: 4, top: 4, width: 92, height: 90 };
   }
 
-  function runStyle(rPr) {
+  function runStyle(rPr, doc) {
     if (!rPr) return {};
     var style = {};
     // sz 單位為 1/100 pt
     var sz = parseInt(rPr.getAttribute('sz'), 10);
-    if (!isNaN(sz) && sz > 0) style.fontSize = (sz / 100) + 'pt';
+    if (!isNaN(sz) && sz > 0) style.fontSize = ((sz / 100) * 12700 / doc.cx * 100).toFixed(4) + 'cqw';
     if (rPr.getAttribute('b') === '1') style.fontWeight = 'bold';
     if (rPr.getAttribute('i') === '1') style.fontStyle = 'italic';
     var font = rPr.getElementsByTagNameNS(NS_A, 'latin')[0];
-    if (font && font.getAttribute('typeface')) style.fontFamily = font.getAttribute('typeface');
+    if (font && /^[\p{L}\p{N} _.-]{1,100}$/u.test(font.getAttribute('typeface') || '')) style.fontFamily = font.getAttribute('typeface');
     var fill = rPr.getElementsByTagNameNS(NS_A, 'solidFill')[0];
     if (fill) {
       var srgb = fill.getElementsByTagNameNS(NS_A, 'srgbClr')[0];
-      if (srgb && srgb.getAttribute('val')) style.color = '#' + srgb.getAttribute('val');
+      if (srgb && /^[0-9a-f]{6}$/i.test(srgb.getAttribute('val') || '')) style.color = '#' + srgb.getAttribute('val');
     }
     return style;
   }
@@ -81,23 +81,24 @@
     else if (algn === 'just') props.textAlign = 'justify';
     else props.textAlign = 'left';
     var lvl = parseInt(pPr.getAttribute('lvl'), 10);
-    if (!isNaN(lvl) && lvl > 0) props.indent = (lvl * 16) + 'px';
+    if (!isNaN(lvl) && lvl > 0) props.paddingLeft = (lvl * 1.2) + 'cqw';
     return props;
   }
 
   // 解析一個 <a:p> 段落 -> HTML 片段
-  function runToHtml(p) {
+  function runToHtml(p, doc) {
     var pPr = p.getElementsByTagNameNS(NS_A, 'pPr')[0];
     var props = paraProps(pPr);
-    var pstyle = '';
-    for (var k in props) pstyle += k + ':' + props[k] + ';';
-    var runs = p.getElementsByTagNameNS(NS_A, 'r');
+    var pstyle = styleAttr(props);
+    var defaultRun = pPr && pPr.getElementsByTagNameNS(NS_A, 'defRPr')[0];
+    var runs = Array.from(p.children).filter(function (r) { return ['r','br','fld'].includes(r.localName); });
     var html = '';
     for (var i = 0; i < runs.length; i++) {
+      if (runs[i].localName === 'br') { html += '<br>'; continue; }
       var rPr = runs[i].getElementsByTagNameNS(NS_A, 'rPr')[0];
       var t = runs[i].getElementsByTagNameNS(NS_A, 't')[0];
       var text = t ? t.textContent || '' : '';
-      var st = runStyle(rPr);
+      var st = Object.assign({}, runStyle(defaultRun, doc), runStyle(rPr, doc));
       html += '<span style="' + styleAttr(st) + '">' + escapeHtml(text.replace(/\u00a0/g, ' ')) + '</span>';
     }
     // 沒有 run 的文字（例如只在 pPr 內）也會顯示
@@ -106,7 +107,7 @@
       html = '<span>' + escapeHtml((tDirect ? tDirect.textContent || '' : '').replace(/\u00a0/g, ' ')) + '</span>';
     }
     if (!html) html = '<span>&nbsp;</span>';
-    return '<p style="margin:0 0 6px 0;' + pstyle + '">' + html + '</p>';
+    return '<p style="margin:0;line-height:1.14;' + pstyle + '">' + html + '</p>';
   }
 
   function placeholderType(sp) {
@@ -121,23 +122,47 @@
     return '';
   }
 
+  function solidColor(parent) {
+    var fill = parent && Array.from(parent.children).find(function(el) { return el.localName === 'solidFill'; });
+    var color = fill && fill.getElementsByTagNameNS(NS_A, 'srgbClr')[0];
+    var value = color && color.getAttribute('val');
+    return value && /^[0-9a-f]{6}$/i.test(value) ? '#' + value : '';
+  }
   function shapeToHtml(sp, doc) {
     // 文字方塊
     var txBody = sp.getElementsByTagNameNS(NS_P, 'txBody')[0];
     var xfrm = sp.getElementsByTagNameNS(NS_A, 'xfrm')[0];
-    if (txBody) {
+    if (txBody || sp.localName === 'sp' || sp.localName === 'cxnSp') {
       var phType = placeholderType(sp);
       var pos = shapePosition(xfrm, doc.cx, doc.cy, phType);
-      var paras = txBody.getElementsByTagNameNS(NS_A, 'p');
+      var paras = txBody ? txBody.getElementsByTagNameNS(NS_A, 'p') : [];
       var inner = '';
-      for (var i = 0; i < paras.length; i++) inner += runToHtml(paras[i]);
+      for (var i = 0; i < paras.length; i++) inner += runToHtml(paras[i], doc);
       var isTitle = phType === 'ctrTitle' || phType === 'title';
-      var titleStyle = isTitle
-        ? ';font-size:1.8em;font-weight:700;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;'
-        : (phType ? ';font-size:1.05em;' : '');
-      return '<div class="tron-slide-text" style="left:' + pos.left + '%;top:' + pos.top +
-        '%;width:' + pos.width + '%;height:' + pos.height + '%;overflow:hidden;' + titleStyle + '">' +
-        inner + '</div>';
+      var size = ((isTitle ? 32 : 18) * 12700 / doc.cx * 100).toFixed(4);
+      var shape = Array.from(sp.children).find(function (x) { return x.localName === 'spPr'; });
+      var fill = solidColor(shape);
+      var line = shape && Array.from(shape.children).find(function(x) { return x.localName === 'ln'; });
+      var stroke = solidColor(line);
+      var body = txBody && txBody.getElementsByTagNameNS(NS_A, 'bodyPr')[0];
+      var geom = shape && shape.getElementsByTagNameNS(NS_A, 'prstGeom')[0];
+      var preset = geom && geom.getAttribute('prst');
+      var css = 'left:' + pos.left + '%;top:' + pos.top + '%;width:' + pos.width + '%;height:' + pos.height +
+        '%;overflow:hidden;font-size:' + size + 'cqw;line-height:1.14;font-weight:' + (isTitle ? '700' : '400') + ';';
+      if (fill) css += 'background-color:' + fill + ';';
+      if (stroke) css += 'border:0.14cqw solid ' + stroke + ';';
+      if (preset === 'roundRect') css += 'border-radius:1cqw;';
+      if (preset === 'ellipse') css += 'border-radius:50%;';
+      if (body) {
+        var anchor = body.getAttribute('anchor');
+        if (anchor === 'ctr' || anchor === 'b') css += 'display:flex;flex-direction:column;justify-content:' + (anchor === 'ctr' ? 'center' : 'flex-end') + ';';
+        ['lIns','tIns','rIns','bIns'].forEach(function (key, idx) {
+          var raw = body.getAttribute(key);
+          var length = raw == null ? 0 : Number(raw);
+          if (Number.isFinite(length) && length >= 0) css += 'padding-' + ['left','top','right','bottom'][idx] + ':' + (length / doc.cx * 100).toFixed(4) + 'cqw;';
+        });
+      }
+      return '<div class="tron-slide-text" style="' + css + '">' + inner + '</div>';
     }
     // 圖片
     var blip = sp.getElementsByTagNameNS(NS_A, 'blip')[0];
@@ -168,7 +193,7 @@
   function styleAttr(st) {
     var out = '';
     for (var k in st) out += cssKey(k) + ':' + st[k] + ';';
-    return out;
+    return escapeHtml(out);
   }
 
   var NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -259,7 +284,7 @@
     if (rPr.getElementsByTagNameNS(wordNamespace(rPr), 'u')[0]) st.textDecoration = 'underline';
     var color = rPr.getElementsByTagNameNS(wordNamespace(rPr), 'color')[0];
     var colorVal = color && attrLocal(color, 'val');
-    if (colorVal && colorVal !== 'auto') {
+    if (colorVal && /^[0-9a-f]{6}$/i.test(colorVal)) {
       st.color = '#' + colorVal;
     }
     var sz = rPr.getElementsByTagNameNS(wordNamespace(rPr), 'sz')[0];
@@ -371,6 +396,24 @@
     return new TextDecoder('utf-8').decode(u);
   }
 
+  async function openOfficeZip(data) {
+    var zip = await JSZip.loadAsync(data);
+    // Bundled JSZip exposes entry sizes from the central directory before extraction.
+    // Bound normal and unusually compressed archives to keep browser memory reasonable.
+    var names = Object.keys(zip.files);
+    if (names.length > 12000) throw new Error('Office 壓縮檔含過多項目，請下載原檔');
+    var total = 0;
+    for (var i = 0; i < names.length; i++) {
+      var entry = zip.files[names[i]];
+      if (entry.dir) continue;
+      var size = entry._data && entry._data.uncompressedSize;
+      if (!Number.isSafeInteger(size) || size < 0 || size > 80 * 1024 * 1024) throw new Error('Office 壓縮項目過大或損壞，請下載原檔');
+      total += size;
+      if (total > 256 * 1024 * 1024) throw new Error('Office 解壓後檔案過大，請下載原檔');
+    }
+    return zip;
+  }
+
   function zipText(zip, part) {
     var f = zip.file(part);
     return f ? f.async('uint8array').then(decodeXmlBytes) : Promise.resolve(null);
@@ -449,7 +492,7 @@
   }
 
   async function renderWord(arrayBuffer) {
-    var zip = await JSZip.loadAsync(arrayBuffer);
+    var zip = await openOfficeZip(arrayBuffer);
     var docText = await zipText(zip, 'word/document.xml');
     if (!docText) {
       return '<div class="tron-office-error">此 Word 檔缺少 word/document.xml（可能是舊版 .doc 二進位格式）。請按上方「下載」查看。</div>';
@@ -637,7 +680,7 @@
   }
 
   async function renderExcel(arrayBuffer) {
-    var zip = await JSZip.loadAsync(arrayBuffer);
+    var zip = await openOfficeZip(arrayBuffer);
     if (!zip.file('xl/workbook.xml')) {
       return '<div class="tron-office-error">此 Excel 檔無法解析（可能是舊版 .xls 二進位格式）。請按上方「下載」查看。</div>';
     }
@@ -705,7 +748,7 @@
   }
 
   async function renderOdf(arrayBuffer, ext) {
-    var zip = await JSZip.loadAsync(arrayBuffer);
+    var zip = await openOfficeZip(arrayBuffer);
     var f = zip.file('content.xml');
     if (!f) {
       return '<div class="tron-office-error">此 ODF 檔缺少 content.xml，無法解析。請按上方「下載」查看。</div>';
@@ -930,7 +973,24 @@
     // 刻意由本檔統一處理 innerHTML：這裡的賦值會走 Trusted Types 政策
     // （DOMPurify），而分頁切換必須在賦值「之後」才能抓到節點。
     mount: function (container, html) {
-      container.innerHTML = html;
+      // Escape dynamic XML-derived values and sanitize the generated markup on public pages too.
+      // Replay only known inert CSS properties via CSSOM; strict style-src stays unchanged.
+      var markup = html.replace(/ style="/g, ' data-tron-style="');
+      if (window.DOMPurify) markup = window.DOMPurify.sanitize(markup, { RETURN_TRUSTED_TYPE: false });
+      container.innerHTML = markup;
+      var safeProperties = new Set('left top width height max-width aspect-ratio overflow font-size font-weight font-style font-family text-align text-decoration text-indent line-height padding padding-left padding-right padding-top padding-bottom margin color background-color border border-radius border-collapse vertical-align opacity display flex-direction justify-content object-fit box-sizing'.split(' '));
+      container.querySelectorAll('[data-tron-style]').forEach(function(el) {
+        var value = el.getAttribute('data-tron-style') || '';
+        value.split(';').forEach(function(rule) {
+          var colon = rule.indexOf(':');
+          if (colon < 0) return;
+          var key = rule.slice(0, colon).trim();
+          var val = rule.slice(colon + 1).trim();
+          if (safeProperties.has(key) && !/[\\{}<>@]/.test(val) && !/url\s*\(|expression\s*\(/i.test(val)) el.style.setProperty(key, val);
+        });
+        el.removeAttribute('data-tron-style');
+      });
+      container.querySelectorAll('.tron-slide').forEach(function (s) { s.style.containerType = 'inline-size'; });
       var tabs = container.querySelectorAll('.tron-xlsx-tab');
       if (!tabs.length) return;
       function activate(index) {
@@ -956,7 +1016,7 @@
     },
     // 產生一個垂直堆疊的「投影片」；回傳 Promise<HTML 字串>（由呼叫端設定，走 innerHTML/trusted-types）。
     render: async function (arrayBuffer) {
-      var zip = await JSZip.loadAsync(arrayBuffer);
+      var zip = await openOfficeZip(arrayBuffer);
       var presentation = await zipText(zip, 'ppt/presentation.xml');
       if (!presentation) {
         // 副檔名可能與內容不符：內容其實是 Word 就改走 Word 渲染。
@@ -1026,17 +1086,19 @@
           // 組合投影片
           var slideHtml = '';
           var spTree = cSld.getElementsByTagNameNS(NS_P, 'spTree')[0];
-          var shapes = spTree ? spTree.getElementsByTagNameNS(NS_P, 'sp') : [];
-          for (var sh = 0; sh < shapes.length; sh++) slideHtml += shapeToHtml(shapes[sh], {
-            cx: doc.cx, cy: doc.cy, media: media
-          });
-          var pics = spTree ? spTree.getElementsByTagNameNS(NS_P, 'pic') : [];
-          for (var pc = 0; pc < pics.length; pc++) slideHtml += shapeToHtml(pics[pc], {
-            cx: doc.cx, cy: doc.cy, media: media
-          });
-
+          var shapes = spTree ? Array.from(spTree.children) : [];
+          for (var sh = 0; sh < shapes.length; sh++) {
+            var el = shapes[sh];
+            if (['sp','pic','cxnSp'].includes(el.localName)) slideHtml += shapeToHtml(el, {cx:doc.cx,cy:doc.cy,media:media});
+            // Grouped content is a best-effort fallback (group transforms are not fully reproduced).
+            else if (el.localName === 'grpSp') {
+              Array.from(el.querySelectorAll('sp,pic')).forEach(function(item) { slideHtml += shapeToHtml(item, {cx:doc.cx,cy:doc.cy,media:media}); });
+            }
+          }
+          var bg = cSld.getElementsByTagNameNS(NS_P, 'bgPr')[0];
+          var bgColor = solidColor(bg);
           html += '<div class="tron-slide" style="aspect-ratio:' +
-            (doc.cx / doc.cy).toFixed(4) + ';">' + slideHtml + '</div>';
+            (doc.cx / doc.cy).toFixed(4) + ';' + (bgColor ? 'background-color:' + bgColor + ';' : '') + '">' + slideHtml + '</div>';
           count++;
         } catch (slideErr) {
           // 記下被跳過的原因，count==0 時附在錯誤卡片裡送進後台日誌。
@@ -1089,7 +1151,7 @@
             var texts = [], m, re = /<a:t[^>]*>([\s\S]*?)<\/a:t>/g;
             while ((m = re.exec(rt)) !== null) { if (m[1]) texts.push(m[1]); }
             var body = texts.length
-              ? texts.map(function (t) { return '<p style="margin:0 0 6px;">' + t + '</p>'; }).join('')
+              ? texts.map(function (t) { return '<p style="margin:0 0 6px;">' + escapeHtml(t) + '</p>'; }).join('')
               : '<p style="margin:0;opacity:.6;">（此頁無可解析文字）</p>';
             html += '<div class="tron-slide" style="aspect-ratio:' + (doc.cx / doc.cy).toFixed(4) +
               ';padding:24px;box-sizing:border-box;overflow:auto;">' + body + '</div>';
@@ -1099,7 +1161,7 @@
       }
       if (!count) {
         var why = slideErrors.length ? '（內部例外：' + slideErrors[0] + '）' : '';
-        return '<div class="tron-office-error">此簡報無法解析' + why + '。請按上方「下載」查看。</div>';
+        return '<div class="tron-office-error">此簡報無法解析' + escapeHtml(why) + '。請按上方「下載」查看。</div>';
       }
       return '<div class="tron-slides">' + html + '</div>';
     }
