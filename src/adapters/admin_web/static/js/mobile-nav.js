@@ -3,6 +3,47 @@
    直接載入 dashboard 使用的 mobile-navigation.css，並建立一模一樣的 DOM 與 SVG 圖示。 */
 (function () {
   'use strict';
+  // One menu for the dashboard and all standalone pages. Admin links
+  // are omitted entirely when the server has not granted the role.
+  window.buildTronclassMenu = function(isAdmin, closeMore, logout){
+    if(document.getElementById('mobileMoreFinalV2'))return;
+    var sheet = document.createElement('div');
+    sheet.id = 'mobileMoreFinalV2';
+    sheet.innerHTML = '<div class="sheet"><div class="moreHead"><h3>更多功能</h3><button type="button" class="moreDone">完成</button></div><div class="more-grid"><strong class="moreStudy">學習工具</strong><strong class="moreManage">設定與管理</strong>' +
+      '<a id="moreSettingsFinalV2" class="button secondary" href="/admin/settings">設定</a>' +
+      '<a id="moreHomeworkFinalV2" class="button secondary" href="/admin/homework">作業截止時間</a>' +
+      '<a id="moreDriveFinalV2" class="button secondary" href="/admin/files">雲端硬碟</a>' +
+      '<a id="moreCreditsFinalV2" class="button secondary" href="/admin/credits">學分狀態</a>' +
+      '<a id="moreBulletinsFinalV2" class="button secondary" href="/admin/bulletins">學校公告</a>' +
+      '<a id="moreAiFinalV2" class="button secondary" href="/admin/ai">AI 對話</a>' +
+      (isAdmin ? '<strong class="moreAdmin">管理員工具</strong>' : '') +
+      (isAdmin ? '<a id="moreActivityFinalV2" class="button secondary" href="/admin/activity">登入/檔案紀錄</a>' : '') +
+      (isAdmin ? '<a id="moreBlacklistFinalV2" class="button secondary" href="/admin/blacklist">黑名單</a>' : '') +
+      // ACCOUNT_SUSPEND_V1：帳號暫時停權（僅管理員）。
+      (isAdmin ? '<a id="moreSuspensionsV1" class="button secondary" href="/admin/suspensions">帳號停權</a>' : '') +
+      // RADAR_PANEL_V1（fix70）：雷達點名（僅管理員；設定影響整個 provider）。
+      (isAdmin ? '<a id="moreRadarFinalV2" class="button secondary" href="/admin/radar">雷達點名</a>' : '') +
+      (isAdmin ? '<a id="moreMaintFinalV2" class="button secondary" href="/admin/dashboard#maintenance">系統維護</a>' : '') +
+      '<button id="moreRefreshFinalV2" class="secondary" type="button">重新整理</button>' +
+      '<a data-detection-schedule-entry="1" id="moreDetectionScheduleFinalV2" class="button secondary" href="/admin/detection-schedule">點名排程</a>' +
+      '<button id="moreLogoutFinalV2" class="danger" type="button">登出</button>' +
+      '</div></div>';
+    sheet.querySelector('.more-grid').setAttribute('data-shared-menu','1');
+    sheet.querySelectorAll('a').forEach(function(link){
+      if(link.pathname===location.pathname && !link.hash)link.setAttribute('aria-current','page');
+      link.addEventListener('click',closeMore);
+    });
+    sheet.querySelector('.moreDone').onclick = closeMore;
+    document.addEventListener('keydown', function(event){
+      if(event.key==='Escape' && sheet.classList.contains('visible'))closeMore();
+    });
+    window.addEventListener('pagehide',closeMore);
+    document.body.appendChild(sheet);
+    sheet.onclick = function(ev){ if(ev.target===sheet)closeMore(); };
+    sheet.querySelector('#moreRefreshFinalV2').onclick = function(){ location.reload(); };
+    sheet.querySelector('#moreLogoutFinalV2').onclick = logout;
+  };
+  if(document.currentScript && document.currentScript.hasAttribute('data-menu-only'))return;
   if (window.__SHARED_MOBILE_NAV_V2__) return;
   window.__SHARED_MOBILE_NAV_V2__ = true;
   // dashboard 自己會建 nav，不重複。
@@ -46,24 +87,15 @@
     '}' +
     /* 更多面板在矮螢幕可自行捲動，尾端不會被螢幕底緣吃掉 */
     '#mobileMoreFinalV2 .sheet{max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px);overflow:auto}' +
-    '#mobileMoreFinalV2 .more-grid a,#mobileMoreFinalV2 .more-grid button{font-size:15px!important;font-weight:900!important;min-height:48px!important}' +
     /* 深色模式（手動 data-theme）：導覽列容器/按鈕/面板跟隨 */
     'html[data-theme="dark"] #mobileNavFinalV2{background:rgba(15,23,42,.94)!important;border-color:rgba(148,163,184,.18)!important}' +
     'html[data-theme="dark"] #mobileNavFinalV2 button{background:transparent!important;border:0!important;box-shadow:none!important;color:#94a3b8!important}' +
     'html[data-theme="dark"] #mobileNavFinalV2 button.active{background:rgba(59,130,246,.18)!important;color:#93c5fd!important}' +
-    'html[data-theme="dark"] #mobileMoreFinalV2 .sheet{background:rgba(22,29,41,.97)!important;border-color:rgba(148,163,184,.18)!important}' +
-    'html[data-theme="dark"] #mobileMoreFinalV2 h3{color:#f1f5f9!important}' +
-    'html[data-theme="dark"] #mobileMoreFinalV2 .more-grid a,html[data-theme="dark"] #mobileMoreFinalV2 .more-grid button{background:rgba(30,41,59,.65)!important;color:#f1f5f9!important;border-color:#334155!important}' +
-    'html[data-theme="dark"] #mobileMoreFinalV2 .more-grid .danger,html[data-theme="dark"] #mobileMoreFinalV2 .more-grid #moreLogoutFinalV2{background:rgba(248,113,113,.12)!important;color:#fca5a5!important;border-color:rgba(248,113,113,.35)!important}' +
     /* 深色模式（跟隨系統） */
     '@media(prefers-color-scheme:dark){' +
     'html:not([data-theme="light"]) #mobileNavFinalV2{background:rgba(15,23,42,.94)!important;border-color:rgba(148,163,184,.18)!important}' +
     'html:not([data-theme="light"]) #mobileNavFinalV2 button{background:transparent!important;border:0!important;box-shadow:none!important;color:#94a3b8!important}' +
     'html:not([data-theme="light"]) #mobileNavFinalV2 button.active{background:rgba(59,130,246,.18)!important;color:#93c5fd!important}' +
-    'html:not([data-theme="light"]) #mobileMoreFinalV2 .sheet{background:rgba(22,29,41,.97)!important;border-color:rgba(148,163,184,.18)!important}' +
-    'html:not([data-theme="light"]) #mobileMoreFinalV2 h3{color:#f1f5f9!important}' +
-    'html:not([data-theme="light"]) #mobileMoreFinalV2 .more-grid a,html:not([data-theme="light"]) #mobileMoreFinalV2 .more-grid button{background:rgba(30,41,59,.65)!important;color:#f1f5f9!important;border-color:#334155!important}' +
-    'html:not([data-theme="light"]) #mobileMoreFinalV2 .more-grid .danger,html:not([data-theme="light"]) #mobileMoreFinalV2 .more-grid #moreLogoutFinalV2{background:rgba(248,113,113,.12)!important;color:#fca5a5!important;border-color:rgba(248,113,113,.35)!important}' +
     '}';
   document.head.appendChild(st);
 
@@ -112,35 +144,7 @@
       if (el && el.classList.contains('visible')) closeMore(); else openMore();
     };
 
-    var sheet = document.createElement('div');
-    sheet.id = 'mobileMoreFinalV2';
-    sheet.innerHTML = '<div class="sheet"><h3>更多功能</h3><div class="more-grid">' +
-      '<a id="moreSettingsFinalV2" class="button secondary" href="/admin/settings">設定</a>' +
-      '<a id="moreHomeworkFinalV2" class="button secondary" href="/admin/homework">作業截止時間</a>' +
-      '<a id="moreDriveFinalV2" class="button secondary" href="/admin/files">雲端硬碟</a>' +
-      '<a id="moreCreditsFinalV2" class="button secondary" href="/admin/credits">學分狀態</a>' +
-      '<a id="moreBulletinsFinalV2" class="button secondary" href="/admin/bulletins">學校公告</a>' +
-      '<a id="moreAiFinalV2" class="button secondary" href="/admin/ai">AI 對話</a>' +
-      (isAdmin ? '<a id="moreActivityFinalV2" class="button secondary" href="/admin/activity">登入/檔案紀錄</a>' : '') +
-      (isAdmin ? '<a id="moreBlacklistFinalV2" class="button secondary" href="/admin/blacklist">黑名單</a>' : '') +
-      // ACCOUNT_SUSPEND_V1：帳號暫時停權（僅管理員）。
-      (isAdmin ? '<a id="moreSuspensionsV1" class="button secondary" href="/admin/suspensions">帳號停權</a>' : '') +
-      // RADAR_PANEL_V1（fix70）：雷達點名（僅管理員；設定影響整個 provider）。
-      (isAdmin ? '<a id="moreRadarFinalV2" class="button secondary" href="/admin/radar">雷達點名</a>' : '') +
-      '<button id="moreRefreshFinalV2" class="secondary" type="button">重新整理</button>' +
-      '<a id="moreDetectionScheduleFinalV2" class="button secondary" href="/admin/detection-schedule">點名排程</a>' +
-      '<button id="moreLogoutFinalV2" class="danger" type="button">登出</button>' +
-      '</div></div>';
-    document.body.appendChild(sheet);
-    // 雙保險：inline 樣式統一字級（優先於任何頁面的 button/a 預設樣式）。
-    sheet.querySelectorAll('.more-grid a,.more-grid button').forEach(function (el) {
-      el.style.fontSize = '15px';
-      el.style.fontWeight = '900';
-      el.style.minHeight = '48px';
-    });
-    sheet.onclick = function (ev) { if (ev.target === sheet) closeMore(); };
-    q('moreRefreshFinalV2').onclick = function () { location.reload(); };
-    q('moreLogoutFinalV2').onclick = logout;
+    window.buildTronclassMenu(isAdmin,closeMore,logout);
   }
 
   /* LOGIN_PERF_V1：is_admin 由伺服器注入在 <html data-admin>（pages::inject_auth_attrs），

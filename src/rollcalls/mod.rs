@@ -689,7 +689,7 @@ async fn handle_number_rollcall(
         .as_ref()
         .map(|(_, input_url)| input_url.clone())
         .unwrap_or_default();
-    update_detected_url(&status, &input_url).await;
+    update_detected_url(&status, rollcall.rollcall_id, &input_url).await;
     // PUSH_DEEP_LINK_V1：推播直接帶輸入頁網址（未註冊成功則退回儀表板）。
     crate::web_push_notifications::notify_rollcall_with_url(
         account_label,
@@ -1295,11 +1295,15 @@ async fn send_input_reminder(
     }
 }
 
-async fn update_detected_url(status: &Arc<Mutex<MonitorStatus>>, url: &str) {
+async fn update_detected_url(status: &Arc<Mutex<MonitorStatus>>, rollcall_id: u64, url: &str) {
     if url.trim().is_empty() {
         return;
     }
     let mut status = status.lock().await;
+    if status.last_detected_rollcall_id != Some(rollcall_id) {
+        tracing::debug!(rollcall_id, "Ignored input link for a different or closed detection");
+        return;
+    }
     status.last_detected_url = Some(url.to_string());
 }
 
@@ -1384,7 +1388,7 @@ async fn handle_radar_rollcall(
             None
         };
     let input_url = radar_registered.clone().unwrap_or_default();
-    update_detected_url(&status, &input_url).await;
+    update_detected_url(&status, rollcall.rollcall_id, &input_url).await;
     crate::web_push_notifications::notify_rollcall_with_url(
         account_label,
         rollcall.rollcall_id,
@@ -1722,7 +1726,7 @@ async fn handle_qrcode_rollcall(
         .as_ref()
         .map(|(_, _, already_submitted)| *already_submitted)
         .unwrap_or(false);
-    update_detected_url(&status, &scan_url).await;
+    update_detected_url(&status, rollcall.rollcall_id, &scan_url).await;
     // PUSH_DEEP_LINK_V1：推播直接帶掃碼頁網址；已由別人代掃完成時不再吵使用者。
     if !scanner_already_submitted {
         crate::web_push_notifications::notify_rollcall_with_url(

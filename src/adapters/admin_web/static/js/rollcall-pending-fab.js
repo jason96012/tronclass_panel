@@ -41,9 +41,13 @@
   var RECENT_SECS = 1800; // 跟 dashboard.html 的 detected() 用同一個 30 分鐘窗口，數字才會一致。
 
   var fab = null;
-  var iconHost = null;
   var countEl = null;
   var inFlight = false;
+  var statusChanged = false;
+  var authEpoch = 0;
+  var signedOut = false;
+  var lastMissing = '';
+  var pollFailed = false;
 
   // URL_SAFETY_SHARED_V1：委派給共用模組（inject_theme 保證排在這支腳本之前載入）；
   // 原本這裡跟 dashboard.html／health.html／dashboard-live-alerts.js 各自抄一份
@@ -58,7 +62,7 @@
     var accounts = (status && status.accounts) || [];
     if (!window.TronclassRollcallDetect) return []; // 共用模組還沒載入完就先不顯示，等下一次 check() 再試。
     return window.TronclassRollcallDetect.detect(accounts, { windowSecs: RECENT_SECS }).filter(function (g) {
-      return g.pending > 0 && safeUrl(g.url);
+      return g.pending > 0;
     });
   }
 
@@ -103,19 +107,28 @@
   }
 
   function render(items) {
+    var missing = (items || []).filter(function (item) { return !safeUrl(item.url); })
+      .map(function (item) { return item.key; }).sort().join('|');
+    if (lastMissing !== missing) {
+      console.info('[rollcall] pending status changed', { missingLinks: (items || []).filter(function (item) { return !safeUrl(item.url); }).length });
+      lastMissing = missing;
+    }
     if (!items || !items.length) {
       if (fab) fab.classList.remove('visible');
       return;
     }
     ensureFab();
-    var top = items[0];
+    // 同時有多場點名時，優先開啟已有輸入連結的最新一場。
+    var top = items.find(function (item) { return safeUrl(item.url); }) || items[0];
     var totalPending = items.reduce(function (sum, g) {
       return sum + (g.total - g.done);
     }, 0);
-    fab.href = safeUrl(top.url) || '#';
+    var direct = safeUrl(top.url);
+    fab.href = direct || '/admin/dashboard#rollcall';
+    fab.target = direct ? '_blank' : '_self';
     fab.setAttribute(
       'aria-label',
-      '還有點名尚未送出：' + (top.course || '點名') + '，還有 ' + totalPending + ' 人未送出，按一下前往點名頁'
+      '還有點名尚未送出：' + (top.course || '點名') + '，還有 ' + totalPending + ' 人未送出' + (direct ? '，前往點名頁' : '，輸入連結尚未就緒，查看點名監控')
     );
     fab.title = fab.getAttribute('aria-label');
     if (countEl) countEl.textContent = totalPending > 9 ? '9+' : String(totalPending);
@@ -125,51 +138,70 @@
   }
 
   function check() {
-    if (inFlight || document.hidden) return;
+    if (inFlight || document.hidden || signedOut) return;
     inFlight = true;
-    // ROLLCALL_FAB_STUCK_FETCH_FIX_V1：用 AbortController 幫請求上限時，逾時就自己中止，
-    // 確保不管網路狀況多糟，這次請求最晚 CHECK_TIMEOUT_MS 之後一定會 resolve/reject，
-    // 不會讓 inFlight 卡死（沒有 AbortController 的舊瀏覽器就不中止，退回原本行為）。
-    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var epoch = authEpoch;
+    var controller = typeof AbortController === 'undefined' ? null : new AbortController();
     var timedOut = false;
-    var timeoutId = ac
-      ? setTimeout(function () {
-          timedOut = true;
-          try { ac.abort(); } catch (_) { /* 已經結束就略過 */ }
-        }, CHECK_TIMEOUT_MS)
-      : null;
-    fetch('/admin/api/status?include_history=false&history_limit=0', {
+    var timeoutId;
+    var deadline = new Promise(function (_, reject) {
+      timeoutId = setTimeout(function () {
+        timedOut = true;
+        reject(new Error('status timeout'));
+        if (controller) controller.abort();
+      }, CHECK_TIMEOUT_MS);
+    });
+    var response = fetch('/admin/api/status?include_history=false&history_limit=0', {
       credentials: 'same-origin',
       cache: 'no-store',
-      signal: ac ? ac.signal : undefined
-    })
-      .then(function (res) {
-        if (res.status === 401 || res.status === 403) {
-          render([]); // 未登入／沒權限：不顯示，也不要一直重打。
-          return null;
-        }
-        if (!res.ok) throw new Error('status ' + res.status);
-        return res.json();
-      })
-      .then(function (body) {
-        if (body) render(pendingGroups(body));
-      })
-      .catch(function () {
-        /* 單次輪詢失敗（含逾時中止）不用特別提示——下一次 SSE 廣播或 30 秒備援會再試。 */
-        void timedOut;
-      })
-      .then(function () {
-        if (timeoutId) clearTimeout(timeoutId);
-        inFlight = false;
-      });
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      if (res.status === 401 || res.status === 403) return null;
+      if (!res.ok) throw new Error('status ' + res.status);
+      return res.json();
+    });
+    Promise.race([response, deadline]).then(function (body) {
+      if (epoch !== authEpoch) return;
+      if (!body) {
+        signedOut = true;
+        render([]);
+        return;
+      }
+      if (pollFailed) console.info('[rollcall] status polling recovered');
+      pollFailed = false;
+      render(pendingGroups(body));
+    }).catch(function () {
+      if (epoch !== authEpoch) return;
+      if (!pollFailed) console.warn('[rollcall] status unavailable', { timeout: timedOut });
+      pollFailed = true;
+    }).finally(function () {
+      clearTimeout(timeoutId);
+      inFlight = false;
+      if (statusChanged) {
+        statusChanged = false;
+        check();
+      }
+    });
   }
 
-  window.addEventListener('tronclass:live-status', function () {
-    check();
-  });
+  function reconcile() {
+    if (inFlight) statusChanged = true;
+    else check();
+  }
+
+  window.addEventListener('tronclass:live-status', reconcile);
   window.addEventListener('tronclass:auth-state', function (ev) {
-    if (ev && ev.detail === 'ok') check();
-    else if (ev && ev.detail === 'out') render([]);
+    if (!ev) return;
+    if (ev.detail === 'ok') {
+      if (signedOut) authEpoch++;
+      signedOut = false;
+      reconcile();
+    } else if (ev.detail === 'out') {
+      authEpoch++;
+      signedOut = true;
+      statusChanged = false;
+      render([]);
+    }
   });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) check();

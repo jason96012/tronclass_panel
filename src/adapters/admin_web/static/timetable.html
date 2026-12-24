@@ -836,8 +836,21 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
 </style>
 </head>
 <body>
-<header><div class="top"><div class="brand"><div class="logo">D</div><div><div class="brand-title">Tronclass<br>課表管理</div><div id="brandSub" class="brand-sub">載入中</div></div></div><div class="top-actions"><a id="backDashboard" class="button primary" href="/admin">回控制台</a><a id="meLink" class="button" href="/admin/me">我的頁面</a></div></div></header>
-<main class="page"><section id="panel" class="panel"><div class="head"><div class="title"><h1 id="pageTitle">課表</h1><div id="pageSub" class="small">查看課表，按「編輯課表」後可手動輸入；也可匯入 CSV 或套用模板。</div></div><div class="actions"><select id="accountSelect"></select><button id="reloadBtn" type="button">重新讀取</button><button id="wallpaperBtn" type="button">匯出桌布</button><button id="editBtn" class="primary" type="button">編輯課表</button></div></div><div id="ttSyncBar" class="sync-bar" hidden><div class="sync-row"><div class="sync-info"><div class="sync-title">課表自動同步<span id="ttSyncBadge" class="sync-badge">未啟用</span></div><div id="ttSyncDetail" class="sync-detail">從學校校務系統自動抓取課表，每天更新一次。</div></div><div class="sync-actions"><label class="sync-toggle"><input id="ttSyncEnabled" type="checkbox"><span>自動同步</span></label><button id="ttSyncNowBtn" type="button">立即同步</button></div></div></div><div id="viewer" class="viewer"></div><div id="editor" class="editor"><div class="template-bar"><select id="templateSelect"><option value="">模板課表</option></select><button id="applyTemplateBtn" type="button">套用模板</button><button id="saveTemplateBtn" type="button">另存模板</button><button id="deleteTemplateBtn" type="button">刪除模板</button><button id="importCsvBtn" type="button">匯入 CSV</button><button id="downloadCsvBtn" type="button">下載 CSV 範本</button></div><div class="edit-actions"><button id="addRowBtn" type="button">新增一堂課</button><button id="saveBtn" class="primary" type="button">儲存課表</button><button id="reloadEditBtn" type="button">重新讀取</button><button id="backViewBtn" type="button">返回查看</button></div><div id="rows"></div></div><div id="msg" class="msg"></div><input id="csvFile" type="file" accept=".csv,text/csv" class="hidden-init"></section></main><div id="toast" class="toast"></div>
+<header><div class="top"><div class="brand"><div class="logo">T</div><div><div class="brand-title">Tronclass<br>課表管理</div><div id="brandSub" class="brand-sub">載入中</div></div></div><div class="top-actions"><a id="backDashboard" class="button primary" href="/admin">回控制台</a><a id="meLink" class="button" href="/admin/me">我的頁面</a></div></div></header>
+<main class="page"><section id="panel" class="panel"><div class="head"><div class="title"><div id="weekBanner"><span id="nextLabel"></span><strong id="weekHeadline">本週課表</strong><span id="weekCaption"></span><svg class="campus" aria-hidden="true" viewBox="0 0 180 100" fill="none">
+<circle cx="123" cy="37" r="25" fill="#ffba74"/>
+<path fill="#5369af" d="M0 95Q42 37 90 61T180 43V100H0"/>
+<path fill="#86a3e3" d="M63 99V54L93 40V99M101 100V24L112 15L123 24V100M125 100V61L174 49V100"/>
+<path fill="#344780" d="M93 40L102 49V100H93M114 24H123V100H114M162 52L174 49V99H162"/>
+<path stroke="#253767" stroke-width="6" stroke-dasharray="3 5" d="M69 63H93M69 75H93M130 69H162M130 80H162M108 44V88"/>
+<circle cx="111" cy="32" r="5" fill="#fff0d2"/><path stroke="#273360" d="M111 29V32L114 33"/>
+<path fill="#233461" d="M0 100Q23 79 44 86Q51 59 65 85Q100 77 129 94Q155 88 180 67V100"/>
+<path stroke="#c3d3ff" stroke-linecap="round" d="M45 32l5 2 4-4M58 22l4 2 3-3"/>
+</svg></div><h1 id="pageTitle">課表</h1><div id="pageSub" class="small">查看課表，按「編輯課表」後可手動輸入；也可匯入 CSV 或套用模板。</div></div><div class="actions"><select id="agendaDay" aria-label="切換星期"></select><select aria-label="課表帳號" id="accountSelect"></select><button id="weekMore" type="button" aria-expanded="false" aria-label="課表工具" aria-haspopup="dialog" aria-controls="scheduleSheet">•••</button><button id="reloadBtn" type="button">重新讀取</button><button id="wallpaperBtn" type="button">匯出桌布</button><button id="editBtn" class="primary" type="button">編輯課表</button></div></div><div id="ttSyncBar" class="sync-bar" hidden><div class="sync-row"><div class="sync-info"><div class="sync-title">課表自動同步<span id="ttSyncBadge" class="sync-badge">未啟用</span></div><div id="ttSyncDetail" class="sync-detail">從學校校務系統自動抓取課表，每天更新一次。</div></div><div class="sync-actions"><label class="sync-toggle"><input id="ttSyncEnabled" type="checkbox"><span>自動同步</span></label><button id="ttSyncNowBtn" type="button">立即同步</button></div></div></div><dialog id="scheduleSheet" aria-labelledby="scheduleSheetTitle">
+<div class="sheetTop"><strong id="scheduleSheetTitle">課表工具</strong><button type="button" id="sheetDone" autofocus>完成</button></div>
+<div id="scheduleCommands"></div>
+<details id="syncOptions"><summary>自動同步設定</summary></details>
+</dialog><div id="viewer" class="viewer"></div><div id="editor" class="editor"><button id="fileTools" type="button" aria-expanded="false">課表工具 · 模板與 CSV ▾</button><div class="template-bar"><select id="templateSelect"><option value="">模板課表</option></select><button id="applyTemplateBtn" type="button">套用模板</button><button id="saveTemplateBtn" type="button">另存模板</button><button id="deleteTemplateBtn" type="button">刪除模板</button><button id="importCsvBtn" type="button">匯入 CSV</button><button id="downloadCsvBtn" type="button">下載 CSV 範本</button></div><div class="edit-actions"><button id="addRowBtn" type="button">新增一堂課</button><button id="saveBtn" class="primary" type="button">儲存課表</button><button id="reloadEditBtn" type="button">重新讀取</button><button id="backViewBtn" type="button">返回查看</button></div><div id="rows"></div></div><div id="msg" class="msg"></div><input id="csvFile" type="file" accept=".csv,text/csv" class="hidden-init"></section></main><div id="toast" class="toast"></div>
 
 <!-- CONSOLIDATED_ADMIN_AUTH_V1_BODY_START -->
 <script id="consolidatedAdminAuthBodyV1">
@@ -1044,15 +1057,18 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
   async function loadEntries(){
     if(loading)return;
     loading=true;
+    agendaLoadFailed=false;
     msg('讀取課表中...');
+    if(mode==='view'){emptyBanner('讀取中…');q('viewer').replaceChildren()}
     try{
       var acct=fillAccounts();
       localStorage.setItem(SELECTED_KEY,acct||'');
       var b=await api('/admin/api/timetable'+(acct?'?account_id='+encodeURIComponent(acct):''),{cache:'no-store'});
       entries=(b.entries||[]).map(norm);
-      msg('已顯示：'+(acct||'目前帳號')+' 的課表',true)
+      msg('',true)
     }catch(e){
       entries=[];
+      agendaLoadFailed=true;
       msg('讀取課表失敗：'+(e.message||e),false)
     }finally{
       loading=false
@@ -1070,37 +1086,112 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
     if(name && id && name!==id) return name;
     return name||id||'我的課表';
   }
-  function paintMobileDay(btn, on){
-    if(!btn) return;
-    btn.classList.toggle('is-active', !!on);
-    btn.setAttribute('aria-selected', on ? 'true' : 'false');
-    if(on){
-      btn.style.setProperty('background', '#2563eb', 'important');
-      btn.style.setProperty('color', '#fff', 'important');
-      btn.style.setProperty('border', '0', 'important');
-      btn.style.setProperty('box-shadow', '0 8px 18px rgba(37,99,235,.4)', 'important');
+  let chosenDay=null, agendaLoadFailed=false;
+  function toggleTools(id,cls){
+    q(id).onclick=function(){
+      this.setAttribute('aria-expanded',String(q('panel').classList.toggle(cls)));
+    };
+  }
+  const sheet=q('scheduleSheet');
+  const toolsButton=q('weekMore');
+  const mobileLayout=matchMedia('(max-width:820px)');
+  // Move the original controls with their listeners and current values intact.
+  const tools=['accountSelect','editBtn','reloadBtn','wallpaperBtn','ttSyncBar'].map(id=>{
+    const control=q(id), marker=document.createComment(id);
+    control.before(marker);
+    return {control,marker};
+  });
+  function dismissTools(){
+    if(sheet.open)sheet.close();
+    for(const {control,marker} of tools){
+      if(sheet.contains(control))marker.after(control);
+    }
+    q('syncOptions').open=false;
+    toolsButton.setAttribute('aria-expanded','false');
+  }
+  toolsButton.onclick=()=>{
+    if(!mobileLayout.matches)return;
+    for(const {control} of tools){
+      q(control.id==='ttSyncBar'?'syncOptions':'scheduleCommands').append(control);
+    }
+    toolsButton.setAttribute('aria-expanded','true');
+    sheet.showModal();
+  };
+  q('sheetDone').onclick=dismissTools;
+  sheet.addEventListener('cancel',event=>{event.preventDefault();dismissTools()});
+  sheet.addEventListener('click',event=>{
+    if(event.target===sheet && event.clientY<sheet.getBoundingClientRect().top)dismissTools();
+  });
+  for(const id of ['editBtn','reloadBtn','wallpaperBtn']){
+    q(id).addEventListener('click',()=>{if(sheet.open)dismissTools()});
+  }
+  mobileLayout.addEventListener('change',dismissTools);
+  window.addEventListener('pagehide',dismissTools);
+  toggleTools('fileTools','filesOpen');
+  q('agendaDay').onchange=function(){
+    chosenDay=this.value===todayWeekday()?null:this.value;
+    updateAgenda();
+  };
+  function emptyBanner(message){
+    q('nextLabel').textContent='';
+    q('weekHeadline').textContent=message;
+    q('weekCaption').textContent='';
+  }
+  function minutes(t){
+    const match=/^(\d{1,2}):(\d{2})/.exec(t||'');
+    return match?Number(match[1])*60+Number(match[2]):null;
+  }
+  function updateAgenda(){
+    const root=q('weekAgenda');
+    if(!root||mode!=='view')return;
+    const now=new Date(),today=todayWeekday(),day=chosenDay||today;
+    const clock=now.getHours()*60+now.getMinutes();
+    const courses=entries.filter(e=>e.course_name.trim());
+    const index=key=>DAYS.findIndex(d=>d[0]===key);
+    const startOf=e=>minutes(e.start_time)??(1440+e.period_start);
+    const list=courses.filter(e=>e.weekday===day).sort((a,b)=>startOf(a)-startOf(b));
+    const todayView=day===today;
+    const next=list.find(e=>!todayView||minutes(e.start_time)>clock);
+    const later=courses.filter(e=>e.weekday!==today && index(e.weekday)>=0)
+      .sort((a,b)=>((index(a.weekday)-index(today)+7)%7-(index(b.weekday)-index(today)+7)%7)||startOf(a)-startOf(b))[0];
+    const featured=next||(todayView?later:null);
+    if(featured){
+      const when=next?(todayView?'下一堂課':DAY_LABEL[day]+'第一堂'):'下一堂課 · '+DAY_LABEL[featured.weekday];
+      const time=[featured.start_time,featured.end_time].filter(Boolean).join(' – ')||'第 '+featured.period_start+' 節';
+      q('nextLabel').textContent=when+'　'+time;
+      q('weekHeadline').textContent=featured.course_name;
+      q('weekCaption').textContent='教室　'+(String(featured.classroom||'').trim()||'尚未公布');
     }else{
-      btn.style.setProperty('background', '#4b5563', 'important');
-      btn.style.setProperty('color', '#e5e7eb', 'important');
-      btn.style.setProperty('border', '0', 'important');
-      btn.style.setProperty('box-shadow', 'none', 'important');
+      emptyBanner(!courses.length?(agendaLoadFailed?'無法讀取課表':'尚無課表'):!list.length?DAY_LABEL[day]+'沒有排課':'今天沒有下一堂課');
+    }
+    const picker=q('agendaDay');
+    if(picker.dataset.today!==today || picker.dataset.total!==String(courses.length)){
+      picker.replaceChildren(...DAYS.map(([key,label])=>new Option(
+        key===today?'今日課表 · '+label:label+'課表',key)));
+      picker.dataset.today=today;
+      picker.dataset.total=String(courses.length);
+    }
+    picker.value=day;
+    const selected=q('accountSelect').selectedOptions[0];
+    q('weekOwner').textContent=[selected?.textContent,list.length+' 堂課'].filter(Boolean).join(' · ');
+    const rows=list.map(e=>{
+      const start=minutes(e.start_time),end=minutes(e.end_time);
+      const tag=day!==today?'':start!==null&&start<=clock&&clock<end?'上課中':e===next?'下一堂':'';
+      const period='第 '+e.period_start+(e.period_end!==e.period_start?'–'+e.period_end:'')+' 節';
+      const info=[e.classroom,e.teacher].filter(Boolean).join(' · ');
+      return '<button type="button" class="lesson'+(tag?' focusLesson':'')+'" data-lesson="'+esc(e.course_name)+'">'+
+        '<span class="lessonTime">'+esc(e.start_time||'—')+'<small>'+esc(e.end_time||'—')+'</small></span>'+
+        '<span class="lessonBody"><strong>'+esc(e.course_name)+'</strong><small>'+esc(info)+'</small><small>'+period+(tag?' <em>'+tag+'</em>':'')+'</small></span></button>';
+    }).join('');
+    const html=
+      (rows||'<p class="dayOff">'+(courses.length?'這天沒有排課':agendaLoadFailed?'請從「課表工具」重新讀取。':'請從「課表工具」開啟「編輯課表」新增課程。')+'</p>');
+    if(root._agendaHtml!==html){
+      root.innerHTML=html;
+      root._agendaHtml=html;
     }
   }
-  function bindMobileWeek(){
-    if(window.TT_MOBILE_WEEK_BOUND) return;
-    window.TT_MOBILE_WEEK_BOUND = true;
-    document.addEventListener('click', function(ev){
-      var btn = ev.target.closest && ev.target.closest('.tt-mobile-day');
-      if(!btn) return;
-      var wrap = btn.closest('.tt-mobile-week');
-      if(!wrap) return;
-      var day = btn.getAttribute('data-day');
-      wrap.querySelectorAll('.tt-mobile-day').forEach(function(b){ paintMobileDay(b, b===btn); });
-      wrap.querySelectorAll('.tt-mobile-panel').forEach(function(p){
-        p.classList.toggle('is-active', p.getAttribute('data-day')===day);
-      });
-    }, true);
-  }
+  setInterval(updateAgenda,60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateAgenda()});
   function shortZhDay(key){
     return {mon:'一',tue:'二',wed:'三',thu:'四',fri:'五',sat:'六',sun:'日'}[key]||key;
   }
@@ -1161,41 +1252,7 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
       });
     }
     html+='</div>';
-    var today=todayWeekday();
-    var defaultDay=days.some(function(d){return d[0]===today}) ? today : days[0][0];
-    html+='<div class="tt-mobile-week"><div class="tt-mobile-days" role="tablist" data-gtc="repeat('+days.length+',minmax(0,1fr))">';
-    days.forEach(function(d){
-      var on=d[0]===defaultDay;
-      html+='<button type="button" class="tt-mobile-day'+(on?' is-active':'')+(d[0]===today?' is-today':'')+'" data-day="'+d[0]+'" role="tab" aria-selected="'+(on?'true':'false')+'">'+shortZhDay(d[0])+(d[0]===today?'<span class="now">今</span>':'')+'</button>';
-    });
     html+='</div>';
-    days.forEach(function(d){
-      html+='<div class="tt-mobile-panel'+(d[0]===defaultDay?' is-active':'')+'" data-day="'+d[0]+'" role="tabpanel">';
-      // MOBILE_TIMETABLE_EXPANDED_PERIODS_V1: always render periods 1–10.
-      // A multi-period course gets one independent row per period instead of a
-      // merged "6–7" row, while the desktop poster remains compact.
-      for(var p=1;p<=10;p++){
-        var courseBlock=null;
-        for(var b=0;b<blocks.length;b++){
-          if(blocks[b].day===d[0] && blocks[b].ps<=p && blocks[b].pe>=p){
-            courseBlock=blocks[b];
-            break;
-          }
-        }
-        var tm=PERIOD[p]||['',''];
-        if(courseBlock){
-          var place=String(courseBlock.e.classroom||'').trim();
-          var teacher=String(courseBlock.e.teacher||'').trim();
-          var meta=place||teacher;
-          html+='<div class="tt-mobile-slot"><div class="tt-mobile-period"><span class="n">'+p+'</span><span class="t">'+esc(tm[0])+'<br>'+esc(tm[1])+'</span></div><button type="button" class="tt-poster-course tt-mobile-course" data-course="'+esc(courseBlock.e.course_name)+'" title="'+esc((courseBlock.e.course_name||'')+(place?' ｜ '+place:'')+(teacher?' ｜ '+teacher:''))+'"><span class="tt-poster-name">'+esc(courseBlock.e.course_name)+'</span>'+(meta?'<span class="tt-poster-meta">'+esc(meta)+'</span>':'')+'</button></div>';
-        }else{
-          html+='<div class="tt-mobile-slot is-empty"><div class="tt-mobile-period"><span class="n">'+p+'</span><span class="t">'+esc(tm[0])+'<br>'+esc(tm[1])+'</span></div><div class="tt-mobile-empty">空堂</div></div>';
-        }
-      }
-      html+='</div>';
-    });
-    html+='</div></div>';
-    bindMobileWeek();
     return html;
   }
   function renderView(){
@@ -1206,28 +1263,33 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
     var real=entries.filter(function(e){return String(e.course_name||'').trim()});
     q('viewer').innerHTML=real.length?renderPoster(real):'<div class="tt-poster-empty-msg">目前沒有課表資料，請按「編輯課表」新增。</div>';
     applyPosterGrid(q('viewer'));
-    bindMobileWeek();
+    q('viewer').insertAdjacentHTML('beforeend','<div class="dayHeading"><span id="weekOwner"></span><small>點課程看點名紀錄</small></div><div id="weekAgenda"></div>');
+    updateAgenda();
     if(window.enhanceCourses) setTimeout(window.enhanceCourses, 60);
   }
   function rowHtml(e,i){
     var ps=Math.max(1, Math.min(14, Number(e.period_start||1))), pe=Math.max(ps, Math.min(14, Number(e.period_end||ps)));
-    return'<div class="row" data-i="'+i+'"><select class="day">'+DAYS.map(function(d){return'<option value="'+d[0]+'" '+(e.weekday===d[0]?'selected':'')+'>'+d[1]+'</option>'}).join('')+'</select><input class="ps" type="number" min="1" max="14" placeholder="起節" value="'+esc(ps)+'"><input class="pe" type="number" min="1" max="14" placeholder="訖節" value="'+esc(pe)+'"><input class="course" placeholder="課程名稱" value="'+esc(e.course_name||'')+'"><input class="room" placeholder="教室" value="'+esc(e.classroom||'')+'"><input class="teacher" placeholder="授課老師" value="'+esc(e.teacher||'')+'"><div class="time">'+esc((e.start_time||pStart(ps)||'-')+' - '+(e.end_time||pEnd(pe)||'-'))+'</div><button class="del danger" type="button">刪除</button></div>'
+    return'<div class="row" data-i="'+i+'"><span class="fieldName">星期</span><span class="fieldName">開始節</span><span class="fieldName">結束節</span><select aria-label="星期" class="day">'+DAYS.map(function(d){return'<option value="'+d[0]+'" '+(e.weekday===d[0]?'selected':'')+'>'+d[1]+'</option>'}).join('')+'</select><input aria-label="開始節" class="ps" type="number" min="1" max="14" placeholder="起節" value="'+esc(ps)+'"><input aria-label="結束節" class="pe" type="number" min="1" max="14" placeholder="訖節" value="'+esc(pe)+'"><input class="course" placeholder="課程名稱" value="'+esc(e.course_name||'')+'"><input class="room" placeholder="教室" value="'+esc(e.classroom||'')+'"><input class="teacher" placeholder="授課老師" value="'+esc(e.teacher||'')+'"><div class="time">'+esc((e.start_time||pStart(ps)||'-')+' - '+(e.end_time||pEnd(pe)||'-'))+'</div><button class="del danger" type="button">刪除</button></div>'
   }
   function syncRow(row){
     var i=Number(row.dataset.i),ps=Math.max(1,Math.min(14,Number(row.querySelector('.ps').value||1))),pe=Math.max(ps,Math.min(14,Number(row.querySelector('.pe').value||ps)));
     row.querySelector('.ps').value=ps;
     row.querySelector('.pe').value=pe;
+    const original=entries[i];
+    const start=original.period_start===ps?original.start_time:pStart(ps);
+    const end=original.period_end===pe?original.end_time:pEnd(pe);
     entries[i]=norm({
+      course_code:original.course_code,
       weekday:row.querySelector('.day').value,
       period_start:ps,
       period_end:pe,
-      start_time:pStart(ps),
-      end_time:pEnd(pe),
+      start_time:start,
+      end_time:end,
       course_name:row.querySelector('.course').value,
       classroom:row.querySelector('.room').value,
       teacher:row.querySelector('.teacher').value
     });
-    row.querySelector('.time').textContent=(pStart(ps)||'-')+' - '+(pEnd(pe)||'-')
+    row.querySelector('.time').textContent=(start||'-')+' - '+(end||'-')
   }
   function bindRows(){
     document.querySelectorAll('#rows .row').forEach(function(row){
@@ -1249,6 +1311,10 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
   }
   function renderEdit(){
     mode='edit';
+    q('nextLabel').textContent='';
+    q('weekHeadline').textContent='編輯課表';
+    q('weekCaption').textContent=q('accountSelect').selectedOptions[0]?.textContent||'';
+    dismissTools();
     if(!entries.length)entries=[norm({weekday:'mon',period_start:1,period_end:1})];
     q('panel').classList.add('mode-edit');
     q('pageTitle').textContent='編輯課表';
@@ -1470,9 +1536,15 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
   q('reloadBtn').onclick=function(){loadEntries().then(renderView)};
   q('editBtn').onclick=renderEdit;
   if(q('wallpaperBtn')) q('wallpaperBtn').onclick=function(){ window.exportTimetableWallpaper && window.exportTimetableWallpaper(entries, PERIOD); };
-  q('addRowBtn').onclick=function(){entries.push(norm({weekday:'mon',period_start:1,period_end:1}));renderEdit()};
+  q('addRowBtn').onclick=function(){
+    entries.push(norm({weekday:chosenDay||todayWeekday(),period_start:1,period_end:1}));
+    renderEdit();
+    q('rows').lastElementChild.querySelector('.course').focus();
+  };
   q('saveBtn').onclick=saveEntries;
-  q('reloadEditBtn').onclick=function(){loadEntries().then(renderEdit)};
+  q('reloadEditBtn').onclick=function(){
+    if(confirm('重新讀取會捨棄未儲存的修改，確定繼續？'))loadEntries().then(renderEdit)
+  };
   q('backViewBtn').onclick=renderView;
   q('importCsvBtn').onclick=function(){q('csvFile').click()};
   q('downloadCsvBtn').onclick=downloadCsv;
@@ -1669,7 +1741,7 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
   }
   .tt-course-history-link:hover{filter:brightness(.9)}
   .tt-course-history-link::after{content:'點名紀錄';font-size:11px;font-weight:900;color:var(--muted,#64748b);text-decoration:none;border:1px solid var(--line,#dbe3ef);border-radius:999px;padding:2px 6px;background:var(--soft,#eef3fb)}
-  .tt-history-modal-backdrop{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.42);padding:18px;backdrop-filter:blur(4px)}
+  .tt-history-modal-backdrop{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.42);padding:18px;backdrop-filter:blur(4px)}
   .tt-history-modal-backdrop.visible{display:flex}
   .tt-history-modal{width:min(720px,100%);max-height:min(82vh,720px);overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#dbe3ef);border-radius:24px;box-shadow:0 24px 80px rgba(15,23,42,.28);padding:18px;color:var(--text,#0f172a)}
   .tt-history-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
@@ -1688,7 +1760,7 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
   @media(max-width:760px){
     .tt-course-history-link{display:inline;line-height:1.45}
     .tt-course-history-link::after{display:inline-flex;margin-left:6px}
-    .tt-history-modal-backdrop{align-items:flex-end;padding:10px}
+    .tt-history-modal-backdrop{align-items:flex-end;padding:10px 10px max(10px,env(safe-area-inset-bottom))}
     .tt-history-modal{border-radius:24px 24px 18px 18px;max-height:86vh;padding:16px}
     .tt-history-modal h2{font-size:20px}
     .tt-history-actions{display:grid;grid-template-columns:1fr}.tt-history-actions a,.tt-history-actions button{width:100%}
@@ -1700,7 +1772,14 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
   if(window.TIMETABLE_COURSE_ROLLCALL_HISTORY_LINK_V1) return;
   window.TIMETABLE_COURSE_ROLLCALL_HISTORY_LINK_V1 = true;
 
-  var FILTER_KEY = 'tronclass_rollcall_history_course_filter_v1';
+  // History is opened only by the current page's course buttons.
+  try{ localStorage.removeItem('tronclass_rollcall_history_course_filter_v1'); }catch(_){}
+  function closeCourseHistory(){
+    const modal=q('ttCourseHistoryModal');
+    if(modal)modal.classList.remove('visible');
+  }
+  window.addEventListener('pagehide',closeCourseHistory);
+  window.addEventListener('hashchange',closeCourseHistory);
   var TOKEN_KEYS = ['tronclass_admin_session','tronclass_admin_token','tronclass_dashboard_token','tronclass_session_token','adminToken','admin_token','token'];
   var lastStatus = null;
 
@@ -1742,7 +1821,8 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
     modal.className = 'tt-history-modal-backdrop';
     modal.innerHTML = '<div class="tt-history-modal"><div class="tt-history-modal-head"><div><h2 id="ttHistoryTitle">課程點名紀錄</h2><div id="ttHistoryMeta" class="tt-history-meta"></div></div><button id="ttHistoryClose" class="tt-history-close" type="button">關閉</button></div><div id="ttHistoryBody" class="tt-history-list"></div><div class="tt-history-actions"><a id="ttHistoryOpenRollcall" href="/admin#rollcall">前往點名分頁</a><button id="ttHistoryReload" type="button">重新整理紀錄</button></div></div>';
     document.body.appendChild(modal);
-    q('ttHistoryClose').onclick = function(){ modal.classList.remove('visible'); };
+    q('ttHistoryClose').onclick = closeCourseHistory;
+    q('ttHistoryOpenRollcall').addEventListener('click',closeCourseHistory);
     modal.addEventListener('click', function(ev){ if(ev.target === modal) modal.classList.remove('visible'); });
     document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') modal.classList.remove('visible'); });
     return modal;
@@ -1809,8 +1889,6 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
       var list = (account && account.rollcall_history || []).filter(function(h){ return courseMatches(h.course_name, course); }).sort(function(a,b){ return Number(b.timestamp||0)-Number(a.timestamp||0); });
       q('ttHistoryMeta').textContent = '帳號：' + (account ? account.account_id : (acctId || '-')) + '｜課程：' + course + '｜共 ' + list.length + ' 筆';
       q('ttHistoryBody').innerHTML = historyHtml(list);
-      var payload = {course:course, account_id:acctId || '', ts:Date.now()};
-      try{ localStorage.setItem(FILTER_KEY, JSON.stringify(payload)); }catch(_){ }
       q('ttHistoryOpenRollcall').href = withToken('/admin#rollcall');
       q('ttHistoryReload').onclick = function(){ lastStatus = null; showCourseHistory(course, acctId); };
     }catch(e){
@@ -1856,6 +1934,10 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
       Array.prototype.forEach.call(scope.querySelectorAll('table'), enhanceTable);
     });
   }
+  q('viewer').addEventListener('click',function(event){
+    const lesson=event.target.closest('[data-lesson]');
+    if(lesson)showCourseHistory(lesson.dataset.lesson,q('accountSelect').value);
+  });
   window.enhanceCourses = enhanceCourses;
 
   function start(){
@@ -1874,72 +1956,6 @@ html[data-theme="dark"] .tt-poster-period .t{color:#f1f5f9}
 })();
 </script>
 <!-- TIMETABLE_COURSE_ROLLCALL_HISTORY_LINK_V1_END -->
-
-<!-- COURSE_HISTORY_MODAL_CLOSE_ON_JUMP_V1_START -->
-<script id="courseHistoryModalCloseOnJumpV1">
-(function(){
-  'use strict';
-  if(window.COURSE_HISTORY_MODAL_CLOSE_ON_JUMP_V1) return;
-  window.COURSE_HISTORY_MODAL_CLOSE_ON_JUMP_V1 = true;
-
-  var FILTER_KEY = 'tronclass_rollcall_history_course_filter_v1';
-
-  function q(id){ return document.getElementById(id); }
-  function textOf(el){ return (el && (el.textContent || el.value || '') || '').replace(/\s+/g,' ').trim(); }
-  function closeHistoryModal(){
-    var modal = q('ttCourseHistoryModal');
-    if(modal){
-      modal.classList.remove('visible','open','show','active');
-      modal.style.display = 'none';
-    }
-    document.querySelectorAll('.tt-history-modal-backdrop.visible,.tt-history-modal-backdrop.open,.tt-history-modal-backdrop.show').forEach(function(el){
-      el.classList.remove('visible','open','show','active');
-      el.style.display = 'none';
-    });
-    try{ localStorage.removeItem(FILTER_KEY); }catch(_){ }
-  }
-  function isJumpToRollcall(el){
-    if(!el) return false;
-    if(el.id === 'ttHistoryOpenRollcall') return true;
-    var href = '';
-    try{ href = el.getAttribute && (el.getAttribute('href') || ''); }catch(_){ }
-    if(href.indexOf('#rollcall') >= 0) return true;
-    return textOf(el).indexOf('前往點名分頁') >= 0 || textOf(el).indexOf('點名分頁') >= 0;
-  }
-  function targetFrom(ev){
-    if(!ev || !ev.target || !ev.target.closest) return null;
-    return ev.target.closest('#ttHistoryOpenRollcall,a,button,[role="button"]');
-  }
-
-  document.addEventListener('click', function(ev){
-    var el = targetFrom(ev);
-    if(!isJumpToRollcall(el)) return;
-
-    var href = '';
-    try{ href = el.getAttribute && el.getAttribute('href'); }catch(_){ }
-    if(!href || href === '#') href = '/admin#rollcall';
-
-    ev.preventDefault();
-    ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-    closeHistoryModal();
-
-    setTimeout(function(){
-      try{
-        location.href = href;
-      }catch(_){
-        location.hash = '#rollcall';
-      }
-    }, 40);
-  }, true);
-
-  window.addEventListener('hashchange', function(){
-    if(location.hash === '#rollcall') closeHistoryModal();
-  });
-})();
-</script>
-<!-- COURSE_HISTORY_MODAL_CLOSE_ON_JUMP_V1_END -->
 
 <!-- mobile navigation bar matching dashboard style -->
 <script id="RETURN_DASHBOARD_HREF_V1">
@@ -2273,6 +2289,144 @@ html[data-theme="dark"] #ttSyncNowBtn.other-account{border-color:#b45309 !import
   @media(max-width:820px){
     main{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}
   }
+</style>
+<style id="week-layout">#weekBanner,#weekDays,#weekAgenda,#weekMore,#fileTools{display:none!important}
+@media(max-width:820px){
+ body,main.page,#panel{--ink:#17233e;--sub:#60728d;--paper:#fff;--wash:#f1f4f9;--accent:#4944d7;--edge:#e2e8f0;background:var(--paper)!important;color:var(--ink)!important}
+ html[data-theme=dark] :is(body,main.page,#panel){--ink:#f2f5fc;--sub:#a6b6ce;--paper:#151f30;--wash:#202e45;--accent:#b4baff;--edge:#2e3d54}
+ main.page{padding:14px 18px calc(130px + env(safe-area-inset-bottom))!important}
+ #panel,#panel .head,#panel .title,#viewer{padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;width:100%!important}
+ #panel .head,#panel .title{display:block!important}
+ #pageTitle,#pageSub,#viewer .tt-poster-wrap,#viewer .tt-poster-empty-msg,#msg:empty,
+ #panel>#ttSyncBar,#panel .head .actions :is(#reloadBtn,#wallpaperBtn),#panel.mode-edit .head .actions,
+ #panel:not(.filesOpen) .template-bar{display:none!important}
+ #panel #weekBanner{display:flex!important;flex-direction:column;gap:6px;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:linear-gradient(115deg,#172854,#334886)!important;padding:22px 16px;color:white!important}
+ #weekHeadline{font-size:24px;font-weight:750;color:white!important}
+ #weekCaption{font-size:14px;color:#d7e6ff!important;max-width:54%;overflow-wrap:anywhere}
+ #weekBanner svg{position:absolute;right:0;bottom:0;width:47%;max-width:190px;z-index:-1}
+ #panel:not(.mode-edit) .head .actions{display:grid!important;grid-template-columns:minmax(0,1fr) auto 44px!important;gap:10px!important;margin:14px 0!important;width:100%!important}
+ #panel .actions>*{width:100%!important;min-width:0!important;height:44px!important;border:none!important;box-shadow:none!important;border-radius:12px!important;background:var(--wash)!important;color:var(--ink)!important;padding:0 10px!important;font-size:15px!important}
+ #panel .actions #editBtn{grid-area:1/2;background:none!important;color:var(--accent)!important;padding:0!important}
+ #panel .actions #weekMore{display:block!important;grid-area:1/3}
+ #panel .actions #wallpaperBtn{grid-column:2/4}
+ #weekAgenda,#panel.mode-edit #fileTools{display:block!important}
+ .dayHeading{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:750;margin:20px 0 6px}
+ #weekAgenda small,.dayOff{font-size:13px;font-weight:450;color:var(--sub)!important;display:block}
+ #weekAgenda .lesson{display:grid!important;grid-template-columns:64px minmax(0,1fr) 10px!important;align-items:start!important;gap:6px;width:100%!important;text-align:left!important;position:relative;border:0!important;box-shadow:none!important;background:none!important;color:var(--ink)!important;padding:16px 0!important;white-space:normal!important;line-height:1.5!important}
+ .lesson:after{content:"";height:7px;width:7px;border:solid var(--sub);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);align-self:center}
+ .lessonBody{position:relative;padding-left:16px;font-size:17px;overflow-wrap:anywhere}
+ .lessonTime{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+ #weekAgenda .lesson small{margin-top:4px}
+ .lessonBody:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sub);position:absolute;left:-4px;top:8px}
+ .lesson:not(:last-child):before{content:"";position:absolute;left:70px;top:39px;bottom:-18px;width:1px;background:var(--edge)}
+ #weekAgenda .focusLesson :is(.lessonTime,strong,em){color:var(--accent)!important}
+ .focusLesson em{font-style:normal;font-weight:700;margin-left:8px}
+ .focusLesson .lessonBody:before{background:var(--accent);box-shadow:0 0 0 4px var(--wash)}
+ #panel.mode-edit #fileTools{margin:14px 0;background:none!important;color:var(--accent)!important;box-shadow:none!important;border:none!important}
+ #panel .edit-actions,#panel.filesOpen .template-bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #panel #templateSelect{grid-column:1/-1}
+ #panel #editor :is(button,input,select){min-height:44px!important;min-width:0!important;font-size:16px!important;width:100%!important;box-shadow:none!important}
+ #panel #editor #saveBtn{background:#4f46e5!important;color:white!important}
+}
+.fieldName{display:none}
+@media(max-width:820px){
+ #panel .head .actions #accountSelect{grid-area:1/1!important;max-width:100%!important;font-size:16px!important}
+ #panel .head .actions #reloadBtn{grid-area:2/1!important}
+ #panel .head .actions #wallpaperBtn{grid-area:2/2/3/4!important}
+ #panel .head .actions #editBtn{grid-area:1/2!important}
+ #panel .head .actions #weekMore{grid-area:1/3!important}
+ header .top .brand-title{line-height:1.3!important;font-size:14px!important;font-weight:700!important}
+ header .top .logo{background:#4f46e5!important;color:white!important}
+ header .top #backDashboard{background:none!important;box-shadow:none!important;border:none!important;color:var(--accent)!important}
+ #weekAgenda .lesson strong{font-weight:650!important}
+ #panel #rows .row{display:grid!important;grid-template-columns:1.4fr 1fr 1fr!important;gap:7px!important;padding:14px 0!important;background:none!important;border:0!important;border-radius:0!important;border-top:1px solid var(--edge)!important;box-shadow:none!important}
+ #panel #rows .row>*{grid-column:auto!important;min-width:0!important}
+ #panel #rows .row .fieldName{display:block;font-size:13px;color:var(--sub)}
+ #panel #rows .row :is(.course,.room,.teacher){grid-column:1/-1!important}
+ #panel #rows .row .time{grid-column:1/3!important;align-self:center;text-align:left!important}
+ #panel #rows .row .del{border:none!important;background:none!important;font-size:14px!important}
+ #panel #rows .row :is(input,select){padding:0 8px!important;background:var(--wash)!important;border:none!important;color:var(--ink)!important;border-radius:10px!important}
+ #panel #editor .edit-actions button{background:var(--wash)!important;color:var(--ink)!important;font-weight:600!important;border:0!important}
+ #panel #editor .edit-actions #saveBtn{color:white!important;background:#4f46e5!important}
+ #panel #editor .edit-actions #backViewBtn{background:none!important;color:var(--accent)!important;grid-column:1/-1}
+ #panel:not(.filesOpen) #reloadEditBtn{display:none!important}
+ #panel.filesOpen #editor .edit-actions #backViewBtn{grid-column:auto}
+ #panel #editor #fileTools{color:var(--accent)!important;font-size:14px!important;font-weight:600!important}
+}
+@media(max-width:820px){
+ html body #mobileNavFinalV2 button[data-go$="#timetable"]{background:var(--wash)!important;color:var(--accent)!important}
+ #weekAgenda .lessonTime{font-size:15px}
+ #weekAgenda .lesson small{line-height:1.5}
+ #panel #editor #rows .row :is(.time,.del){font-weight:600!important}
+ #panel #editor .edit-actions button{padding:0 5px!important}
+ #panel #editor .template-bar button{font-size:14px!important;padding:0 4px!important}
+}
+#agendaDay{display:none!important}
+@media(max-width:820px){
+ #panel:not(.mode-edit) #weekBanner{padding:20px;gap:9px}
+ #nextLabel{font-size:14px;color:#dbe7ff;line-height:1.5;font-weight:600}
+ #nextLabel:empty,#weekCaption:empty{display:none}
+ #panel #weekHeadline{font-size:clamp(22px,6vw,27px);line-height:1.35;overflow-wrap:anywhere;max-width:79%}
+ #panel #weekCaption{font-size:18px;font-weight:650;color:#fff!important;max-width:68%;line-height:1.45}
+ #weekBanner svg{width:34%;max-width:145px}
+ #panel:not(.mode-edit) .head .actions{grid-template-columns:minmax(0,1fr) auto!important;margin:18px 0 6px!important;gap:12px!important}
+ #panel .head .actions #agendaDay{display:block!important;grid-area:1/1!important;background:none!important;font-size:17px!important;font-weight:700;text-align:left!important;padding:0!important;width:fit-content!important;max-width:100%}
+ #panel .head .actions #weekMore{grid-area:1/2!important;font-size:14px!important;color:var(--accent)!important;font-weight:600;padding:0 14px!important}
+ #panel .head .actions #weekMore[aria-expanded=true]{background:#4f46e5!important;color:white!important}
+ #panel .head .actions :is(#accountSelect,#editBtn){display:none!important}
+ #panel .head .actions #accountSelect{grid-area:2/1/3/-1!important}
+ #panel .head .actions #editBtn{grid-area:3/1/4/-1!important;color:white!important;background:#4f46e5!important}
+ #panel .head .actions #reloadBtn{grid-area:4/1/5/-1!important}
+ #panel .head .actions #wallpaperBtn{grid-area:5/1/6/-1!important}
+ #panel .head .actions button{font-weight:600!important}
+ #viewer .dayHeading{font-size:14px;color:var(--sub);font-weight:500;margin:0 0 6px;padding-bottom:14px;border-bottom:1px solid var(--edge);gap:10px}
+ #weekOwner{min-width:0;overflow-wrap:anywhere}
+ #viewer .dayHeading small{font-size:12px;flex:none;color:var(--sub)}
+ #weekAgenda .lesson{padding:19px 0!important}
+ #weekAgenda .lesson:not(:last-child):before{top:42px;bottom:-21px}
+ #weekAgenda .lessonBody strong{font-size:17px;font-weight:650}
+ #weekAgenda .lessonBody small{font-size:14px;line-height:1.5}
+ #weekAgenda .lessonBody small:last-child{font-size:12px}
+}
+@media(max-width:820px){
+ #panel .sync-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important}
+ #panel .sync-toggle{min-height:44px;justify-content:flex-start}
+ #panel #ttSyncNowBtn{width:100%!important;min-height:46px}
+ #viewer .dayHeading{display:none}
+ #panel:not(.mode-edit) #viewer .dayHeading{display:flex}
+}
+#scheduleSheet:not([open]){display:none!important}
+@media(max-width:820px){
+ html:has(#scheduleSheet[open]){overflow:hidden}
+ #panel .head .actions #weekMore{width:44px!important;height:44px!important;padding:0!important;letter-spacing:2px;color:var(--accent)!important;background:var(--wash)!important;border-radius:50%!important}
+ #panel:not(.mode-edit) .head .actions{margin:10px 0 4px!important}
+ #scheduleSheet{
+  position:fixed;inset:auto 0 0;width:100%;max-width:540px;margin:0 auto;
+  max-height:80vh;max-height:80dvh;overflow:auto;overscroll-behavior:contain;
+  background:var(--paper);color:var(--ink);border:none;border-radius:24px 24px 0 0;
+  padding:10px 22px calc(22px + env(safe-area-inset-bottom,0px));
+ }
+ #scheduleSheet::backdrop{background:rgba(11,21,43,.38)}
+ @media(prefers-reduced-motion:no-preference){
+  #scheduleSheet[open]{animation:openTools .18s ease-out}
+  @keyframes openTools{from{transform:translateY(40px);opacity:.3}}
+ }
+ #scheduleSheet .sheetTop{display:flex;align-items:center;justify-content:space-between;font-size:19px;margin-bottom:10px}
+ #scheduleSheet :is(#sheetDone,#editBtn,#reloadBtn,#wallpaperBtn),#syncOptions summary{
+  display:flex!important;align-items:center;justify-content:space-between;width:100%!important;min-height:50px!important;
+  padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+  font-size:16px!important;font-weight:500!important;color:var(--ink)!important;cursor:pointer
+ }
+ #scheduleSheet #sheetDone{width:auto!important;min-width:44px!important;justify-content:flex-end;color:var(--accent)!important}
+ #scheduleSheet #accountSelect{width:100%;margin-bottom:8px;background:var(--wash)!important;color:var(--ink)!important;border:none!important;padding:10px 12px;min-height:46px;font-size:16px}
+ #scheduleSheet #scheduleCommands button{border-bottom:1px solid var(--edge)!important}
+ #scheduleSheet #scheduleCommands button::after,#syncOptions summary::after{content:'›';color:var(--sub);font-size:21px}
+ #syncOptions summary::-webkit-details-marker{display:none}
+ #syncOptions summary::after{transform:rotate(90deg)}
+ #syncOptions[open] summary::after{transform:rotate(-90deg)}
+ #syncOptions:not(:has(#ttSyncBar:not([hidden]))){display:none}
+ #scheduleSheet #ttSyncBar{margin:0!important}
+}
 </style>
 </body>
 </html>

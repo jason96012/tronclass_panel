@@ -110,39 +110,21 @@
     border-right:env(safe-area-inset-right,0px) solid transparent;
   }
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="/admin/static/mobile-navigation.css">
+<style>.access-policy{margin:22px 0}.access-policy summary{padding:14px 4px;cursor:pointer;font-weight:700}
+@media(max-width:700px){.card-actions{display:flex;flex-wrap:wrap;gap:10px}.card-actions button,.actions button{min-height:44px}.card-note{line-height:1.6}}</style></head>
+<body data-section="blacklist">
   <header class="top">
     <div class="brand">
-      <div class="logo" aria-hidden="true">D</div>
+      <div class="logo" aria-hidden="true">T</div>
       <div><div class="brand-title">Tronclass Dashboard</div><div class="brand-sub">IP 黑名單管理</div></div>
     </div>
     <div class="actions">
       <button id="reload" type="button">重新整理</button>
-      <a id="blacklistBackDashboard" href="/admin#overview" aria-label="返回 Dashboard 總覽">返回 Dashboard</a>
+      <a id="blacklistBackDashboard" href="/admin#overview" aria-label="回總覽 總覽">回總覽</a>
     </div>
   </header>
   <main>
-    <section class="card geo-card">
-      <div class="card-head"><strong>僅限台灣 IP 存取管理後台</strong><span class="summary" id="geoState">載入中...</span></div>
-      <div class="geo-switch">
-        <div>
-          <b>國外 IP 一律擋下</b>
-          <div class="hint" id="geoHint">開啟時，非本國（預設僅台灣）的 IP 連進 /admin 會直接看到拒絕存取頁面；公開分享連結、搜尋引擎、第三方登入串接端點不受影響。查不出 IP 所在國家時（服務逾時等）一律放行，不會因此把整個台灣鎖在外面。</div>
-        </div>
-        <input id="geoToggle" type="checkbox" aria-label="僅限台灣 IP 存取管理後台">
-      </div>
-    </section>
-    <section class="card geo-card">
-      <div class="card-head"><strong>封鎖雲端／VPS機房 IP</strong><span class="summary" id="hostingState">載入中...</span></div>
-      <div class="geo-switch">
-        <div>
-          <b>雲端主機／VPS 出口 IP 一律擋下（全站）</b>
-          <div class="hint" id="hostingHint">開啟時，判定為雲端主機、VPS 或機房代管商出口的連線（例如 AWS、Google Cloud、Azure 或其他 VPS 業者，不限特定幾家）一律看到拒絕存取頁面；範圍是整個網站，不是只有 /admin。查不出來源資訊時（服務逾時等）一律放行，不會因此錯擋真人。</div>
-        </div>
-        <input id="hostingToggle" type="checkbox" aria-label="封鎖雲端／VPS機房 IP">
-      </div>
-    </section>
     <section class="card geo-requests-card">
       <div class="card-head">
         <div class="card-head-copy">
@@ -191,6 +173,27 @@
       </div>
       <div id="recentContent"><div class="empty">載入中...</div></div>
     </section>
+  <details class="access-policy"><summary>地區與機房封鎖設定</summary>    <section class="card geo-card">
+      <div class="card-head"><strong>僅限台灣 IP 存取管理後台</strong><span class="summary" id="geoState">載入中...</span></div>
+      <div class="geo-switch">
+        <div>
+          <b>國外 IP 一律擋下</b>
+          <div class="hint" id="geoHint">開啟時，非本國（預設僅台灣）的 IP 連進 /admin 會直接看到拒絕存取頁面；公開分享連結、搜尋引擎、第三方登入串接端點不受影響。查不出 IP 所在國家時（服務逾時等）一律放行，不會因此把整個台灣鎖在外面。</div>
+        </div>
+        <input id="geoToggle" type="checkbox" aria-label="僅限台灣 IP 存取管理後台">
+      </div>
+    </section>
+    <section class="card geo-card">
+      <div class="card-head"><strong>封鎖雲端／VPS機房 IP</strong><span class="summary" id="hostingState">載入中...</span></div>
+      <div class="geo-switch">
+        <div>
+          <b>雲端主機／VPS 出口 IP 一律擋下（全站）</b>
+          <div class="hint" id="hostingHint">開啟時，判定為雲端主機、VPS 或機房代管商出口的連線（例如 AWS、Google Cloud、Azure 或其他 VPS 業者，不限特定幾家）一律看到拒絕存取頁面；範圍是整個網站，不是只有 /admin。查不出來源資訊時（服務逾時等）一律放行，不會因此錯擋真人。</div>
+        </div>
+        <input id="hostingToggle" type="checkbox" aria-label="封鎖雲端／VPS機房 IP">
+      </div>
+    </section>
+</details>
   </main>
   <script>
   (function(){

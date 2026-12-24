@@ -22,7 +22,7 @@
   }
   .tt-course-history-link:hover{filter:brightness(.9)}
   .tt-course-history-link::after{content:'點名紀錄';font-size:11px;font-weight:900;color:var(--muted,#667085);text-decoration:none;border:1px solid var(--line,#dbe3ef);border-radius:999px;padding:2px 6px;background:var(--soft,#eef3fb)}
-  .tt-history-modal-backdrop{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.42);padding:18px;backdrop-filter:blur(4px)}
+  .tt-history-modal-backdrop{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.42);padding:18px;backdrop-filter:blur(4px)}
   .tt-history-modal-backdrop.visible{display:flex}
   .tt-history-modal{width:min(720px,100%);max-height:min(82vh,720px);overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#dbe3ef);border-radius:24px;box-shadow:0 24px 80px rgba(15,23,42,.28);padding:18px;color:var(--text,#172033)}
   .tt-history-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
@@ -41,7 +41,7 @@
   @media(max-width:760px){
     .tt-course-history-link{display:inline;line-height:1.45}
     .tt-course-history-link::after{display:inline-flex;margin-left:6px}
-    .tt-history-modal-backdrop{align-items:flex-end;padding:10px}
+    .tt-history-modal-backdrop{align-items:flex-end;padding:10px 10px max(10px,env(safe-area-inset-bottom))}
     .tt-history-modal{border-radius:24px 24px 18px 18px;max-height:86vh;padding:16px}
     .tt-history-modal h2{font-size:20px}
     .tt-history-actions{display:grid;grid-template-columns:1fr}.tt-history-actions a,.tt-history-actions button{width:100%}

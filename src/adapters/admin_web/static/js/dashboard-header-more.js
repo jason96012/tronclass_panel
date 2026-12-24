@@ -79,46 +79,5 @@
       set(m||'變更密碼失敗', false);
     }
   }
-  function addBtn(grid, id, label, cls, onClick){
-    if(q(id)) return q(id);
-    var isPk=/passkey|Passkey/i.test(id)||label.indexOf('通行')>=0;
-    var isPw=/password|Password/i.test(id)||label.indexOf('密碼')>=0;
-    var b=document.createElement((isPk||isPw)?'a':'button');
-    b.id=id; b.className=cls||'secondary';
-    if(b.tagName==='A'){ b.href=isPk?'/admin/passkey':'/admin/password'; }
-    else { b.type='button'; }
-    b.textContent=label; b.onclick=onClick;
-    var logout=grid.querySelector('.danger,#moreLogoutFinalV2');
-    grid.insertBefore(b, logout||null);
-    return b;
-  }
-  function enhanceMore(){
-    var grid=document.querySelector('#mobileMoreFinalV2 .more-grid');
-    if(!grid) return;
-    // NOTIFICATIONS_STANDALONE_PAGE_V2: 通知按鈕已自更多面板移除，通知設定請由設定頁或 /admin/notifications 前往。
-    addBtn(grid,'moreMaintFinalV2','維護','secondary', function(){ goView('maintenance'); });
-    // MORE_SHEET_SETTINGS_V1: 更多面板第一格固定為「設定」；通行密鑰/變更密碼/推播狀態已移除（改由設定頁進入）。
-    (function(){
-      if(document.getElementById('moreSettingsFinalV2')) return;
-      var a=document.createElement('a');
-      a.id='moreSettingsFinalV2'; a.className='button secondary'; a.href='/admin/settings';
-      a.textContent='設定';
-      grid.insertBefore(a, grid.firstChild);
-    })();
-    var blacklist=addBtn(grid,'moreBlacklistFinalV2','黑名單','secondary', function(){ location.href='/admin/blacklist'; });
-    if(blacklist){ blacklist.setAttribute('data-admin-only','1'); blacklist.onclick=function(){ location.href='/admin/blacklist'; }; }
-    // ACCOUNT_SUSPEND_V1：帳號暫時停權（僅管理員）。
-    var suspensions=addBtn(grid,'moreSuspensionsV1','帳號停權','secondary', function(){ location.href='/admin/suspensions'; });
-    if(suspensions){ suspensions.setAttribute('data-admin-only','1'); suspensions.onclick=function(){ location.href='/admin/suspensions'; }; }
-    var drive=q('moreDriveFinalV2');
-    if(drive) drive.textContent='教材／雲端硬碟';
-  }
   window.tronOpenChangePassword=showModal;
-  function start(){
-    enhanceMore();
-    var n=0, timer=setInterval(function(){ enhanceMore(); n++; if(n>=24) clearInterval(timer); }, 500);
-    try{ new MutationObserver(enhanceMore).observe(document.documentElement,{childList:true,subtree:true}); }catch(_){}
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start);
-  else start();
 })();

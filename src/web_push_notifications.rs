@@ -22,6 +22,7 @@ use p256::{
     elliptic_curve::sec1::ToEncodedPoint,
     PublicKey, SecretKey,
 };
+use futures::StreamExt;
 use serde_json::json;
 use sha2::Sha256;
 use tracing::{debug, warn};
@@ -1106,21 +1107,19 @@ impl WebPushService {
         // PUSH_HEALTH_V1: 同一批訂閱屬於同一個帳號，發送後記錄結果供管理員查看推播是否失效。
         let account_id = subscriptions.first().map(|sub| sub.account_id.clone());
         let total = subscriptions.len();
-        // Fan out in parallel, each send holding one permit from SEND_SEMAPHORE.
-        let futures = subscriptions.into_iter().map(|sub| {
-            let payload = payload.to_vec();
-            async move {
+        // Keep only a bounded window of device sends and share this batch's payload.
+        let mut results = futures::stream::iter(subscriptions)
+            .map(|sub| async move {
                 let _permit = SEND_SEMAPHORE.acquire().await;
-                self.send_one_tracked(&sub, &payload).await
-            }
-        });
-        let results = futures::future::join_all(futures).await;
+                self.send_one_tracked(&sub, payload).await
+            })
+            .buffered(MAX_CONCURRENT_SENDS);
         let mut ok = 0usize;
         let mut failed = 0usize;
         let mut removed = 0usize;
         let mut first_error: Option<String> = None;
         let mut removal_reason: Option<String> = None;
-        for result in results {
+        while let Some(result) = results.next().await {
             match result {
                 SendOutcome::Delivered => ok += 1,
                 SendOutcome::Failed(error) => {

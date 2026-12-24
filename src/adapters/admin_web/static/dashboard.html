@@ -107,7 +107,13 @@
     // 整頁只剩這一層 window.fetch 包裝（session-security.js 在更早的 <head> 注入點已抓到原生 fetch）。
     init = init || {};
     if (!init.credentials) init.credentials = 'same-origin';
-    if (isStateChangingRequest(input, init)) clearStatusCache();
+    if (isStateChangingRequest(input, init)) {
+      clearStatusCache();
+      return nativeFetch(input, init).then(function (response) {
+        if (response.ok) clearStatusCache();
+        return response;
+      });
+    }
     if (!isStatusRequest(input, init)) return nativeFetch(input, init);
 
     var url = requestUrl(input);
@@ -118,17 +124,20 @@
       return statusRequestByKey[key].then(function (response) { return response.clone(); });
     }
 
-    statusRequestByKey[key] = nativeFetch(input, init).then(function (response) {
-      delete statusRequestByKey[key];
-      if (response && response.ok) {
-        statusCacheByKey[key] = { response: response, at: Date.now() };
+    // Keep requests tied to the cache generation they started in. A response
+    // from before a mutation must not overwrite the newer cache or remove its request.
+    var requests = statusRequestByKey;
+    var cache = statusCacheByKey;
+    var request = nativeFetch(input, init).then(function (response) {
+      if (response && response.ok && cache === statusCacheByKey) {
+        cache[key] = { response: response, at: Date.now() };
       }
       return response;
-    }, function (error) {
-      delete statusRequestByKey[key];
-      throw error;
+    }).finally(function () {
+      delete requests[key];
     });
-    return statusRequestByKey[key].then(function (response) { return response.clone(); });
+    requests[key] = request;
+    return request.then(function (response) { return response.clone(); });
   };
 
   window.TronclassStatusFetchCoordinator = {
@@ -1901,11 +1910,63 @@ body.logged-in .item { border-radius: 10px; box-shadow: none; }
     }
   }
 </style>
+<style>
+#mockRollcallPanel .mock-grid{gap:18px}
+#mockRollcallPanel .mock-form{display:grid;gap:12px;align-content:start}
+#mockRollcallPanel .mock-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,110px);gap:12px;align-items:center;font-weight:700}
+#mockRollcallPanel :is(input,select,button){min-height:44px;min-width:0}
+#mockRollcallPanel .mock-field input{width:100%;box-sizing:border-box}
+@media(max-width:700px){#mockRollcallPanel .mock-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+@media(min-width:821px){
+ body.logged-in main{max-width:1520px;width:100%;margin-inline:auto;padding-inline:clamp(20px,3vw,52px)}
+ body.logged-in .protected>.hero{padding:22px 0;margin:0;background:transparent!important;border:0;box-shadow:none}
+ #deskTitle{font-size:clamp(26px,2.4vw,36px);line-height:1.2;letter-spacing:-.025em}
+ body.logged-in .protected>.tabs .tab{min-height:42px;border-radius:9px}
+ #view-overview>.cards{gap:14px;margin-bottom:20px}
+ #view-overview>.cards .stat-value{font-variant-numeric:tabular-nums}
+ #view-overview .deskGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:18px}
+ :is(#view-overview,#view-accounts,#view-rollcall) .panel{min-width:0;border-radius:16px;box-shadow:none}
+ :is(#view-overview,#view-accounts,#view-rollcall) .toolbar{flex-wrap:wrap;gap:10px 16px}
+ #view-accounts .toolbar-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ #accountSearch{min-width:0;max-width:100%}
+ #view-accounts .table-wrap{overflow:auto;max-height:65vh;max-height:65dvh;border:1px solid var(--line);border-radius:12px}
+ #view-accounts .accounts-table{border-collapse:separate;border-spacing:0}
+ #view-accounts .accounts-table th{position:sticky;top:0;z-index:2;background:var(--soft)!important;text-align:left;font-size:13px}
+ #view-accounts .accounts-table :is(th,td){padding:12px}
+ #view-accounts .accounts-table tbody tr:hover td{background:var(--soft)!important}
+ #view-rollcall #monitorViews{display:flex;flex-wrap:wrap;gap:8px}
+ #view-rollcall :is(.rc-detected,.rc-results,.rc-stats){margin-top:16px}
+}
+</style>
 </head>
 <body class="logged-in auth-ok dash-auth-ok">
 
 <header class="topbar"><div class="brand"><div class="mark">T</div><div><div class="title">Tronclass</div><div id="brandSub" class="sub">載入中…</div></div></div><div class="top-actions"><!-- TOPBAR_LOGOUT_ONLY_V1: 頂欄僅保留登出（meLink 原已被 CSS 隱藏） --><a id="meLink" class="button secondary" href="/admin/me">我的頁面</a><button id="logoutBtn" class="secondary" type="button">登出</button><button id="refreshAll" class="icon" type="button">↻</button></div></header>
-<main><div class="protected"><section class="hero"><div class="hero-copy"><div class="hero-top"><span class="hero-kicker">管理</span><span id="lastUpdated" class="pill">尚未更新</span></div><h1>Dashboard</h1><div id="overviewHint" class="small">總覽、帳號、點名、課表、教材與維護。</div></div></section><nav class="tabs"><button class="tab active" data-view="overview">總覽</button><button class="tab" data-view="accounts">帳號</button><button class="tab" data-view="rollcall">點名</button><button class="tab" data-view="timetable">課表</button><button class="tab" data-view="materials">教材</button><button class="tab" data-view="maintenance" data-admin-only="1">維護</button></nav><section id="view-overview" class="view active"><div class="grid cards"><div class="stat"><div class="stat-label">總帳號</div><div id="statTotal" class="stat-value">-</div><div class="stat-hint">目前載入</div></div><div class="stat"><div class="stat-label">運行中</div><div id="statRunning" class="stat-value">-</div><div id="statPaused" class="stat-hint">暫停 -</div></div><div class="stat"><div class="stat-label">偵測中</div><div id="statDetected" class="stat-value">-</div><div class="stat-hint">30 分鐘內</div></div><div class="stat"><div class="stat-label">累計失敗</div><div id="statFailures" class="stat-value">-</div><div class="stat-hint">連續失敗加總</div></div></div><section id="nextClassCard"></section><div class="panel mb14"><div class="toolbar"><div><h2>常用操作</h2><div class="small">核心操作。</div></div><div id="actionMsg" class="small"></div></div><div class="quick"><button id="forceAll">立即檢查全部</button><button id="reauthAll" class="secondary">全部重新登入</button><a id="homeworkQuickLink" class="button secondary" href="/admin/homework">作業截止倒數</a><a id="creditsQuickLink" class="button secondary" href="/admin/credits">學分狀態</a><a id="activityLink" class="button secondary" data-admin-only="1" href="/admin/activity">登入與檔案紀錄</a><button id="startAll" class="secondary">全部開始監控</button></div></div><div class="grid two"><section class="panel"><div class="toolbar"><h2>最近偵測到點名</h2><button class="secondary" data-switch="rollcall">打開點名</button></div><div id="detectedList" class="list"></div></section><section class="panel"><div class="toolbar"><h2>最近點名結果</h2><button class="secondary" data-switch="rollcall">查看全部</button></div><div id="recentResults" class="list"></div></section></div></section><section id="view-accounts" class="view"><div class="panel"><div class="toolbar"><div><h2>帳號管理</h2><div id="accountsSummary" class="small">載入中...</div></div><div class="toolbar-right"><button id="quickPromoteAdminBtn" class="button secondary" type="button" data-admin-only="1">設為管理員</button><button id="quickAddAccountBtn" class="button secondary" type="button" title="新增帳號" data-admin-only="1">＋ 新增帳號</button><input id="accountSearch" type="search" placeholder="搜尋帳號 / 姓名..."></div></div><div class="table-wrap"><table class="accounts-table"><thead><tr><th>狀態</th><th>帳號</th><th>權限</th><th>最後檢查</th><th>最後成功</th><th>近期點名</th><th>失敗</th><th>操作</th></tr></thead><tbody id="accountsBody"><tr><td colspan="7">載入中...</td></tr></tbody></table></div><!-- ACCOUNT_HOT_ADD_FEEDBACK_V1：在資料庫但沒在監控的帳號（管理員） --><div id="inactiveAccountsBox" class="inactive-box hidden-init"><div class="inactive-title">未在監控的帳號</div><div class="small mb8">這些帳號已存在資料庫，但目前沒有監控循環在跑（新增時登入失敗、或以 CLI 離線新增）。修正後按「啟動監控」重試，不必重啟服務。</div><div id="inactiveAccountsList" class="list"></div></div></div></section><section id="view-rollcall" class="view rollcall-view"><div class="panel rc-stats"><div class="toolbar"><div><h2>出席統計</h2><div class="small" id="attHint">統計所選期間內各課程點名累積成功率，並清楚標示最新一次點名狀態（重啟不會消失）。</div></div><div class="toolbar-right"><select id="attRange" aria-label="統計範圍"><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90" selected>近 90 天</option><option value="0">全部</option></select><button id="attReload" class="secondary" type="button">重新整理</button></div></div><div id="attSummary" class="grid cards" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px;"></div><div id="attBody"></div></div><section class="panel rc-detected"><div class="toolbar"><h2>目前偵測到點名</h2><button id="forceAllRollcall">立即檢查全部</button><button id="resetRollcalls" class="secondary" title="ROLLCALL_FORCE_RESET_V1：結束所有帳號進行中的點名等待（QR／數字／雷達），然後立即重新偵測一次" style="display:none">強制結束並重新偵測</button></div><div id="rollcallDetectedList" class="list"></div></section><section class="panel rc-results"><div class="toolbar"><h2>點名結果</h2><select id="historyAccountFilter"><option value="">全部帳號</option></select></div><div id="rollcallHistoryList" class="list"></div></section></section><section id="view-timetable" class="view"><div class="panel"><div class="toolbar"><div><h2>課表</h2><div class="small">查看課表，按「編輯課表」後可手動輸入。</div></div><div class="toolbar-right"><select id="timetableAccount"></select><button id="ttReload" class="secondary">重新整理</button><button id="ttEdit">編輯課表</button><button id="ttBack" class="secondary hidden-init">返回查看</button></div></div><div id="ttMain"></div></div></section><section id="view-materials" class="view"><div class="panel"><div class="toolbar"><div><h2>教材</h2><div id="filesSummary" class="small">開啟教材雲端硬碟。</div></div><a id="filesLink" class="button" href="/admin/files">打開雲端硬碟</a></div></div></section><section id="view-maintenance" class="view" data-admin-only="1"><div class="panel"><div class="toolbar"><h2>維護</h2><button id="refreshHealth" class="secondary">健康資訊</button></div><pre id="healthBox" class="health-pre">尚未讀取</pre><div class="quick mt12"><a id="logsLink" class="button secondary" href="/admin/activity">登入與檔案紀錄</a><button id="stopAll" class="danger">全部暫停</button></div></div></section></div></main><nav class="mobile-nav protected" id="mobileNav"><button data-view="overview">總覽</button><button data-view="accounts">帳號</button><button data-view="rollcall">點名</button><button data-view="timetable">課表</button><button id="mobileMore">更多</button></nav><div id="mobileSheet" class="mobile-sheet"><div class="sheet"><h3>更多功能</h3><div class="sheet-grid"><a id="mHomework" class="button secondary" href="/admin/homework">作業截止時間</a><a id="mFiles" class="button secondary" href="/admin/files">雲端硬碟</a><a class="button secondary" href="/admin/detection-schedule">點名排程</a><a id="mActivity" class="button secondary" data-admin-only="1" href="/admin/activity">登入/檔案紀錄</a><button id="mRefresh" class="secondary" type="button">重新整理</button><button id="mLogout" class="danger" type="button">登出</button></div></div></div><div id="historyModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div id="historyTitle" class="w760">點名紀錄</div><button id="closeHistory" class="icon">×</button></div><div id="historyBody" class="modal-body"></div></div></div><div id="unattendedModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div id="unattendedTitle" class="w760">未點到名冊</div><button id="closeUnattended" class="icon" type="button">×</button></div><div id="unattendedBody" class="modal-body"></div></div></div><div id="tkuNoticeModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div class="w760">校園網路登入提示</div><button id="closeTkuNotice" class="icon" type="button">×</button></div><div class="modal-body"><p>系統偵測到您目前透過<b>淡江大學校園網路</b>登入本系統。</p><p>為了資安考量，這次登入的工作階段（session）只會維持 <b>1 小時</b>，跟一般登入的 12 小時／7 天效期不同；逾時後系統會要求您重新登入，請留意尚未儲存的操作。</p><div style="margin-top:14px;display:flex;justify-content:flex-end"><button id="tkuNoticeOk" type="button">我知道了</button></div></div></div></div><div id="toast" class="toast"></div>
+<main><div class="protected"><section class="hero"><div class="hero-copy"><div class="hero-top"><span class="hero-kicker">管理</span><span id="lastUpdated" class="pill">尚未更新</span></div><h1 id="deskTitle">管理總覽</h1><div id="overviewHint" class="small">總覽、帳號、點名、課表、教材與維護。</div></div></section><nav class="tabs" aria-label="管理功能"><button id="railToggle" aria-expanded="true" aria-label="收合側欄">☰</button><button class="tab active" data-view="overview" aria-label="總覽"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg><span>總覽</span></button><button class="tab" data-view="accounts" aria-label="帳號管理"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 21V18Q2 14 9 14T16 18V21M13 7A4 4 0 1 1 5 7A4 4 0 1 1 13 7M17 4Q23 7 17 10M18 14Q22 15 22 20"/></svg><span>帳號管理</span></button><button class="tab" data-view="rollcall" aria-label="點名監控"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4H22V18H2ZM8 22H16M12 18V22M5 12H8L11 8 14 14 16 11H19"/></svg><span>點名監控</span></button><button class="tab" data-view="timetable" aria-label="課表"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7"/></svg><span>課表</span></button><button class="tab" data-view="materials" aria-label="教材"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21"/></svg><span>教材</span></button><button class="tab" data-view="maintenance" data-admin-only="1" aria-label="系統維護"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7H9M13 7H21M3 17H14M18 17H21M13 7A2 2 0 1 1 9 7A2 2 0 1 1 13 7M18 17A2 2 0 1 1 14 17A2 2 0 1 1 18 17"/></svg><span>系統維護</span></button></nav><section id="view-overview" class="view active"><div class="grid cards"><svg class="campus" aria-hidden="true" viewBox="0 0 180 100" fill="none">
+<circle cx="123" cy="37" r="25" fill="#ffba74"/>
+<path fill="#5369af" d="M0 95Q42 37 90 61T180 43V100H0"/>
+<path fill="#86a3e3" d="M63 99V54L93 40V99M101 100V24L112 15L123 24V100M125 100V61L174 49V100"/>
+<path fill="#344780" d="M93 40L102 49V100H93M114 24H123V100H114M162 52L174 49V99H162"/>
+<path stroke="#253767" stroke-width="6" stroke-dasharray="3 5" d="M69 63H93M69 75H93M130 69H162M130 80H162M108 44V88"/>
+<circle cx="111" cy="32" r="5" fill="#fff0d2"/><path stroke="#273360" d="M111 29V32L114 33"/>
+<path fill="#233461" d="M0 100Q23 79 44 86Q51 59 65 85Q100 77 129 94Q155 88 180 67V100"/>
+<path stroke="#c3d3ff" stroke-linecap="round" d="M45 32l5 2 4-4M58 22l4 2 3-3"/>
+</svg><div class="stat"><span class="deskIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 21V18Q2 14 9 14T16 18V21M13 7A4 4 0 1 1 5 7A4 4 0 1 1 13 7M17 4Q23 7 17 10M18 14Q22 15 22 20"/></svg></span><div class="stat-label">總帳號</div><div id="statTotal" class="stat-value">-</div><div class="stat-hint">目前載入</div></div><div class="stat"><span class="deskIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4H22V18H2ZM8 22H16M12 18V22M5 12H8L11 8 14 14 16 11H19"/></svg></span><div class="stat-label">運行中</div><div id="statRunning" class="stat-value">-</div><div id="statPaused" class="stat-hint">暫停 -</div></div><div class="stat"><span class="deskIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg></span><div class="stat-label">偵測中</div><div id="statDetected" class="stat-value">-</div><div class="stat-hint">30 分鐘內</div></div><div class="stat"><span class="deskIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7H9M13 7H21M3 17H14M18 17H21M13 7A2 2 0 1 1 9 7A2 2 0 1 1 13 7M18 17A2 2 0 1 1 14 17A2 2 0 1 1 18 17"/></svg></span><div class="stat-label">累計失敗</div><div id="statFailures" class="stat-value">-</div><div class="stat-hint">連續失敗加總</div></div></div>
+<div id="deskAlert" hidden><strong id="deskWarning"></strong><button id="deskReview" data-switch="accounts">查看帳號 →</button></div>
+<div class="deskGrid">
+<section class="panel"><div class="toolbar"><h2>帳號清單</h2><button class="secondary" data-switch="accounts">帳號管理 →</button></div>
+<div id="deskAccounts"></div></section>
+<section class="panel"><div class="toolbar"><h2>今日課表</h2><button class="secondary" data-switch="timetable">查看課表 →</button></div>
+<div id="deskToday"></div><section id="nextClassCard"></section></section>
+</div><div class="panel mb14"><div class="toolbar"><div><h2>常用操作</h2><div class="small">批次操作會影響所有可管理的帳號。</div></div><div id="actionMsg" class="small"></div></div><div class="quick"><button id="forceAll">立即檢查全部</button><button id="reauthAll" class="secondary">全部重新登入</button><a id="homeworkQuickLink" class="button secondary" href="/admin/homework">作業截止倒數</a><a id="creditsQuickLink" class="button secondary" href="/admin/credits">學分狀態</a><a id="activityLink" class="button secondary" data-admin-only="1" href="/admin/activity">登入與檔案紀錄</a><button id="startAll" class="secondary">全部開始監控</button></div></div><div class="grid two"><section class="panel"><div class="toolbar"><h2>最近偵測到點名</h2><button class="secondary" data-switch="rollcall">打開點名</button></div><div id="detectedList" class="list"></div></section><section class="panel"><div class="toolbar"><h2>最近點名結果</h2><button class="secondary" data-switch="rollcall">查看全部</button></div><div id="recentResults" class="list"></div></section></div></section><section id="view-accounts" class="view"><div class="panel"><div class="toolbar"><div><h2>帳號管理</h2><div id="accountsSummary" class="small">載入中...</div></div><div class="toolbar-right"><button id="directoryOptions" type="button" data-admin-only="1" aria-label="更多帳號操作" aria-controls="quickPromoteAdminBtn" aria-expanded="false">•••</button><button id="quickPromoteAdminBtn" class="button secondary" type="button" data-admin-only="1">設為管理員</button><button id="quickAddAccountBtn" class="button secondary" type="button" title="新增帳號" data-admin-only="1">＋ 新增帳號</button><select id="deskFilter" aria-label="篩選帳號狀態"><option value="">全部狀態</option><option value="failed">連續失敗</option><option value="running">運行中</option><option value="paused">暫停</option></select><input aria-label="搜尋帳號或姓名" id="accountSearch" type="search" placeholder="搜尋帳號 / 姓名..."></div></div><div class="table-wrap"><table class="accounts-table"><thead><tr><th>狀態</th><th>帳號</th><th>權限</th><th>最後檢查</th><th>最後成功</th><th>近期點名</th><th>失敗</th><th>操作</th></tr></thead><tbody id="accountsBody"><tr><td colspan="7">載入中...</td></tr></tbody></table></div><!-- ACCOUNT_HOT_ADD_FEEDBACK_V1：在資料庫但沒在監控的帳號（管理員） --><div id="inactiveAccountsBox" class="inactive-box hidden-init"><div class="inactive-title">未在監控的帳號</div><div class="small mb8">這些帳號已存在資料庫，但目前沒有監控循環在跑（新增時登入失敗、或以 CLI 離線新增）。修正後按「啟動監控」重試，不必重啟服務。</div><div id="inactiveAccountsList" class="list"></div></div></div></section><section id="view-rollcall" class="view rollcall-view">
+<div id="monitorBanner" class="directoryBanner"><div class="monitorLabel">點名監控</div><h2 id="monitorState">讀取中…</h2><div id="monitorCount">讀取中…</div></div>
+<div id="monitorViews" role="group" aria-label="點名資料">
+<button type="button" aria-pressed="true" data-monitor="results">點名紀錄</button>
+<button type="button" aria-pressed="false" data-monitor="stats">出席統計</button>
+<button type="button" id="historyTools" aria-expanded="false" aria-controls="monitorSearch historyAccountFilter">篩選</button>
+</div><div class="panel rc-stats"><div class="toolbar"><div><h2>出席統計</h2><div class="small" id="attHint">統計所選期間內各課程點名累積成功率，並清楚標示最新一次點名狀態（重啟不會消失）。</div></div><div class="toolbar-right"><select id="attRange" aria-label="統計範圍"><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90" selected>近 90 天</option><option value="0">全部</option></select><button id="attReload" class="secondary" type="button">重新整理</button></div></div><div id="attSummary" class="grid cards" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px;"></div><div id="attBody"></div></div><section class="panel rc-detected"><div class="toolbar"><h2>目前偵測到點名</h2><button id="forceAllRollcall">立即檢查全部</button><button id="resetRollcalls" class="secondary" title="ROLLCALL_FORCE_RESET_V1：結束所有帳號進行中的點名等待（QR／數字／雷達），然後立即重新偵測一次" style="display:none">強制結束並重新偵測</button></div><div id="rollcallDetectedList" class="list"></div></section><section class="panel rc-results"><div class="toolbar"><h2>點名結果</h2><select id="historyAccountFilter" aria-label="篩選帳號"><option value="">全部帳號</option></select></div><div id="monitorSearch"><button id="clearHistoryFilters" type="button">清除篩選</button><input type="search" id="courseQuery" placeholder="搜尋課程或帳號" aria-label="搜尋課程或帳號"><select id="resultKind" aria-label="篩選點名結果"><option value="">全部結果</option><option value="success">成功</option><option value="failed">未成功</option></select></div><div id="rollcallHistoryList" class="list"></div></section></section><section id="view-timetable" class="view"><div class="panel"><div class="toolbar"><div><h2>課表</h2><div class="small">查看課表，按「編輯課表」後可手動輸入。</div></div><div class="toolbar-right"><select id="timetableAccount"></select><button id="ttReload" class="secondary">重新整理</button><button id="ttEdit">編輯課表</button><button id="ttBack" class="secondary hidden-init">返回查看</button></div></div><div id="ttMain"></div></div></section><section id="view-materials" class="view"><div class="panel"><div class="toolbar"><div><h2>教材</h2><div id="filesSummary" class="small">開啟教材雲端硬碟。</div></div><a id="filesLink" class="button" href="/admin/files">打開雲端硬碟</a></div></div></section><section id="view-maintenance" class="view" data-admin-only="1"><div class="panel"><div class="toolbar"><h2>維護</h2><button id="refreshHealth" class="secondary">健康資訊</button></div><pre id="healthBox" class="health-pre">尚未讀取</pre><div class="quick mt12"><a id="logsLink" class="button secondary" href="/admin/activity">登入與檔案紀錄</a><button id="stopAll" class="danger">全部暫停</button></div></div></section></div></main><nav class="mobile-nav protected" id="mobileNav"><button data-view="overview">總覽</button><button data-view="accounts">帳號</button><button data-view="rollcall">點名</button><button data-view="timetable">課表</button><button id="mobileMore">更多</button></nav><div id="mobileSheet" class="mobile-sheet"><div class="sheet"><h3>更多功能</h3><div class="sheet-grid"><a id="mHomework" class="button secondary" href="/admin/homework">作業截止時間</a><a id="mFiles" class="button secondary" href="/admin/files">雲端硬碟</a><a class="button secondary" href="/admin/detection-schedule">點名排程</a><a id="mActivity" class="button secondary" data-admin-only="1" href="/admin/activity">登入/檔案紀錄</a><button id="mRefresh" class="secondary" type="button">重新整理</button><button id="mLogout" class="danger" type="button">登出</button></div></div></div><div id="historyModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div id="historyTitle" class="w760">點名紀錄</div><button id="closeHistory" class="icon">×</button></div><div id="historyBody" class="modal-body"></div></div></div><div id="unattendedModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div id="unattendedTitle" class="w760">未點到名冊</div><button id="closeUnattended" class="icon" type="button">×</button></div><div id="unattendedBody" class="modal-body"></div></div></div><div id="tkuNoticeModal" class="modal-backdrop"><div class="modal"><div class="modal-head"><div class="w760">校園網路登入提示</div><button id="closeTkuNotice" class="icon" type="button">×</button></div><div class="modal-body"><p>系統偵測到您目前透過<b>淡江大學校園網路</b>登入本系統。</p><p>為了資安考量，這次登入的工作階段（session）只會維持 <b>1 小時</b>，跟一般登入的 12 小時／7 天效期不同；逾時後系統會要求您重新登入，請留意尚未儲存的操作。</p><div style="margin-top:14px;display:flex;justify-content:flex-end"><button id="tkuNoticeOk" type="button">我知道了</button></div></div></div></div><div id="toast" class="toast"></div>
 <div id="addAccountModal" class="modal-backdrop">
   <div class="modal modal-520">
     <div class="modal-head"><div class="w760">新增帳號</div><button id="closeAddAccount" class="icon" type="button">×</button></div>
@@ -1933,7 +1994,9 @@ body.logged-in .item { border-radius: 10px; box-shadow: none; }
 (function(){'use strict';let status=null,entries=[],draft=[],view='overview',timer=null;
 /* ROLLCALL_HISTORY_SCROLL_V1（fix76）：點名紀錄一次最多顯示這麼多筆，其餘按「顯示更多」；
    清單本身有固定高度可上下捲動，紀錄再多也不會把整頁往下無限撐長。 */
-var historyShown=20,HISTORY_PAGE=20;/* ATT_COURSES_PAGE_V1：出席統計一次最多顯示 5 張課程卡，其餘用「顯示更多」展開。 */var attCoursesShown=5;const ATT_COURSES_PAGE=5;const PERIOD={1:['08:10','09:00'],2:['09:10','10:00'],3:['10:10','11:00'],4:['11:10','12:00'],5:['12:10','13:00'],6:['13:10','14:00'],7:['14:10','15:00'],8:['15:10','16:00'],9:['16:10','17:00'],10:['17:10','18:00']};const DAY={mon:'星期一',tue:'星期二',wed:'星期三',thu:'星期四',fri:'星期五',sat:'星期六',sun:'星期日'},ORDER={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};function q(id){return document.getElementById(id)}/* DASHBOARD_SAFE_BIND_V1：主腳本的 .onclick 綁定改走 qb()：元素不存在（被後續 patch 移除或改名）時回一顆未掛載的 button，讓賦值靜默略過，而不是 TypeError 讓整段主腳本（含 loadStatus／renderAll）中止。 過去 #refreshAll 只能用 CSS 隱藏就是這個原因。 */function qb(id){var el=document.getElementById(id);if(el)return el;try{console.warn('[dashboard] missing element #'+id+' (binding skipped)')}catch(_){}return document.createElement('button')}function token(){return''}function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}function safeHttpUrl(v){/*URL_SAFETY_SHARED_V1:委派給共用模組url-safety.js(inject_theme保證排在本頁inline script之前)，原本這裡跟health.html/dashboard-live-alerts.js/rollcall-pending-fab.js各自抄一份一樣的邏輯*/return window.TronclassUrlSafety?window.TronclassUrlSafety.safeHttpUrl(v):''}function toast(t,ok=true){const el=q('toast');el.textContent=t;el.className='toast visible '+(ok?'ok':'bad');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('visible'),3200)}function withToken(path){return path}async function parseResponse(res){const b=await res.json().catch(()=>({}));if(!res.ok){/* VIEWER_ROLE_V1：唯讀帳號的 403 顯示中文說明而非錯誤碼 */const e=new Error((b.error==='viewer_read_only'&&b.message)||b.error||('HTTP '+res.status));e.status=res.status;e.code=b.error||'';throw e}return b}async function api(path,opts={}){opts=opts||{};opts.credentials=opts.credentials||'same-origin';opts.cache=opts.cache||'no-store';return fetch(path,opts).then(parseResponse)}/* LOGIN_PAGE_STANDALONE_V1：Dashboard 內沒有登入卡；session 失效一律導回登入頁（帶 next）。 */function showLogin(msg){document.body.classList.remove('logged-in','auth-ok','dash-auth-ok');document.documentElement.classList.remove('tron-auth-ok','tron-auth-pending','dash-auth-ok');document.documentElement.classList.add('tron-auth-logged-out');window.__tronAuthState='out';if(window.__tronLoginRedirecting)return;window.__tronLoginRedirecting=true;try{var u=new URL('/admin',location.origin);var cur=location.pathname+location.search+location.hash;if(cur&&cur!=='/admin'&&cur!=='/admin/')u.searchParams.set('next',cur);u.searchParams.set('v','sessionexpired'+Date.now());location.replace(u.pathname+u.search)}catch(_){location.replace('/admin')}}function showApp(acct){document.body.classList.add('logged-in','auth-ok','dash-auth-ok');document.documentElement.classList.remove('tron-auth-pending','tron-auth-logged-out');document.documentElement.classList.add('tron-auth-ok','dash-auth-ok');window.__tronAuthState='ok';q('brandSub').textContent=acct||'管理中心';syncLinks()}function login(ev){return window.tronAuth&&typeof window.tronAuth.login==='function'?window.tronAuth.login(ev):undefined}function logout(){if(window.tronAuth&&typeof window.tronAuth.logout==='function')return window.tronAuth.logout();fetch('/admin/logout',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'manual'}).catch(function(){}).then(function(){location.replace('/admin')})}function syncLinks(){[['meLink','mMe'],['filesLink','mFiles'],['activityLink','mActivity'],['logsLink','mLogs']].forEach(function(group){var target=group[0]==='meLink'?'/admin/me':group[0]==='filesLink'?'/admin/files':'/admin/activity';group.forEach(function(id){var el=q(id);if(el)el.href=withToken(target)})})}/* STATUS_SLIM_V1：/admin/api/status 是全站最常打的 API。只有「點名」分頁需要完整 30 筆歷史；
+const narrowMonitor=matchMedia('(max-width:820px)');
+function historyStep(){return narrowMonitor.matches?5:20}
+let historyShown=historyStep();/* ATT_COURSES_PAGE_V1：出席統計一次最多顯示 5 張課程卡，其餘用「顯示更多」展開。 */var attCoursesShown=5;const ATT_COURSES_PAGE=5;const PERIOD={1:['08:10','09:00'],2:['09:10','10:00'],3:['10:10','11:00'],4:['11:10','12:00'],5:['12:10','13:00'],6:['13:10','14:00'],7:['14:10','15:00'],8:['15:10','16:00'],9:['16:10','17:00'],10:['17:10','18:00']};const DAY={mon:'星期一',tue:'星期二',wed:'星期三',thu:'星期四',fri:'星期五',sat:'星期六',sun:'星期日'},ORDER={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};function q(id){return document.getElementById(id)}/* DASHBOARD_SAFE_BIND_V1：主腳本的 .onclick 綁定改走 qb()：元素不存在（被後續 patch 移除或改名）時回一顆未掛載的 button，讓賦值靜默略過，而不是 TypeError 讓整段主腳本（含 loadStatus／renderAll）中止。 過去 #refreshAll 只能用 CSS 隱藏就是這個原因。 */function qb(id){var el=document.getElementById(id);if(el)return el;try{console.warn('[dashboard] missing element #'+id+' (binding skipped)')}catch(_){}return document.createElement('button')}function token(){return''}function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}function safeHttpUrl(v){/*URL_SAFETY_SHARED_V1:委派給共用模組url-safety.js(inject_theme保證排在本頁inline script之前)，原本這裡跟health.html/dashboard-live-alerts.js/rollcall-pending-fab.js各自抄一份一樣的邏輯*/return window.TronclassUrlSafety?window.TronclassUrlSafety.safeHttpUrl(v):''}function toast(t,ok=true){const el=q('toast');el.textContent=t;el.className='toast visible '+(ok?'ok':'bad');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('visible'),3200)}function withToken(path){return path}async function parseResponse(res){const b=await res.json().catch(()=>({}));if(!res.ok){/* VIEWER_ROLE_V1：唯讀帳號的 403 顯示中文說明而非錯誤碼 */const e=new Error((b.error==='viewer_read_only'&&b.message)||b.error||('HTTP '+res.status));e.status=res.status;e.code=b.error||'';throw e}return b}async function api(path,opts={}){opts=opts||{};opts.credentials=opts.credentials||'same-origin';opts.cache=opts.cache||'no-store';return fetch(path,opts).then(parseResponse)}/* LOGIN_PAGE_STANDALONE_V1：Dashboard 內沒有登入卡；session 失效一律導回登入頁（帶 next）。 */function showLogin(msg){document.body.classList.remove('logged-in','auth-ok','dash-auth-ok');document.documentElement.classList.remove('tron-auth-ok','tron-auth-pending','dash-auth-ok');document.documentElement.classList.add('tron-auth-logged-out');window.__tronAuthState='out';if(window.__tronLoginRedirecting)return;window.__tronLoginRedirecting=true;try{var u=new URL('/admin',location.origin);var cur=location.pathname+location.search+location.hash;if(cur&&cur!=='/admin'&&cur!=='/admin/')u.searchParams.set('next',cur);u.searchParams.set('v','sessionexpired'+Date.now());location.replace(u.pathname+u.search)}catch(_){location.replace('/admin')}}function showApp(acct){document.body.classList.add('logged-in','auth-ok','dash-auth-ok');document.documentElement.classList.remove('tron-auth-pending','tron-auth-logged-out');document.documentElement.classList.add('tron-auth-ok','dash-auth-ok');window.__tronAuthState='ok';q('brandSub').textContent=acct||'管理中心';syncLinks()}function login(ev){return window.tronAuth&&typeof window.tronAuth.login==='function'?window.tronAuth.login(ev):undefined}function logout(){if(window.tronAuth&&typeof window.tronAuth.logout==='function')return window.tronAuth.logout();fetch('/admin/logout',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'manual'}).catch(function(){}).then(function(){location.replace('/admin')})}function syncLinks(){[['meLink','mMe'],['filesLink','mFiles'],['activityLink','mActivity'],['logsLink','mLogs']].forEach(function(group){var target=group[0]==='meLink'?'/admin/me':group[0]==='filesLink'?'/admin/files':'/admin/activity';group.forEach(function(id){var el=q(id);if(el)el.href=withToken(target)})})}/* STATUS_SLIM_V1：/admin/api/status 是全站最常打的 API。只有「點名」分頁需要完整 30 筆歷史；
    總覽只畫 8 筆；其他分頁完全不需要。依目前分頁決定查詢參數，12 個帳號時 payload 約縮 70%。 */
 function statusHistoryQuery(withHistory){if(withHistory===false)return '?include_history=false';var v=(typeof view==='string')?view:'overview';if(v==='rollcall')return '';if(v==='overview'||!status)return '?history_limit=8';return '?include_history=false'}
 async function fetchStatusSlim(withHistory){var hq=statusHistoryQuery(withHistory);var st=await api('/admin/api/status'+hq,{cache:'no-store'});if(st&&typeof st==='object'){try{Object.defineProperty(st,'__fullHistory',{value:hq==='',enumerable:false})}catch(_){}}return st}
@@ -1943,9 +2006,136 @@ async function loadStatus(withHistory){try{/* STATUS_SLIM_V1：精簡回應（�
    __tronTryRefresh），成功就重抓；失敗才導回登入頁。不再需要 200/500ms 的盲目重試。 */
 try{var refreshed=false;if(typeof window.__tronTryRefresh==='function'){try{refreshed=!!(await window.__tronTryRefresh())}catch(_){refreshed=false}}
 if(refreshed){status=await fetchStatusSlim(withHistory);if(status&&status.must_change_password){location.replace('/admin/password?first=1');return}showApp(status.current_account_id);renderAll();maybeShowTkuNotice();return}
-showLogin('登入狀態失效，請重新登入。')}catch(retryErr){if(retryErr.status===401){showLogin('登入狀態失效，請重新登入。')}else toast(retryErr.message||'讀取狀態失敗',false)}}else toast(e.message||'讀取狀態失敗',false)}}function acctList(){return(status&&status.accounts)||[]}function detected(){/*ROLLCALL_DETECT_SHARED_V1:分組/完成判斷交給rollcall-detect.js(inject_theme保證排在本頁inline script之前)，原本這裡的recent()/done()/detected()已收進共用模組，避免跟rollcall-pending-fab.js、health.html三邊各自維護一份、悄悄分岔*/return window.TronclassRollcallDetect?window.TronclassRollcallDetect.detect(acctList(),{windowSecs:1800}):[]}function histories(){const out=[];acctList().forEach(a=>(a.rollcall_history||[]).forEach(h=>out.push(Object.assign({account_id:a.account_id},h))));return out.sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0))}function fmt(ts){if(!ts)return'尚未';return new Date(Number(ts)*1000).toLocaleString()}function renderStats(){const a=acctList(),run=a.filter(x=>x.is_running).length,det=detected().length,fail=a.reduce((s,x)=>s+Number(x.consecutive_failures||0),0);q('statTotal').textContent=a.length;/* REST_DAY_STAT_CARD_V1：休息日（週末／國定假日／寒暑假）沒有自動偵測，第二張卡直接顯示 */const restReason=status&&status.rest_day;const runCard=q('statRunning').closest('.stat');if(runCard)runCard.classList.toggle('rest-day',!!restReason);const runLabel=runCard?runCard.querySelector('.stat-label'):null;if(restReason){if(runLabel)runLabel.textContent='自動偵測';q('statRunning').textContent='未啟動';q('statPaused').textContent='今天是'+restReason+'・'+run+' 個帳號待上課日恢復'}else{if(runLabel)runLabel.textContent='運行中';q('statRunning').textContent=run;q('statPaused').textContent='暫停 '+(a.length-run)}q('statDetected').textContent=det;q('statFailures').textContent=fail;q('lastUpdated').textContent='更新：'+new Date().toLocaleTimeString();/* REST_DAY_NO_POLL_V1：休息日狀態不在總覽提示顯示（可到設定 → 其他設定 → 休息日與寒暑假查看） */}function renderDetected(id,opts){opts=opts||{};const el=q(id),items=detected();el.innerHTML=items.length?items.map(it=>{/* STUCK_ACCOUNT_RESTART_V1：opts.showAccounts 時列出這場點名裡的每個帳號，卡住（未送出）的帳號旁直接放「重啟監控」，不用切去帳號分頁找同一個帳號 */const accountsHtml=opts.showAccounts?('<div class="item-accounts">'+it.accounts.map(function(accId){const acct=acctList().find(function(x){return x.account_id===accId});const done=window.TronclassRollcallDetect?window.TronclassRollcallDetect.accountDone(acct,it.rid):false;const canRestart=!!(status&&status.is_admin&&!done);return'<div class="item-account-row"><span class="pill '+(done?'good':'warn')+'">'+esc(accId)+(done?' 已送出':' 未送出')+'</span>'+(canRestart?'<button class="secondary" data-action="restart_monitor" data-account="'+esc(accId)+'" title="若這個帳號卡在這場點名（例如數字碼／QR Code 都還沒過期，卻一直沒送出），按這個會中止卡住的流程並重新登入、重新偵測">重啟監控</button>':'')+'</div>'}).join('')+'</div>'):'';return'<div class="item"><div class="item-top"><span>'+esc(it.course)+' #'+esc(it.rid||'-')+'</span><span class="pill warn">'+it.accounts.length+' 帳號</span></div><div class="item-meta">完成 '+it.done+'/'+it.total+'</div>'+accountsHtml+(safeHttpUrl(it.url)?'<div class="item-footer"><a class="button secondary" href="'+esc(safeHttpUrl(it.url))+'" target="_blank" rel="noopener noreferrer">開啟點名頁</a></div>':'')+'</div>'}).join(''):'<div class="empty">目前沒有進行中的點名。</div>'}function renderRecent(){const list=histories().slice(0,8);q('recentResults').innerHTML=list.length?list.map(h=>'<div class="item"><div class="item-top"><span>'+esc(h.course_name||'-')+'</span><span class="pill '+(h.success?'good':'bad')+'">'+(h.success?'成功':'未成功')+'</span></div><div class="item-meta">'+esc(h.account_id)+'｜'+fmt(h.timestamp)+'</div></div>').join(''):'<div class="empty">目前沒有近期點名紀錄。</div>'}/* ACCOUNTS_TABLE_COURSE_OVERFLOW_V1：課程名稱長短不一，之前直接塞進儲存格，遇到長課程名會把這一欄撐很寬、擠壞整張表（auto table layout 下，欄寬取決於
+showLogin('登入狀態失效，請重新登入。')}catch(retryErr){if(retryErr.status===401){showLogin('登入狀態失效，請重新登入。')}else toast(retryErr.message||'讀取狀態失敗',false)}}else toast(e.message||'讀取狀態失敗',false)}}function acctList(){return(status&&status.accounts)||[]}function detected(){/*ROLLCALL_DETECT_SHARED_V1:分組/完成判斷交給rollcall-detect.js(inject_theme保證排在本頁inline script之前)，原本這裡的recent()/done()/detected()已收進共用模組，避免跟rollcall-pending-fab.js、health.html三邊各自維護一份、悄悄分岔*/return window.TronclassRollcallDetect?window.TronclassRollcallDetect.detect(acctList(),{windowSecs:1800}):[]}function histories(){const out=[];acctList().forEach(a=>(a.rollcall_history||[]).forEach(h=>out.push(Object.assign({account_id:a.account_id},h))));return out.sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0))}function fmt(ts){if(!ts)return'尚未';return new Date(Number(ts)*1000).toLocaleString()}
+function needsReview(a){return Number(a.consecutive_failures)>0}
+function renderDesk(accounts){
+  const failed=accounts.filter(needsReview);
+  q('deskAlert').hidden=!failed.length;
+  q('deskWarning').textContent=failed.length+' 個帳號有連續失敗紀錄';
+  const rows=failed.concat(accounts.filter(a=>!needsReview(a))).slice(0,5);
+  q('deskAccounts').innerHTML=rows.map(a=>{
+    const name=a.user_name||a.username||a.account_id||'—';
+    const label=needsReview(a)?'失敗 '+Number(a.consecutive_failures)+' 次':a.is_running?'運行中':'暫停';
+    return '<div class="deskRow"><b>'+esc(name)+'</b><span class="pill '+(needsReview(a)?'bad':a.is_running?'good':'')+'">'+label+'</span></div>';
+  }).join('')||'目前沒有帳號';
+}
+q('deskFilter').onchange=renderAccounts;
+q('deskReview').onclick=()=>{
+  q('accountSearch').value='';
+  q('deskFilter').value='failed';
+  renderAccounts();
+};
+q('railToggle').onclick=function(){
+  const compact=document.body.classList.toggle('deskCompact');
+  this.setAttribute('aria-expanded',String(!compact));
+  this.setAttribute('aria-label',compact?'展開側欄':'收合側欄');
+};
+function renderStats(){renderDesk(acctList());const a=acctList(),run=a.filter(x=>x.is_running).length,det=detected().length,fail=a.reduce((s,x)=>s+Number(x.consecutive_failures||0),0);q('statTotal').textContent=a.length;/* REST_DAY_STAT_CARD_V1：休息日（週末／國定假日／寒暑假）沒有自動偵測，第二張卡直接顯示 */const restReason=status&&status.rest_day;const runCard=q('statRunning').closest('.stat');if(runCard)runCard.classList.toggle('rest-day',!!restReason);const runLabel=runCard?runCard.querySelector('.stat-label'):null;if(restReason){if(runLabel)runLabel.textContent='自動偵測';q('statRunning').textContent='未啟動';q('statPaused').textContent='今天是'+restReason+'・'+run+' 個帳號待上課日恢復'}else{if(runLabel)runLabel.textContent='運行中';q('statRunning').textContent=run;q('statPaused').textContent='暫停 '+(a.length-run)}q('statDetected').textContent=det;q('statFailures').textContent=fail;q('lastUpdated').textContent='更新：'+new Date().toLocaleTimeString();/* REST_DAY_NO_POLL_V1：休息日狀態不在總覽提示顯示（可到設定 → 其他設定 → 休息日與寒暑假查看） */}function rollcallEntry(account,session){
+  if(!account || !session.rid || !account.last_detected_url)return null;
+  const href=safeHttpUrl(account.last_detected_url);
+  if(!href)return null;
+  const url=new URL(href);
+  if(url.searchParams.get('rollcall_id')!==String(session.rid) ||
+     url.searchParams.get('account_id')!==String(account.account_id))return null;
+  const path=url.pathname.split('/').filter(Boolean).pop();
+  const label=path==='number'?'輸入數字':path==='scanner'?'掃描 QR Code':path==='radar'?'定位點名':'前往點名';
+  const name=account.user_name||account.username||account.account_id;
+  const link='<a class="rollEntry" href="'+esc(href)+'" aria-label="'+esc(session.course+' · '+name+' · '+label)+'">'+label+'</a>';
+  return {link,name};
+}
+function renderDetected(id,opts){opts=opts||{};const el=q(id),items=detected();
+if(id==='rollcallDetectedList'){
+  const pending=items.reduce((n,it)=>n+Math.max(0,it.total-it.done),0);
+  q('monitorState').textContent=!items.length?'目前沒有點名':pending?pending+' 個帳號待送出':'已全部送出';
+  q('monitorCount').textContent=acctList().filter(a=>a.is_running).length+' 個帳號監控中'+(items.length?' · '+items.length+' 場點名':'');
+}
+const openGroups=new Set(Array.from(el.querySelectorAll('details[open]'),d=>d.dataset.group));
+el.innerHTML=items.length?items.map(it=>{/* STUCK_ACCOUNT_RESTART_V1：opts.showAccounts 時列出這場點名裡的每個帳號，卡住（未送出）的帳號旁直接放「重啟監控」，不用切去帳號分頁找同一個帳號 */const mobileSession=opts.showAccounts && matchMedia('(max-width:820px)').matches;
+let firstEntry=null;
+let accountsHtml=opts.showAccounts?('<div class="item-accounts">'+it.accounts.map(function(accId){const acct=acctList().find(function(x){return x.account_id===accId});const done=window.TronclassRollcallDetect?window.TronclassRollcallDetect.accountDone(acct,it.rid):false;const canRestart=!!(status&&status.is_admin&&!done);
+const entry=mobileSession&&!done?rollcallEntry(acct,it):null;
+if(entry&&!firstEntry)firstEntry=entry;
+return'<div class="item-account-row"><span class="pill '+(done?'good':'warn')+'">'+esc(accId)+(done?' 已送出':' 未送出')+'</span>'+(entry&&it.accounts.length>1?entry.link:'')+(canRestart?'<button class="secondary" data-action="restart_monitor" data-account="'+esc(accId)+'" title="若這個帳號卡在這場點名（例如數字碼／QR Code 都還沒過期，卻一直沒送出），按這個會中止卡住的流程並重新登入、重新偵測">重啟監控</button>':'')+'</div>'}).join('')+'</div>'):'';
+if(mobileSession && it.accounts.length){
+  const group=esc(String(it.key||it.rid||it.course));
+  const owner=firstEntry&&it.accounts.length>1?' · '+esc(firstEntry.name):'';
+  const hint=!firstEntry&&it.done<it.total?'<small>暫無可用的點名連結</small>':'';
+  return '<div class="item sessionLine">'+
+    '<details class="monitorGroup" data-group="'+group+'"'+(openGroups.has(group)?' open':'')+'>'+
+    '<summary><span>'+esc(it.course||'未命名課程')+'<small>'+it.done+' / '+it.total+' 已送出'+owner+'</small>'+hint+'</span></summary>'+
+    '<div class="groupCode">點名 #'+esc(it.rid||'-')+'</div>'+accountsHtml+'</details>'+
+    (firstEntry?firstEntry.link:'')+'</div>';
+}
+return'<div class="item"><div class="item-top"><span>'+esc(it.course)+' #'+esc(it.rid||'-')+'</span><span class="pill warn">'+it.accounts.length+' 帳號</span></div><div class="item-meta">完成 '+it.done+'/'+it.total+'</div>'+accountsHtml+(safeHttpUrl(it.url)?'<div class="item-footer"><a class="button secondary" href="'+esc(safeHttpUrl(it.url))+'" target="_blank" rel="noopener noreferrer">開啟點名頁</a></div>':'')+'</div>'}).join(''):'<div class="empty">目前沒有進行中的點名。</div>'}function renderRecent(){const list=histories().slice(0,8);q('recentResults').innerHTML=list.length?list.map(h=>'<div class="item"><div class="item-top"><span>'+esc(h.course_name||'-')+'</span><span class="pill '+(h.success?'good':'bad')+'">'+(h.success?'成功':'未成功')+'</span></div><div class="item-meta">'+esc(h.account_id)+'｜'+fmt(h.timestamp)+'</div></div>').join(''):'<div class="empty">目前沒有近期點名紀錄。</div>'}/* ACCOUNTS_TABLE_COURSE_OVERFLOW_V1：課程名稱長短不一，之前直接塞進儲存格，遇到長課程名會把這一欄撐很寬、擠壞整張表（auto table layout 下，欄寬取決於
  內容最寬的那一格）。改成外面包一層有 max-width + 超出省略號的 span，並用 title 屬性在 hover 時顯示完整課程名，欄寬就不會再被撐爆。*//* ACCOUNTS_COURSE_MAX_CHARS_V1：課程名稱只顯示前 N 個字，超過的以「…」結尾；完整名稱放在 title（hover 可見）。N 可依需要調整。 */
-var ACCOUNTS_COURSE_MAX_CHARS=10;function courseCell(text){var full=String(text==null?'':text);var chars=Array.from(full);var shown=chars.length>ACCOUNTS_COURSE_MAX_CHARS?chars.slice(0,ACCOUNTS_COURSE_MAX_CHARS).join('')+'…':full;return '<span class="cell-ellipsis" title="'+esc(full)+'">'+esc(shown)+'</span>'}function renderAccounts(){let arr=acctList(),needle=q('accountSearch').value.trim().toLowerCase();if(needle)arr=arr.filter(a=>((a.account_id||'')+' '+(a.user_name||a.username||'')).toLowerCase().includes(needle));q('accountsSummary').textContent='顯示 '+arr.length+' / '+acctList().length+' 個帳號';q('accountsBody').innerHTML=arr.map(a=>'<tr><td><span class="pill '+(a.is_running?'good':'bad')+'">'+(a.is_running?'運行中':'暫停')+'</span></td><td><b>'+esc(a.account_id)+'</b><div class="small">'+esc((a.user_name||a.username||'') === a.account_id ? '' : (a.user_name||a.username||''))+'</div></td><td><span class="pill '+(a.account_admin?'good':'')+'">'+(a.account_admin?'管理員':a.account_viewer?'檢視者':'一般帳號')+'</span></td><td>'+fmt(a.last_poll_timestamp)+'</td><td>'+courseCell(a.last_success_course||'尚未')+'</td><td>'+courseCell(a.last_detected_course||'尚無近期偵測')+'</td><td>'+esc(a.consecutive_failures||0)+failureHint(a)+reauthHint(a)+'</td><td><div class="actions-cell"><button data-action="force" data-account="'+esc(a.account_id)+'">檢查</button><button class="secondary" data-action="reauth" data-account="'+esc(a.account_id)+'">重登</button>'+'<button class="secondary" data-action="'+(a.is_running?'stop':'start')+'" data-account="'+esc(a.account_id)+'">'+(a.is_running?'暫停':'恢復')+'</button>'+(status&&status.is_admin?'<button class="secondary" data-action="'+(a.account_admin?'unset_admin':'set_admin')+'" data-account="'+esc(a.account_id)+'">'+(a.account_admin?'取消管理員':'設為管理員')+'</button>':'')+(status&&status.is_admin&&!a.account_viewer?'<button class="secondary" data-action="set_password" data-account="'+esc(a.account_id)+'">改密碼</button>':'')+(status&&status.is_admin&&!a.account_admin?'<button class="secondary" data-action="'+(a.account_viewer?'unset_viewer':'set_viewer')+'" data-account="'+esc(a.account_id)+'">'+(a.account_viewer?'取消檢視者':'設為檢視者')+'</button>':'')+(status&&status.is_admin?'<button class="secondary" data-action="reset_password" data-account="'+esc(a.account_id)+'">重製密碼</button>':'')+'</div></td></tr>').join('')||'<tr><td colspan="8">沒有帳號</td></tr>';renderInactiveAccounts()}/* FAILURE_DIAGNOSIS_V1：連續失敗欄下方顯示分類與自助建議（成功後後端會清空） */function failureHint(a){const d=a&&a.last_failure;if(!d||!Number(a.consecutive_failures||0))return'';return'<div class="small fail-hint"><b>'+esc(d.label||'')+'</b><div>'+esc(d.advice||'')+'</div>'+(d.message?'<div class="fail-msg">'+esc(d.message)+'</div>':'')+'</div>'}/* REAUTH_VISIBLE_V1：連續失敗欄下方顯示最近一次重新認證（自動／手動）的時間與結果 */function reauthHint(a){const r=a&&a.last_reauth;if(!r||!r.at)return'';const ok=!!r.ok;const who=r.trigger==='auto'?'自動重登':'手動重登';return'<div class="small reauth-hint '+(ok?'reauth-ok':'reauth-bad')+'"><span class="pill '+(ok?'good':'bad')+'">'+who+(ok?'成功':'失敗')+'</span> '+esc(fmt(r.at))+(!ok&&r.message?'<div class="reauth-msg">'+esc(r.message)+'</div>':'')+'</div>'}/* ACCOUNT_HOT_ADD_FEEDBACK_V1 */function renderInactiveAccounts(){const box=q('inactiveAccountsBox'),list=q('inactiveAccountsList');if(!box||!list)return;const items=(status&&status.is_admin&&Array.isArray(status.inactive_accounts))?status.inactive_accounts:[];if(!items.length){box.classList.add('hidden-init');list.innerHTML='';return}box.classList.remove('hidden-init');list.innerHTML=items.map(it=>{/* VIEWER_NO_SCHOOL_API_V1：檢視者依設計不監控，顯示中性徽章與「取消檢視者」 */if(it.is_viewer){return'<div class="item"><div class="item-top"><span><b>'+esc(it.account_id)+'</b> <span class="small">'+esc(it.username||'')+'｜'+esc(it.provider||'')+'</span></span><span class="pill">檢視者（不監控）</span></div><div class="item-meta">此帳號為唯讀檢視者：不登入學校系統、不做點名監控。取消檢視者後需按「啟動監控」或重啟服務才會開始監控。</div><button class="secondary" data-action="unset_viewer" data-account="'+esc(it.account_id)+'">取消檢視者</button></div>'}return'<div class="item"><div class="item-top"><span><b>'+esc(it.account_id)+'</b> <span class="small">'+esc(it.username||'')+'｜'+esc(it.provider||'')+'</span></span><span class="pill bad">未監控</span></div><div class="item-meta meta-bad">'+(it.diagnosis?'<b>'+esc(it.diagnosis.label||'')+'</b>｜'+esc(it.diagnosis.advice||'')+'<br>':'')+esc(it.last_error||'尚未嘗試啟動（例如以 CLI 新增後尚未啟動）')+'</div><button data-action="start_monitor" data-account="'+esc(it.account_id)+'">啟動監控</button></div>'}).join('')}/* ROLLCALL_ATTENDANCE_V1（fix66）：出席統計。資料來源＝/admin/api/rollcalls/stats
+var ACCOUNTS_COURSE_MAX_CHARS=10;function courseCell(text){var full=String(text==null?'':text);var chars=Array.from(full);var shown=chars.length>ACCOUNTS_COURSE_MAX_CHARS?chars.slice(0,ACCOUNTS_COURSE_MAX_CHARS).join('')+'…':full;return '<span class="cell-ellipsis" title="'+esc(full)+'">'+esc(shown)+'</span>'}const directoryOptions=q('directoryOptions');
+function closeDirectoryOptions(){
+  directoryOptions.setAttribute('aria-expanded','false');
+}
+directoryOptions.addEventListener('click',()=>{
+  const visible=directoryOptions.getAttribute('aria-expanded')==='true';
+  directoryOptions.setAttribute('aria-expanded',String(!visible));
+});
+document.addEventListener('click',event=>{
+  if(!directoryOptions.contains(event.target))closeDirectoryOptions();
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && directoryOptions.getAttribute('aria-expanded')==='true'){
+    closeDirectoryOptions();
+    directoryOptions.focus();
+  }
+});
+const directoryBanner=q('accountsSummary').parentElement;
+directoryBanner.classList.add('directoryBanner');
+directoryBanner.appendChild(document.querySelector('#view-overview .campus').cloneNode(true));
+function revealAccount(button){
+  const row=button.closest('tr');
+  requestAnimationFrame(()=>{
+    if(row.isConnected)row.scrollIntoView({block:'nearest',behavior:'instant'});
+  });
+}
+const openProfiles=new Set();
+q('accountsBody').addEventListener('click',event=>{
+  const trigger=event.target.closest('.profileTrigger');
+  if(!trigger)return;
+  const id=trigger.dataset.account;
+  const opening=!openProfiles.has(id);
+  if(opening)openProfiles.add(id);
+  else openProfiles.delete(id);
+  trigger.setAttribute('aria-expanded',String(opening));
+  trigger.closest('tr').classList.toggle('profileOpen',opening);
+  if(opening)revealAccount(trigger);
+});
+function profileTrigger(a){
+  const id=String(a.account_id), name=a.user_name||a.username||id;
+  const initial=Array.from(name.trim())[0]||'•';
+  const role=a.account_admin?'管理員':a.account_viewer?'檢視者':'';
+  const state=needsReview(a)?'失敗 '+Number(a.consecutive_failures)+' 次':a.is_running?'運行中':'已暫停';
+  const tone=needsReview(a)?'issue':a.is_running?'online':'idle';
+  return '<button type="button" class="profileTrigger '+tone+'" data-account="'+esc(id)+'" aria-expanded="'+openProfiles.has(id)+'">'+
+    '<span class="monogram" aria-hidden="true">'+esc(initial)+'</span><span class="identity">'+esc(name)+
+    '<small>'+esc([name!==id?id:'',role].filter(Boolean).join(' · '))+'</small></span>'+
+    '<span class="profileState">'+state+'</span></button>';
+}
+let expandedAccount=null;
+q('accountsBody').addEventListener('click', event=>{
+  const toggle=event.target.closest('.accountMore');
+  if(!toggle)return;
+  const open=toggle.getAttribute('aria-expanded')!=='true';
+  expandedAccount=open?toggle.dataset.account:null;
+  if(open)revealAccount(toggle);
+  q('accountsBody').querySelectorAll('.accountMore').forEach(button=>{
+    button.setAttribute('aria-expanded',String(open && button===toggle));
+  });
+});
+function accountMore(a){
+  if(!status || !status.is_admin)return '';
+  return '<button type="button" class="accountMore secondary" data-account="'+esc(a.account_id)+
+    '" aria-expanded="'+(expandedAccount===String(a.account_id))+'" aria-label="'+esc(a.account_id)+' 的更多操作">更多</button>';
+}
+function renderAccounts(){let arr=acctList(),needle=q('accountSearch').value.trim().toLowerCase();const filter=q('deskFilter').value;
+if(filter)arr=arr.filter(a=>filter==='failed'?needsReview(a):Boolean(a.is_running)===(filter==='running'));
+if(needle)arr=arr.filter(a=>((a.account_id||'')+' '+(a.user_name||a.username||'')).toLowerCase().includes(needle));q('accountsSummary').textContent=filter||needle?'符合條件 '+arr.length+' / '+acctList().length+' 個帳號':acctList().length+' 個帳號 · '+acctList().filter(a=>a.is_running).length+' 個運行中';q('accountsBody').innerHTML=arr.map(a=>'<tr class="'+(openProfiles.has(String(a.account_id))?'profileOpen':'')+'"><td><span class="pill '+(a.is_running?'good':'bad')+'">'+(a.is_running?'運行中':'暫停')+'</span></td><td>'+profileTrigger(a)+'<b>'+esc(a.account_id)+'</b><div class="small">'+esc((a.user_name||a.username||'') === a.account_id ? '' : (a.user_name||a.username||''))+'</div></td><td><span class="pill '+(a.account_admin?'good':'')+'">'+(a.account_admin?'管理員':a.account_viewer?'檢視者':'一般帳號')+'</span></td><td>'+fmt(a.last_poll_timestamp)+'</td><td>'+courseCell(a.last_success_course||'尚未')+'</td><td>'+courseCell(a.last_detected_course||'尚無近期偵測')+'</td><td>'+esc(a.consecutive_failures||0)+failureHint(a)+reauthHint(a)+'</td><td><div class="actions-cell"><button data-action="force" data-account="'+esc(a.account_id)+'">檢查</button><button class="secondary" data-action="reauth" data-account="'+esc(a.account_id)+'">重登</button>'+'<button class="secondary" data-action="'+(a.is_running?'stop':'start')+'" data-account="'+esc(a.account_id)+'">'+(a.is_running?'暫停':'恢復')+'</button>'+accountMore(a)+(status&&status.is_admin?'<button class="secondary" data-action="'+(a.account_admin?'unset_admin':'set_admin')+'" data-account="'+esc(a.account_id)+'">'+(a.account_admin?'取消管理員':'設為管理員')+'</button>':'')+(status&&status.is_admin&&!a.account_viewer?'<button class="secondary" data-action="set_password" data-account="'+esc(a.account_id)+'">改密碼</button>':'')+(status&&status.is_admin&&!a.account_admin?'<button class="secondary" data-action="'+(a.account_viewer?'unset_viewer':'set_viewer')+'" data-account="'+esc(a.account_id)+'">'+(a.account_viewer?'取消檢視者':'設為檢視者')+'</button>':'')+(status&&status.is_admin?'<button class="secondary" data-action="reset_password" data-account="'+esc(a.account_id)+'">重製密碼</button>':'')+'</div></td></tr>').join('')||'<tr><td colspan="8">沒有帳號</td></tr>';renderInactiveAccounts()}/* FAILURE_DIAGNOSIS_V1：連續失敗欄下方顯示分類與自助建議（成功後後端會清空） */function failureHint(a){const d=a&&a.last_failure;if(!d||!Number(a.consecutive_failures||0))return'';return'<div class="small fail-hint"><b>'+esc(d.label||'')+'</b><div>'+esc(d.advice||'')+'</div>'+(d.message?'<div class="fail-msg">'+esc(d.message)+'</div>':'')+'</div>'}/* REAUTH_VISIBLE_V1：連續失敗欄下方顯示最近一次重新認證（自動／手動）的時間與結果 */function reauthHint(a){const r=a&&a.last_reauth;if(!r||!r.at)return'';const ok=!!r.ok;const who=r.trigger==='auto'?'自動重登':'手動重登';return'<div class="small reauth-hint '+(ok?'reauth-ok':'reauth-bad')+'"><span class="pill '+(ok?'good':'bad')+'">'+who+(ok?'成功':'失敗')+'</span> '+esc(fmt(r.at))+(!ok&&r.message?'<div class="reauth-msg">'+esc(r.message)+'</div>':'')+'</div>'}/* ACCOUNT_HOT_ADD_FEEDBACK_V1 */function renderInactiveAccounts(){const box=q('inactiveAccountsBox'),list=q('inactiveAccountsList');if(!box||!list)return;const items=(status&&status.is_admin&&Array.isArray(status.inactive_accounts))?status.inactive_accounts:[];if(!items.length){box.classList.add('hidden-init');list.innerHTML='';return}box.classList.remove('hidden-init');list.innerHTML=items.map(it=>{/* VIEWER_NO_SCHOOL_API_V1：檢視者依設計不監控，顯示中性徽章與「取消檢視者」 */if(it.is_viewer){return'<div class="item"><div class="item-top"><span><b>'+esc(it.account_id)+'</b> <span class="small">'+esc(it.username||'')+'｜'+esc(it.provider||'')+'</span></span><span class="pill">檢視者（不監控）</span></div><div class="item-meta">此帳號為唯讀檢視者：不登入學校系統、不做點名監控。取消檢視者後需按「啟動監控」或重啟服務才會開始監控。</div><button class="secondary" data-action="unset_viewer" data-account="'+esc(it.account_id)+'">取消檢視者</button></div>'}return'<div class="item"><div class="item-top"><span><b>'+esc(it.account_id)+'</b> <span class="small">'+esc(it.username||'')+'｜'+esc(it.provider||'')+'</span></span><span class="pill bad">未監控</span></div><div class="item-meta meta-bad">'+(it.diagnosis?'<b>'+esc(it.diagnosis.label||'')+'</b>｜'+esc(it.diagnosis.advice||'')+'<br>':'')+esc(it.last_error||'尚未嘗試啟動（例如以 CLI 新增後尚未啟動）')+'</div><button data-action="start_monitor" data-account="'+esc(it.account_id)+'">啟動監控</button></div>'}).join('')}/* ROLLCALL_ATTENDANCE_V1（fix66）：出席統計。資料來源＝/admin/api/rollcalls/stats
    （後端 rollcall_events 資料表，每次送出後累積，重啟不消失）。 */
 var attStats=null,attRecords=[],attDays=90,attLoading=false,attError='',attLoadedAt=0;
 function attNumber(v){return Number.isFinite(Number(v))?Number(v):0}
@@ -2340,6 +2530,24 @@ function rollcallSender(item){
   var label=item.sender||item.user_name||item.username||item.account_id||'';
   return label;
 }
+q('monitorBanner').appendChild(document.querySelector('#view-overview .campus').cloneNode(true));
+q('monitorViews').addEventListener('click',event=>{
+  const choice=event.target.closest('[data-monitor]');
+  if(!choice)return;
+  q('view-rollcall').classList.toggle('showStats',choice.dataset.monitor==='stats');
+  for(const b of q('monitorViews').children)b.setAttribute('aria-pressed',String(b===choice));
+});
+q('historyTools').onclick=function(){
+  this.setAttribute('aria-expanded',String(q('view-rollcall').classList.toggle('filtersOpen')));
+};
+function refineHistory(){historyShown=historyStep();renderRollcall()}
+q('clearHistoryFilters').onclick=()=>{
+  for(const id of ['courseQuery','resultKind','historyAccountFilter'])q(id).value='';
+  refineHistory();
+};
+q('courseQuery').oninput=refineHistory;
+q('resultKind').onchange=refineHistory;
+narrowMonitor.addEventListener('change',()=>{if(status)refineHistory()});
 function renderRollcall(){
   renderDetected('rollcallDetectedList',{showAccounts:true});
   fillAccountFilter();
@@ -2354,21 +2562,38 @@ function renderRollcall(){
     };
   });
   if(filter)list=list.filter(function(h){return h.account_id===filter});
+  if(narrowMonitor.matches){
+    const term=q('courseQuery').value.trim().toLowerCase(), kind=q('resultKind').value;
+    const count=[filter,term,kind].filter(Boolean).length;
+    q('historyTools').textContent=count?'篩選 ('+count+')':'篩選';
+    list=list.filter(h=>(!kind||Boolean(h.success)===(kind==='success')) &&
+      (!term||[h.course_name,h.account_id,h.sender].join(' ').toLowerCase().includes(term)));
+  }
   var hbox=q('rollcallHistoryList');
+  const expanded=new Set(Array.from(hbox.querySelectorAll('details[open]'),d=>d.dataset.record));
   if(!list.length){
     hbox.className='list';
-    hbox.innerHTML='<div class="empty">目前沒有點名紀錄。</div>';
+    hbox.innerHTML='<div class="empty">'+(filter||(narrowMonitor.matches&&(q('courseQuery').value||q('resultKind').value))?'沒有符合條件的紀錄。':'目前沒有點名紀錄。')+'</div>';
     return;
   }
   /* ROLLCALL_HISTORY_SCROLL_V1（fix76）：只放前 historyShown 筆，外層 .capped 限制高度並可捲動。 */
   var shown=Math.min(historyShown,list.length);
   hbox.className='list capped';
-  hbox.innerHTML='<div class="list-meta">共 '+list.length+' 筆・顯示最近 '+shown+' 筆'+
+  hbox.innerHTML='<div class="list-meta">共 '+list.length+' 筆'+(list.length>shown?'・顯示最近 '+shown+' 筆':'')+
       (list.length>shown?'（清單可上下捲動）':'')+'</div>'+
       list.slice(0,shown).map(function(h){
     var who=esc(h.sender||'-');
     var account=(h.sender&&h.account_id&&h.sender!==h.account_id)?('（帳號 '+esc(h.account_id)+'）'):'';
     var classInfo=(h.class_total&&h.class_total>0)?('｜班上點名：<b>'+esc(h.class_signed)+'</b>/'+esc(h.class_total)+' 人'):'';
+    if(narrowMonitor.matches){
+      const key=esc(JSON.stringify([h.rollcall_id,h.account_id,h.timestamp,h.course_name]));
+      const time=h.timestamp?new Date(Number(h.timestamp)*1000).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
+      return '<details class="record" data-record="'+key+'"'+(expanded.has(key)?' open':'')+'><summary>'+
+        '<span class="recordText">'+esc(h.course_name||'未命名課程')+'<small>'+who+' · '+esc(time)+'</small></span>'+
+        '<span class="'+(h.success?'sent':'missed')+'">'+(h.success?'成功':'未成功')+'</span></summary>'+
+        '<div class="recordInfo">'+esc(h.account_id||'-')+' · '+esc(fmt(h.timestamp))+'<br>點名 #'+esc(h.rollcall_id||'-')+
+        (h.type?' · '+esc(h.type):'')+classInfo+(fromDb?'':' · 記憶體紀錄')+'</div></details>';
+    }
     return '<div class="item">'+
       '<div class="item-top"><span>'+esc(h.course_name||'-')+'</span>'+
       '<span class="pill '+(h.success?'good':'bad')+'">'+(h.success?'成功':'未成功')+'</span></div>'+
@@ -2377,10 +2602,47 @@ function renderRollcall(){
       (fromDb?'':'｜<span class="small">（記憶體紀錄）</span>')+
       '</div></div>';
   }).join('')+
-    (list.length>shown?('<button id="historyMoreBtn" class="secondary list-more" type="button">顯示更多（還有 '+(list.length-shown)+' 筆）</button>'):'');
+    (list.length>shown?'<button id="historyMoreBtn" class="secondary list-more" type="button">'+
+      (narrowMonitor.matches?'再顯示 '+Math.min(historyStep(),list.length-shown)+' 筆':'顯示更多（還有 '+(list.length-shown)+' 筆）')+'</button>':'')+
+    (narrowMonitor.matches&&shown>historyStep()?'<button type="button" id="historyLessBtn">收合至最近 5 筆</button>':'');
+  const less=q('historyLessBtn');
+  if(less)less.onclick=()=>{
+    refineHistory();
+    q('monitorViews').scrollIntoView({block:'start'});
+  };
   var more=q('historyMoreBtn');
-  if(more)more.onclick=function(){historyShown+=HISTORY_PAGE;renderRollcall()};
-}function pStart(p){return PERIOD[Number(p||0)]?PERIOD[Number(p||0)][0]:''}function pEnd(p){return PERIOD[Number(p||0)]?PERIOD[Number(p||0)][1]:''}function mins(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null}function nextEntry(){const day={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6},now=new Date(),today=now.getDay(),cur=now.getHours()*60+now.getMinutes();let best=null;entries.forEach(e=>{const d=day[e.weekday],sm=mins(e.start_time||pStart(e.period_start));if(d==null||sm==null)return;let score=((d-today+7)%7)*1440+sm-cur;if(score<0)score+=10080;if(!best||score<best.score)best={score,entry:e}});return best}function renderNext(){const e=nextEntry()&&nextEntry().entry;if(!e){q('nextClassCard').innerHTML='<div class="next-card"><div class="next-grid"><div class="next-item next-time"><div class="next-k">開始時間</div><div class="next-v">尚無</div></div><div class="next-item"><div class="next-k">課程</div><div class="next-v">尚無課表資料</div></div><div class="next-item next-room"><div class="next-k">教室</div><div class="next-v">-</div></div></div></div>';return}q('nextClassCard').innerHTML='<div class="next-card"><div class="next-grid"><div class="next-item next-time"><div class="next-k">開始時間</div><div class="next-v">'+esc(e.start_time||pStart(e.period_start))+'</div></div><div class="next-item"><div class="next-k">課程</div><div class="next-v">'+esc(e.course_name)+'</div></div><div class="next-item next-room"><div class="next-k">教室</div><div class="next-v">'+esc(e.classroom||'-')+'</div></div></div><div class="next-meta"><span class="next-chip">'+esc(e.weekday)+'</span><span class="next-chip">第 '+esc(e.period_start)+(e.period_end&&e.period_end!==e.period_start?' - '+esc(e.period_end):'')+' 節</span><span class="next-chip">'+esc((e.start_time||pStart(e.period_start))+' - '+(e.end_time||pEnd(e.period_end||e.period_start)))+'</span><span class="next-chip">老師：'+esc(e.teacher||'-')+'</span></div></div>'}async function loadTimetable(){try{const account=status&&status.current_account_id&&status.current_account_id!=='<token-admin>'?status.current_account_id:(acctList()[0]&&acctList()[0].account_id)||'';if(!account)return;const body=await api('/admin/api/timetable?account_id='+encodeURIComponent(account),{cache:'no-store'});entries=body.entries||[];renderNext();renderTimetable()}catch(e){renderTimetable()}}function renderTimetable(){q('ttMain').innerHTML=entries.length?'<div class="table-wrap"><table class="tt-table"><thead><tr><th>星期</th><th>節次</th><th>時間</th><th>教室</th><th>老師</th><th>課程</th></tr></thead><tbody>'+entries.map(e=>'<tr><td>'+esc(e.weekday)+'</td><td>第 '+esc(e.period_start)+(e.period_end&&e.period_end!==e.period_start?' - '+esc(e.period_end):'')+' 節</td><td>'+esc((e.start_time||pStart(e.period_start))+' - '+(e.end_time||pEnd(e.period_end||e.period_start)))+'</td><td>'+esc(e.classroom||'-')+'</td><td>'+esc(e.teacher||'-')+'</td><td><b>'+esc(e.course_name||'-')+'</b></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">目前沒有課表資料。</div>'}function renderAll(){renderStats();renderDetected('detectedList');renderRecent();renderAccounts();renderRollcall();/* ROLLCALL_ATTENDANCE_V1（fix66）：停在點名分頁時跟著狀態輪詢更新統計（15 秒節流）。 */if(view==='rollcall')refreshAttendance();loadTimetable()}/* TKU_SHORT_SESSION_NOTICE_V1：淡江校園網段登入時，像首次登入那樣跳一次性提示，告知這次 session 只有 1 小時效期；同一個分頁/瀏覽器階段只顯示一次（sessionStorage），換到新分頁或重開瀏覽器會再看到一次，這是刻意的（不是每個分頁都互相記憶）。*/function maybeShowTkuNotice(){if(!(status&&status.tku_short_session))return;var KEY='tkuShortSessionNoticeShownV1';try{if(sessionStorage.getItem(KEY))return}catch(_){}var m=q('tkuNoticeModal');if(!m)return;m.classList.add('visible');window.__tkuNoticeOpen=true;try{sessionStorage.setItem(KEY,'1')}catch(_){}}/* SET_PASSWORD_VERIFY_V1：管理員在網頁修改本系統保存的 Tronclass 密碼。送出後後端會先用新密碼實際登入學校驗證，失敗就不會儲存。學校端的密碼不會被改動。 */
+  if(more)more.onclick=function(){historyShown+=historyStep();renderRollcall()};
+}function pStart(p){return PERIOD[Number(p||0)]?PERIOD[Number(p||0)][0]:''}function pEnd(p){return PERIOD[Number(p||0)]?PERIOD[Number(p||0)][1]:''}function mins(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null}function nextEntry(){const day={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6},now=new Date(),today=now.getDay(),cur=now.getHours()*60+now.getMinutes();let best=null;entries.forEach(e=>{const d=day[e.weekday],sm=mins(e.start_time||pStart(e.period_start));if(d==null||sm==null)return;let score=((d-today+7)%7)*1440+sm-cur;if(score<0)score+=10080;if(!best||score<best.score)best={score,entry:e}});return best}let agendaTimer;
+function renderNext(){
+  clearTimeout(agendaTimer);
+  agendaTimer=setTimeout(renderNext,61000-Date.now()%60000);
+  const today=['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
+  const start=e=>e.start_time||pStart(e.period_start);
+  const courses=entries.filter(e=>e.weekday===today).sort((a,b)=>mins(start(a))-mins(start(b)));
+  const next=nextEntry(), e=next&&next.entry;
+  const now=new Date(), clock=now.getHours()*60+now.getMinutes();
+  const upcoming=next && next.score+clock<1440;
+  q('deskToday').innerHTML=courses.map(course=>{
+    const focus=upcoming && course===e;
+    const end=course.end_time||pEnd(course.period_end||course.period_start);
+    const info=[end?'至 '+end:'',course.classroom,course.teacher].filter(Boolean).join(' · ');
+    return '<div class="deskRow'+(focus?' upNext':'')+'"><time>'+esc(start(course))+'</time><b>'+esc(course.course_name)+
+      (focus?'<em class="phoneOnly">下一堂</em>':'')+'<small class="phoneOnly">'+esc(info)+'</small></b></div>';
+  }).join('')||'<p class="agenda-empty">今天沒有排課</p>';
+  const nextCard=q('nextClassCard');
+  nextCard.hidden=!!upcoming||!e;
+  if(nextCard.hidden){
+    nextCard.replaceChildren();
+    return;
+  }
+  const dayLabel='日一二三四五六'[(now.getDay()+Math.floor((next.score+clock)/1440))%7];
+  const end=e.end_time||pEnd(e.period_end||e.period_start);
+  nextCard.innerHTML='<div class="agenda-next-label">下一堂 · 星期'+dayLabel+'</div>'+
+    '<div class="agenda-next-heading"><strong>'+esc(e.course_name||'未命名課程')+'</strong>'+
+    (e.classroom?'<span class="agenda-room">'+esc(e.classroom)+'</span>':'')+'</div>'+
+    '<div class="agenda-next-meta">'+esc([start(e)+(end?'–'+end:''),e.teacher].filter(Boolean).join(' · '))+'</div>';
+}
+async function loadTimetable(){try{const account=status&&status.current_account_id&&status.current_account_id!=='<token-admin>'?status.current_account_id:(acctList()[0]&&acctList()[0].account_id)||'';if(!account)return;const body=await api('/admin/api/timetable?account_id='+encodeURIComponent(account),{cache:'no-store'});entries=body.entries||[];renderNext();renderTimetable()}catch(e){renderTimetable()}}function renderTimetable(){q('ttMain').innerHTML=entries.length?'<div class="table-wrap"><table class="tt-table"><thead><tr><th>星期</th><th>節次</th><th>時間</th><th>教室</th><th>老師</th><th>課程</th></tr></thead><tbody>'+entries.map(e=>'<tr><td>'+esc(e.weekday)+'</td><td>第 '+esc(e.period_start)+(e.period_end&&e.period_end!==e.period_start?' - '+esc(e.period_end):'')+' 節</td><td>'+esc((e.start_time||pStart(e.period_start))+' - '+(e.end_time||pEnd(e.period_end||e.period_start)))+'</td><td>'+esc(e.classroom||'-')+'</td><td>'+esc(e.teacher||'-')+'</td><td><b>'+esc(e.course_name||'-')+'</b></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">目前沒有課表資料。</div>'}function renderAll(){renderStats();renderDetected('detectedList');renderRecent();renderAccounts();renderRollcall();/* ROLLCALL_ATTENDANCE_V1（fix66）：停在點名分頁時跟著狀態輪詢更新統計（15 秒節流）。 */if(view==='rollcall')refreshAttendance();loadTimetable()}/* TKU_SHORT_SESSION_NOTICE_V1：淡江校園網段登入時，像首次登入那樣跳一次性提示，告知這次 session 只有 1 小時效期；同一個分頁/瀏覽器階段只顯示一次（sessionStorage），換到新分頁或重開瀏覽器會再看到一次，這是刻意的（不是每個分頁都互相記憶）。*/function maybeShowTkuNotice(){if(!(status&&status.tku_short_session))return;var KEY='tkuShortSessionNoticeShownV1';try{if(sessionStorage.getItem(KEY))return}catch(_){}var m=q('tkuNoticeModal');if(!m)return;m.classList.add('visible');window.__tkuNoticeOpen=true;try{sessionStorage.setItem(KEY,'1')}catch(_){}}/* SET_PASSWORD_VERIFY_V1：管理員在網頁修改本系統保存的 Tronclass 密碼。送出後後端會先用新密碼實際登入學校驗證，失敗就不會儲存。學校端的密碼不會被改動。 */
 function openSetPasswordDialog(accountId){
   var old=document.getElementById('setPwDialog');if(old)old.remove();
   var wrap=document.createElement('div');wrap.id='setPwDialog';wrap.className='modal-backdrop visible';
@@ -2417,7 +2679,15 @@ function openSetPasswordDialog(accountId){
 }
 /* ROLLCALL_FORCE_RESET_V1：強制結束所有進行中的點名等待，然後每個帳號重新偵測一次（只有管理員，後端也會檢查）。 */
 async function resetAllRollcalls(){if(!confirm('確定要強制結束「所有帳號」正在進行的點名等待（QR／數字／雷達），然後立即重新偵測一次？\n\n已經簽到成功的不會受影響；尚未簽到的會重新開始等待。掃碼頁的舊 QR 內容也會被清掉。'))return;toast('正在強制結束所有點名並重新偵測…');try{const r=await api('/admin/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'reset_rollcalls'})});toast((r&&r.message)||'已強制結束所有點名');setTimeout(()=>{try{refreshAttendance(true)}catch(e){}},4000);await loadStatus()}catch(e){toast(e.message||'強制結束失敗',false)}}
-async function doAction(action,account){if(action==='set_password'){openSetPasswordDialog(account);return}if(action==='start_monitor'){/* ACCOUNT_HOT_ADD_FEEDBACK_V1 */toast('正在登入並啟動監控，請稍候…');try{const r=await api('/admin/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:action,account_id:account})});toast((r&&r.message)||'已開始監控');await loadStatus()}catch(e){toast(e.message||'啟動監控失敗',false)}return}if(action==='restart_monitor'){/* MANUAL_RESPAWN_V1：跟start_monitor不同——這支會先中止該帳號目前卡住的流程，較具破壞性，先跟使用者確認 */if(!confirm('確定要重啟「'+(account||'')+'」的監控嗎？\n會立即中止該帳號目前卡住／進行中的流程並重新登入，接著重新偵測點名。'))return;toast('正在中止卡住的流程並重新登入，請稍候…');try{const r=await api('/admin/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:action,account_id:account})});toast((r&&r.message)||'已重啟監控');await loadStatus()}catch(e){toast(e.message||'重啟監控失敗',false)}return}if(action==='reset_password'){if(!confirm('確定要重製「'+(account||'')+'」的 Dashboard 密碼？\n重製後此帳號需用 Tronclass 密碼登入，並重新設定 Dashboard 密碼。'))return}try{await api('/admin/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,account_id:account||undefined})});if(action==='reset_password'){toast('已重製密碼，該帳號可用 Tronclass 密碼登入');await loadStatus();return}if(action==='set_admin'||action==='unset_admin'){const item=(status&&Array.isArray(status.accounts))?status.accounts.find(a=>a.account_id===account):null;if(item){item.account_admin=action==='set_admin';renderAccounts()}toast(action==='set_admin'?'已設為管理員':'已取消管理員');await loadStatus();return}/* VIEWER_ROLE_V1 */if(action==='set_viewer'||action==='unset_viewer'){const item=(status&&Array.isArray(status.accounts))?status.accounts.find(a=>a.account_id===account):null;if(item){item.account_viewer=action==='set_viewer';renderAccounts()}toast(action==='set_viewer'?'已設為檢視者（唯讀），該帳號需重新登入':'已取消檢視者，該帳號需重新登入');await loadStatus();return}toast('操作完成');await loadStatus()}catch(e){toast(e.message||'操作失敗',false)}}async function loadHealth(){try{const h=await api('/admin/api/health',{cache:'no-store'});q('healthBox').textContent=JSON.stringify(h,null,2)}catch(e){q('healthBox').textContent=e.message||'讀取失敗'}}function switchView(v){view=v;if(v==='materials'){location.href=withToken('/admin/files');return}document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));history.replaceState(null,'','#'+v);if(v==='maintenance')loadHealth();if(v==='timetable')loadTimetable();/* STATUS_SLIM_V1：進點名分頁時若只有部分歷史，補抓完整 30 筆 */if(v==='rollcall'&&status&&!status.__fullHistory){loadStatus(true)}/* ROLLCALL_ATTENDANCE_V1（fix66）：進點名分頁就更新出席統計與送出紀錄 */if(v==='rollcall'){refreshAttendance()}document.querySelectorAll('.mobile-nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}qb('logoutBtn').onclick=function(){if(window.tronAuth&&window.tronAuth.logout)window.tronAuth.logout()};qb('refreshAll').onclick=loadStatus;qb('forceAll').onclick=()=>doAction('force');qb('reauthAll').onclick=()=>doAction('reauth');qb('startAll').onclick=()=>doAction('start');qb('forceAllRollcall').onclick=()=>{doAction('force').then(()=>setTimeout(()=>refreshAttendance(true),4000))};if(q('resetRollcalls')){if(document.documentElement.getAttribute('data-admin')==='1')q('resetRollcalls').style.display='';q('resetRollcalls').onclick=resetAllRollcalls};qb('attReload').onclick=()=>refreshAttendance(true);if(q('attRange'))q('attRange').onchange=()=>{attCoursesShown=ATT_COURSES_PAGE;refreshAttendance(true)};if(q('historyAccountFilter'))q('historyAccountFilter').onchange=()=>{historyShown=HISTORY_PAGE;renderRollcall()};qb('stopAll').onclick=()=>doAction('stop');q('accountSearch').oninput=renderAccounts;
+async function doAction(action,account){if(action==='set_password'){openSetPasswordDialog(account);return}if(action==='start_monitor'){/* ACCOUNT_HOT_ADD_FEEDBACK_V1 */toast('正在登入並啟動監控，請稍候…');try{const r=await api('/admin/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:action,account_id:account})});toast((r&&r.message)||'已開始監控');await loadStatus()}catch(e){toast(e.message||'啟動監控失敗',false)}return}if(action==='restart_monitor'){/* MANUAL_RESPAWN_V1：跟start_monitor不同——這支會先中止該帳號目前卡住的流程，較具破壞性，先跟使用者確認 */if(!confirm('確定要重啟「'+(account||'')+'」的監控嗎？\n會立即中止該帳號目前卡住／進行中的流程並重新登入，接著重新偵測點名。'))return;toast('正在中止卡住的流程並重新登入，請稍候…');try{const r=await api('/admin/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:action,account_id:account})});toast((r&&r.message)||'已重啟監控');await loadStatus()}catch(e){toast(e.message||'重啟監控失敗',false)}return}if(action==='reset_password'){if(!confirm('確定要重製「'+(account||'')+'」的 Dashboard 密碼？\n重製後此帳號需用 Tronclass 密碼登入，並重新設定 Dashboard 密碼。'))return}try{await api('/admin/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,account_id:account||undefined})});if(action==='reset_password'){toast('已重製密碼，該帳號可用 Tronclass 密碼登入');await loadStatus();return}if(action==='set_admin'||action==='unset_admin'){const item=(status&&Array.isArray(status.accounts))?status.accounts.find(a=>a.account_id===account):null;if(item){item.account_admin=action==='set_admin';renderAccounts()}toast(action==='set_admin'?'已設為管理員':'已取消管理員');await loadStatus();return}/* VIEWER_ROLE_V1 */if(action==='set_viewer'||action==='unset_viewer'){const item=(status&&Array.isArray(status.accounts))?status.accounts.find(a=>a.account_id===account):null;if(item){item.account_viewer=action==='set_viewer';renderAccounts()}toast(action==='set_viewer'?'已設為檢視者（唯讀），該帳號需重新登入':'已取消檢視者，該帳號需重新登入');await loadStatus();return}toast('操作完成');await loadStatus()}catch(e){toast(e.message||'操作失敗',false)}}async function loadHealth(){
+  // The maintenance module replaces the legacy health box on startup.
+  const box=q('healthBox');
+  if(!box)return;
+  try{const h=await api('/admin/api/health',{cache:'no-store'});box.textContent=JSON.stringify(h,null,2)}
+  catch(e){box.textContent=e.message||'讀取失敗'}
+}function switchView(v){view=v;
+q('deskTitle').textContent=({accounts:'帳號管理',rollcall:'點名監控',maintenance:'系統維護',timetable:'課表'})[v]||'管理總覽';
+if(v==='materials'){location.href=withToken('/admin/files');return}document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));history.replaceState(null,'','#'+v);if(v==='maintenance')loadHealth();if(v==='timetable')loadTimetable();/* STATUS_SLIM_V1：進點名分頁時若只有部分歷史，補抓完整 30 筆 */if(v==='rollcall'&&status&&!status.__fullHistory){loadStatus(true)}/* ROLLCALL_ATTENDANCE_V1（fix66）：進點名分頁就更新出席統計與送出紀錄 */if(v==='rollcall'){refreshAttendance()}document.querySelectorAll('.mobile-nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}qb('logoutBtn').onclick=function(){if(window.tronAuth&&window.tronAuth.logout)window.tronAuth.logout()};qb('refreshAll').onclick=loadStatus;qb('forceAll').onclick=()=>doAction('force');qb('reauthAll').onclick=()=>doAction('reauth');qb('startAll').onclick=()=>doAction('start');qb('forceAllRollcall').onclick=()=>{doAction('force').then(()=>setTimeout(()=>refreshAttendance(true),4000))};if(q('resetRollcalls')){if(document.documentElement.getAttribute('data-admin')==='1')q('resetRollcalls').style.display='';q('resetRollcalls').onclick=resetAllRollcalls};qb('attReload').onclick=()=>refreshAttendance(true);if(q('attRange'))q('attRange').onchange=()=>{attCoursesShown=ATT_COURSES_PAGE;refreshAttendance(true)};if(q('historyAccountFilter'))q('historyAccountFilter').onchange=()=>{historyShown=historyStep();renderRollcall()};qb('stopAll').onclick=()=>doAction('stop');q('accountSearch').oninput=renderAccounts;
 if(q('quickPromoteAdminBtn')){
     qb('quickPromoteAdminBtn').onclick = async function(){
       var id = prompt('請輸入要設為管理員的帳號 ID：');
@@ -2562,6 +2832,7 @@ window.setTimeout(function(){
 
 <!-- MOBILE_DASHBOARD_NAV_MORE_LAYOUT_V2_START -->
 <!-- MOBILE_NAVIGATION_CSS_PHASE3B1: mobileDashboardNavMoreLayoutStyleV2 -->
+<script src="/admin/static/js/mobile-nav.js" data-menu-only></script>
 <script id="mobileDashboardNavMoreLayoutScriptV2">
 (function(){
   'use strict';
@@ -2642,25 +2913,15 @@ window.setTimeout(function(){
       nav.querySelectorAll('[data-view]').forEach(function(btn){ btn.onclick = function(){ switchView(btn.dataset.view); }; });
       q('mobileMoreBtnFinalV2').onclick = openMore;
     }
-    if (!q('mobileMoreFinalV2')) {
-      var sheet = document.createElement('div');
-      sheet.id = 'mobileMoreFinalV2';
-      sheet.innerHTML = '<div class="sheet"><h3>更多功能</h3><div class="more-grid"><a id="moreSettingsFinalV2" class="button secondary" href="/admin/settings">設定</a><a id="moreHomeworkFinalV2" class="button secondary" href="/admin/homework">作業截止時間</a><a id="moreDriveFinalV2" class="button secondary" href="/admin/files">雲端硬碟</a><a id="moreCreditsFinalV2" class="button secondary" href="/admin/credits">學分狀態</a><a id=\"moreBulletinsFinalV2\" class=\"button secondary\" href=\"/admin/bulletins\">學校公告</a><a id=\"moreAiFinalV2\" class=\"button secondary\" href=\"/admin/ai\">AI 對話</a><a id="moreActivityFinalV2" class="button secondary" data-admin-only="1" href="/admin/activity">登入/檔案紀錄</a><a id="moreBlacklistFinalV2" class="button secondary" data-admin-only="1" href="/admin/blacklist">黑名單</a><a id="moreRadarFinalV2" class="button secondary" data-admin-only="1" href="/admin/radar">雷達點名</a><button id="moreRefreshFinalV2" class="secondary" type="button">重新整理</button><a id="moreDetectionScheduleFinalV2" class="button secondary" data-detection-schedule-entry="1" href="/admin/detection-schedule">點名排程</a><button id="moreLogoutFinalV2" class="danger" type="button">登出</button></div></div>';
-      document.body.appendChild(sheet);
-      sheet.onclick = function(ev){ if (ev.target === sheet) closeMore(); };
-      sheet.querySelectorAll('[data-sheet-view]').forEach(function(btn){ btn.onclick = function(){ closeMore(); switchView(btn.dataset.sheetView); }; });
-      q('moreRefreshFinalV2').onclick = function(){ location.reload(); };
-      q('moreLogoutFinalV2').onclick = logout;
+    if(window.buildTronclassMenu){
+      window.buildTronclassMenu(document.documentElement.dataset.admin==='1',closeMore,logout);
+      var maintenance=q('moreMaintFinalV2');
+      if(maintenance) maintenance.onclick=function(event){
+        if(event.ctrlKey || event.metaKey || event.shiftKey)return;
+        event.preventDefault();
+        switchView('maintenance');
+      };
     }
-    if(q('moreDriveFinalV2')) q('moreDriveFinalV2').href = withToken('/admin/files');
-    if(q('moreCreditsFinalV2')) q('moreCreditsFinalV2').href = withToken('/admin/credits');
-    if(q('moreStockFinalV2')) q('moreStockFinalV2').href = withToken('/admin/stock');
-    if(q('moreBulletinsFinalV2')) q('moreBulletinsFinalV2').href = withToken('/admin/bulletins');
-    if(q('moreAiFinalV2')) q('moreAiFinalV2').href = withToken('/admin/ai');
-    if(q('moreActivityFinalV2')) q('moreActivityFinalV2').href = withToken('/admin/activity');
-    if(q('moreMeFinalV2')) q('moreMeFinalV2').href = withToken('/admin/me');
-    if(q('moreLogsFinalV2')) q('moreLogsFinalV2').href = withToken('/admin/logs');
-    if(q('moreBlacklistFinalV2')) q('moreBlacklistFinalV2').href = withToken('/admin/blacklist');
     updateActive();
     ensureAuthClass();
   }
@@ -3010,6 +3271,25 @@ window.setTimeout(function(){
 <script id="detectionScheduleDesktopNavScript">
 (function(){'use strict';
   if(window.DETECTION_SCHEDULE_DESKTOP_NAV_V1)return;window.DETECTION_SCHEDULE_DESKTOP_NAV_V1=true;
+  function setTabLabel(tab, label, path){
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('width','21');
+    svg.setAttribute('height','21');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('fill','none');
+    svg.setAttribute('stroke','currentColor');
+    svg.setAttribute('stroke-width','1.8');
+    svg.setAttribute('stroke-linecap','round');
+    svg.setAttribute('stroke-linejoin','round');
+    var shape=document.createElementNS(svg.namespaceURI,'path');
+    shape.setAttribute('d',path);
+    svg.appendChild(shape);
+    var text=document.createElement('span');
+    text.textContent=label;
+    tab.title=label;
+    tab.append(svg,text);
+  }
   function ensure(){
     var tabs=document.querySelector('.tabs');
     if(!tabs)return;
@@ -3018,7 +3298,7 @@ window.setTimeout(function(){
       link.id='detectionScheduleDesktopLink';
       link.className='tab detection-schedule-desktop-link';
       link.href='/admin/detection-schedule';
-      link.textContent='排程';
+      setTabLabel(link,'點名排程','M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7M12 13V17H15');
       link.setAttribute('aria-label','前往點名偵測排程');
       link.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/detection-schedule');});
       // NOTIFICATIONS_STANDALONE_PAGE_V1: 通知分頁已移除，改錨定在「維護」分頁前。
@@ -3031,7 +3311,7 @@ window.setTimeout(function(){
       hw.id='homeworkReminderTab';
       hw.className='tab detection-schedule-desktop-link';
       hw.href='/admin/homework';
-      hw.textContent='作業';
+      setTabLabel(hw,'作業截止','M5 3H15L19 7V21H5ZM14 3V8H19M8 12H16M8 16H16');
       hw.setAttribute('aria-label','前往作業提醒（作業截止追蹤）');
       hw.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/homework');});
       var tt=tabs.querySelector('.tab[data-view="timetable"]');
@@ -3043,7 +3323,7 @@ window.setTimeout(function(){
       bl.id='bulletinsTab';
       bl.className='tab detection-schedule-desktop-link';
       bl.href='/admin/bulletins';
-      bl.textContent='公告';
+      setTabLabel(bl,'學校公告','M3 9H8L19 5V17L8 13H3ZM8 13L10 20H7L5 13');
       bl.setAttribute('aria-label','前往課程公告');
       bl.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/bulletins');});
       var mt=tabs.querySelector('.tab[data-view="materials"]');
@@ -3055,7 +3335,7 @@ window.setTimeout(function(){
       ai.id='aiChatTab';
       ai.className='tab detection-schedule-desktop-link';
       ai.href='/admin/ai';
-      ai.textContent='AI';
+      setTabLabel(ai,'AI 對話','M3 5H21V17H9L3 21ZM7 10H17M7 13H14');
       ai.setAttribute('aria-label','前往 AI 對話');
       ai.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/ai');});
       var bt=document.getElementById('bulletinsTab');
@@ -3067,7 +3347,7 @@ window.setTimeout(function(){
       cr.id='creditsTab';
       cr.className='tab detection-schedule-desktop-link';
       cr.href='/admin/credits';
-      cr.textContent='學分';
+      setTabLabel(cr,'學分狀態','M2 9L12 4L22 9L12 14ZM6 11V17Q12 21 18 17V11M22 9V16');
       cr.setAttribute('aria-label','前往學分狀態');
       cr.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/credits');});
       var bt0=document.getElementById('bulletinsTab');
@@ -3079,7 +3359,7 @@ window.setTimeout(function(){
       rd.id='radarDesktopLink';
       rd.className='tab detection-schedule-desktop-link';
       rd.href='/admin/radar';
-      rd.textContent='雷達';
+      setTabLabel(rd,'雷達點名','M12 3A9 9 0 1 0 21 12M12 7A5 5 0 1 0 17 12M12 12L20 4');
       rd.setAttribute('aria-label','前往雷達點名設定與紀錄');
       rd.setAttribute('data-admin-only','1');
       rd.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/radar');});
@@ -3417,6 +3697,12 @@ html[data-theme="dark"] .maint-final-bar{background:#1E293B!important}</style>
   }
   function close() { backdrop.hidden = true; lockBackground(false); }
   window.TronclassQuickSettings = { open: open, close: close };
+  var url = new URL(location.href);
+  if (url.searchParams.get('appearance') === '1') {
+    url.searchParams.delete('appearance');
+    history.replaceState(history.state, '', url);
+    open();
+  }
 
   document.getElementById('tqsClose').addEventListener('click', close);
   backdrop.addEventListener('click', function (event) {
@@ -3439,17 +3725,43 @@ html[data-theme="dark"] .maint-final-bar{background:#1E293B!important}</style>
       syncAppearance();
     });
   });
-  // 手機「更多」面板的設定入口（由下方的 moreSettingsFinalV2 產生）：改開快捷面板。
-  document.addEventListener('click', function (event) {
-    var target = event.target;
-    var link = target && target.closest ? target.closest('#moreSettingsFinalV2') : null;
-    if (link) {
-      event.preventDefault();
-      open();
-    }
-  }, true);
 })();
 </script>
 
+<style>
+@media(min-width:821px){
+  html body.logged-in.dashboard-login-bg-active{background:var(--bg,var(--card))!important}
+  html body.logged-in.dashboard-login-bg-active::before{content:none!important}
+  html body.logged-in #dashboardLoginBgParticlesV1{display:none!important}
+  html[data-theme] body.logged-in.dashboard-login-bg-active header.topbar,
+  html body.logged-in.dashboard-login-bg-active header.topbar{background:var(--card)!important}
+}
+@media(min-width:1000px){
+  body.logged-in .protected nav.tabs:has(#railToggle) .tab:not([hidden]){display:flex;align-items:center;gap:14px}
+  body.logged-in .protected nav.tabs:has(#railToggle) .tab svg{flex:0 0 21px}
+  body.logged-in:not(.deskCompact) .protected nav.tabs .tab span{display:inline}
+}
+</style>
+<style>
+#view-overview #nextClassCard[hidden]{display:none!important}
+#view-overview #nextClassCard:not([hidden]){
+  margin-top:12px;padding:13px 15px;border:0!important;border-radius:12px;
+  background:var(--soft)!important;box-shadow:none!important;backdrop-filter:none!important
+}
+.agenda-next-label,.agenda-next-meta,.agenda-empty{font-size:13px;color:var(--muted)}
+.agenda-empty{margin:12px 0}
+.agenda-next-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:3px 0}
+.agenda-next-heading strong{overflow-wrap:anywhere}
+.agenda-room{flex:none;font-size:13px;font-weight:700;color:var(--deskInk,var(--primary))}
+.agenda-next-meta{font-variant-numeric:tabular-nums}
+@media(min-width:821px){
+ #view-overview #deskToday{margin-bottom:0;max-height:270px}
+ #deskToday .deskRow{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;padding:11px 2px;align-items:start}
+ #deskToday .deskRow time{border:0;padding:0;font-variant-numeric:tabular-nums;font-size:14px}
+ #deskToday .deskRow b{font-size:15px}
+ #deskToday small.phoneOnly{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:3px}
+ #deskToday em.phoneOnly{display:inline;margin-left:8px;color:var(--deskInk,var(--primary));font-size:12px;font-style:normal}
+}
+</style>
 </body>
 </html>

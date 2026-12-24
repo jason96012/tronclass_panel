@@ -554,20 +554,128 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
     .hw-preview-frame{min-height:60vh}
   }
 </style>
+<link rel="stylesheet" href="/admin/static/mobile-navigation.css">
+<style>
+.hw-overview{display:contents}
+.hw-overview>h1,#hwProgress,.hw-tools,.hw-compact,.hw-week,.hw-summary,#hwState{display:none}
+@media(max-width:820px){
+ body[data-section=homework] .shell{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 8px;
+   padding-top:calc(12px + env(safe-area-inset-top,0px));
+   padding-left:calc(16px + env(safe-area-inset-left,0px));
+   padding-right:calc(16px + env(safe-area-inset-right,0px))
+ }
+ .shell>*{grid-column:1/-1;margin:0!important;min-width:0}
+ .shell .hw-group-title,.shell .hw-group:not([id]),.shell .filter-tabs,#hwOptions:not(.expanded),.shell .hw-statusbar-info,.hw-full,.shell .pill-row,.shell .hw-card::before{display:none!important}
+ .hw-tools>*{background:var(--ds-card);border:1px solid var(--ds-line-soft);border-radius:12px;min-height:44px;font:600 15px system-ui;color:var(--ds-text);padding:0 10px}
+ #hwState{flex:1;min-width:0}
+ #hwFilters[aria-expanded=true]{color:#514ad7;background:#e6eaff}
+ .shell .filter-dropdowns{display:grid;grid-template-columns:1fr;width:100%}
+ .shell .filter-dropdowns>*{width:100%;min-width:0}
+ .shell .hw-page-header{display:none!important}
+ .shell .hw-tools{grid-column:1/-1;order:-2;display:grid;grid-template-columns:1fr auto}
+ .shell .hw-tools{align-items:center;gap:8px}
+ .shell .hw-overview{
+   display:grid;grid-template-columns:auto minmax(0,1fr) 44px;align-items:center;order:-3;
+   padding:6px 8px 18px 19px;color:white;border-radius:21px;
+   background:linear-gradient(115deg,#192d57,#324d87);
+ }
+ .hw-overview h1{display:block;margin:0;font:700 18px system-ui;color:white}
+ .hw-overview #accountSelectorWrap{grid-column:2;grid-row:1;min-width:0;margin:0}
+ #accountSelectorWrap .hw-group-body,#accountSelectorWrap .hw-row{
+   padding:0;background:none!important;box-shadow:none!important;border:0;justify-content:flex-end
+ }
+ #accountSelectorWrap label,.hw-overview #refreshBtn span{display:none}
+ .hw-overview #accountSelect{
+   color:#e2ebff!important;background:transparent!important;border:0!important;box-shadow:none;
+   width:auto;max-width:100%;min-width:0;min-height:44px;padding:0 2px;font:500 14px system-ui;
+   overflow:hidden;text-overflow:ellipsis;text-align:right;appearance:auto;color-scheme:dark
+ }
+ .hw-overview .hw-statusbar{display:contents}
+ .hw-overview .hw-statusbar-actions{grid-column:3;grid-row:1}
+ .hw-overview #refreshBtn{
+   width:44px;height:44px;padding:0;justify-content:center;
+   background:none!important;border:0!important;color:#e2ebff!important;box-shadow:none!important
+ }
+ .hw-overview #refreshBtn svg{width:18px;height:18px}
+ .hw-overview :is(#refreshBtn,#accountSelect):focus-visible{outline:2px solid white}
+ .hw-overview .stale .hw-statusbar-info{display:flex!important;grid-column:1/-1;grid-row:3;margin:12px 12px 0 0}
+ .stale .hw-statusbar-sub{color:#ffdfad}
+ .stale .hw-statusbar-title,.stale .dot{display:none}
+ #hwProgress:not([hidden]){
+   grid-column:1/-1;display:grid;grid-template-columns:clamp(70px,20vw,86px) 1fr;
+   align-items:center;gap:clamp(12px,5vw,26px);margin:5px 12px 0 0
+ }
+ .hw-ring{display:grid;place-items:center}
+ .hw-ring>*{grid-area:1/1}
+ .hw-ring svg{width:100%}
+ #hwPercent{font:700 18px system-ui}
+ #hwFraction{font:700 22px system-ui}
+ #hwTotals{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:7px;color:#e6edff;font-size:14px}
+ #hwTotals span{white-space:nowrap}
+ #hwTotals span::before{content:"";display:inline-block;width:7px;height:7px;background:#bad0ff;border-radius:50%;margin:0 6px 2px 0}
+ #hwTotals .todo::before{background:#ffcf82}
+ #hwTotals .late::before{background:#ff9896}
+ @media(max-width:360px){
+   .shell .hw-overview{padding-left:13px}
+   .hw-overview #accountSelect{font-size:13px}
+   #hwTotals{gap:5px 9px;font-size:13px}
+   #hwFraction{font-size:20px}
+ }
+ .hw-tools .hw-list-label{background:none;border:0;padding:0;font-size:18px;line-height:44px}
+ .hw-tools #hwFilters{background:none;border:0;color:var(--ds-text);font-size:15px}
+ .hw-switch{padding:0;background:none;border:0;grid-column:1/-1;display:flex;justify-content:space-between;gap:4px}
+ .hw-switch button{flex:1;padding:0;background:none;border:none;font-size:15px;font-weight:600;color:var(--ds-muted);border-bottom:3px solid transparent;min-height:44px}
+ .hw-switch [aria-pressed=true]{color:var(--ds-text);border-color:#827bff}
+ .shell #hwState{display:block;width:100%}
+ #homeworkContainer{display:block}
+ #homeworkContainer .hw-card{padding:0;background:none;gap:0;box-shadow:none;border:0;border-bottom:1px solid var(--ds-line);border-radius:0;opacity:1;transform:none}
+ #homeworkContainer button.hw-summary{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:5px 10px;padding:17px 2px;width:100%;border:0;background:none;box-shadow:none;color:var(--ds-text);white-space:normal}
+ .hw-summary b{font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+ .hw-summary small{grid-column:1/-1;font-size:14px;line-height:1.5;font-weight:400;color:var(--ds-muted);overflow-wrap:anywhere}
+ .hw-summary span{font-size:14px;color:#985400}
+ .hw-summary .done{color:#087b5a}
+ .hw-summary .late{color:#c03940}
+ .hw-summary .manual,.hw-summary .unknown{color:#6254be}
+ html[data-theme=dark] .hw-summary span{color:#ffd18a}
+ html[data-theme=dark] .hw-summary .done{color:#6edec0}
+ html[data-theme=dark] .hw-summary .late{color:#ff9999}
+ html[data-theme=dark] .hw-summary :is(.unknown,.manual){color:#c5baff}
+ #homeworkContainer button.hw-summary{grid-template-columns:minmax(0,1fr) auto;align-items:start;row-gap:7px;padding:17px 2px}
+ .hw-summary>b{grid-column:1;grid-row:1}
+ .hw-summary>span:not(.hw-deadline){grid-column:2;grid-row:1;font-size:12px;font-weight:750;padding:4px 8px;border-radius:7px;background:color-mix(in srgb,currentColor 10%,transparent);white-space:nowrap}
+ .hw-summary>small{grid-column:1;grid-row:2}
+ .hw-summary::after{content:"";grid-column:2;grid-row:2;justify-self:end;margin:5px 5px 0 0;width:7px;height:7px;border-right:2px solid var(--ds-muted);border-bottom:2px solid var(--ds-muted);transform:rotate(45deg)}
+ .hw-summary[aria-expanded=true]::after{transform:rotate(225deg)}
+ .hw-summary .hw-deadline{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;color:var(--ds-text);font-size:13px;font-variant-numeric:tabular-nums}
+ .hw-deadline em{font-style:normal;color:var(--ds-muted)}
+ .hw-card:is(.urgent,.warn) .hw-deadline em{color:#985400}
+ html[data-theme=dark] .hw-card:is(.urgent,.warn) .hw-deadline em{color:#ffd18a}
+ .hw-summary[aria-expanded=false]~*{display:none!important}
+ .hw-compact{display:block;font-size:14px;line-height:1.8;color:var(--ds-muted)}
+ #homeworkContainer .hw-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border:0;margin:0;padding:12px 0 18px}
+ #homeworkContainer .hw-footer button{margin:0;min-height:44px;flex:1;width:auto;border-radius:12px;font-size:14px;padding:0 8px;color:var(--ds-text)}
+ #homeworkContainer .submitted .hw-complete-btn:not(.done){display:none}
+ #homeworkContainer .hw-footer .tc-open-btn{color:white;background:#5048d8;border:0}
+ .hw-week{display:block;padding:8px 0;font-size:14px}
+ body:has(.hw-detail-mask:not([hidden])) #mobileNavFinalV2{display:none!important}
+}
+</style>
 </head>
-<body>
+<body data-section="homework">
 <div class="shell">
   <header class="top hw-page-header">
     <div class="brand hw-page-brand">
-      <div class="logo hw-page-logo">D</div>
+      <div class="logo hw-page-logo">T</div>
       <div class="brand-text">
-        <b><span class="hw-brand-pre">Tronclass</span>作業截止追蹤</b>
+        <b><span class="hw-brand-pre">Tronclass</span>作業截止時間</b>
         <div class="meta" id="brandSub">即時倒數與未繳提醒</div>
       </div>
     </div>
-    <a class="hw-back" id="backDashboard" href="/admin#overview" title="返回 Dashboard">返回</a>
+    <a class="hw-back" id="backDashboard" href="/admin#overview" title="回總覽">返回</a>
   </header>
 
+  <div class="hw-overview">
+    <h1>作業進度</h1>
   <section class="hw-statusbar">
     <div class="hw-statusbar-info">
       <span class="dot good" aria-hidden="true"></span>
@@ -577,7 +685,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       </div>
     </div>
     <div class="hw-statusbar-actions">
-      <button class="pill-btn refresh" id="refreshBtn" type="button" title="重新整理">
+      <button class="pill-btn refresh" id="refreshBtn" aria-label="重新整理" type="button" title="重新整理">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3.5-7.1"/><path d="M21 3v6h-6"/></svg>
         <span>重新整理</span>
       </button>
@@ -589,11 +697,33 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
     <div class="hw-group-body">
       <div class="hw-row">
         <label class="hw-row-key" for="accountSelect">目前帳號</label>
-        <select id="accountSelect" class="hw-row-select"></select>
+        <select id="accountSelect" aria-label="切換帳號" class="hw-row-select"></select>
       </div>
     </div>
   </section>
 
+    <section id="hwProgress" aria-label="繳交概況">
+      <div class="hw-ring" aria-hidden="true">
+        <svg viewBox="0 0 80 80" fill="none" stroke-width="7">
+          <circle cx="40" cy="40" r="35" stroke="#ffffff29"/>
+          <circle id="hwBar" cx="40" cy="40" r="35" stroke="#7be4c9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 40 40)"/>
+        </svg>
+        <strong id="hwPercent"></strong>
+      </div>
+      <div>
+        <strong id="hwFraction">讀取中</strong>
+        <div id="hwTotals"></div>
+      </div>
+    </section>
+  </div>
+  <div class="hw-tools">
+    <span class="hw-list-label">作業清單</span>
+    <button id="hwFilters" type="button" aria-expanded="false" aria-controls="hwOptions">篩選</button>
+    <div class="hw-switch">
+      <button data-state="all">全部</button><button data-state="pending">待繳</button>
+      <button data-state="submitted">完成</button><button data-state="overdue">逾期</button>
+    </div>
+  </div>
   <section class="hw-group">
     <h2 class="hw-group-title">繳交概況</h2>
     <div class="hw-group-body">
@@ -617,7 +747,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
     </div>
   </section>
 
-  <section class="hw-group">
+  <section class="hw-group" id="hwOptions">
     <h2 class="hw-group-title">篩選</h2>
     <div class="hw-group-body">
     <div class="controls">
@@ -625,17 +755,19 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       <button class="filter-tab active" data-filter="pending" type="button">⏳ 未繳交 <span class="badge-count" id="countPending">0</span></button>
       <button class="filter-tab" data-filter="urgent" type="button">🚨 24h 緊急 <span class="badge-count" id="countUrgent">0</span></button>
       <button class="filter-tab" data-filter="all" type="button">📋 全部 <span class="badge-count" id="countAll">0</span></button>
-      <button class="filter-tab" data-filter="submitted" type="button">✅ 已繳交 <span class="badge-count" id="countSubmitted">0</span></button>
+      <button class="filter-tab" data-filter="submitted" type="button">已繳交 <span class="badge-count" id="countSubmitted">0</span></button>
       <button class="filter-tab" data-filter="overdue" type="button">🚫 已逾期 <span class="badge-count" id="countOverdue">0</span></button>
       <button class="filter-tab" data-filter="nolimit" type="button">🔓 無期限 <span class="badge-count" id="countNolimit">0</span></button>
     </div>
 
+    <div class="hw-week" id="hwWeek"></div>
     <div class="filter-dropdowns">
       <!-- HOMEWORK_PAGE_CURRENT_ONLY_V1（fix45）：預設只顯示當學期作業。
            判定在伺服器端做（semester_current），這裡只是「要看哪個範圍」的開關。 -->
+      <select id="hwState" aria-label="作業狀態"></select>
       <select id="semesterScope" aria-label="學期範圍" title="預設只顯示本學期作業">
-        <option value="current">🗓️ 只看當學期</option>
-        <option value="all">🗂️ 含舊學期作業</option>
+        <option value="current">只看當學期</option>
+        <option value="all">含舊學期作業</option>
       </select>
       <select id="courseFilter" aria-label="課程篩選">
         <option value="">全部課程</option>
@@ -702,7 +834,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
 
   // 使用者手動標記「已完成」的作業 id 集合（HOMEWORK_USER_COMPLETED_V1）。
   let userCompleted = new Set();
-  let currentFilter = 'pending';
+  let currentFilter = matchMedia('(max-width:820px)').matches ? 'all' : 'pending';
   let currentAccount = '';
   let statusInfo = null;
   let timerId = null;
@@ -806,25 +938,25 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
 
     if (totalSecs <= 3600) {
       return {
-        text: `🚨 剩餘 ${mins} 分 ${secs} 秒`,
+        text: `剩餘 ${mins} 分 ${secs} 秒`,
         badgeClass: 'urgent'
       };
     }
     if (totalSecs <= 6 * 3600) {
       return {
-        text: `⚠️ 剩餘 ${hours} 小時 ${mins} 分`,
+        text: `剩餘 ${hours} 小時 ${mins} 分`,
         badgeClass: 'warn'
       };
     }
     if (totalSecs <= 24 * 3600) {
       return {
-        text: `⏳ 剩餘 ${hours} 小時 ${mins} 分`,
+        text: `剩餘 ${hours} 小時 ${mins} 分`,
         badgeClass: 'urgent'
       };
     }
     if (days > 0) {
       return {
-        text: `📅 剩餘 ${days} 天 ${hours} 小時`,
+        text: `剩餘 ${days} 天 ${hours} 小時`,
         badgeClass: 'pending'
       };
     }
@@ -885,6 +1017,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
 
     q('statUrgent').textContent = countUrgent;
     q('statWeek').textContent = countWeek;
+    q('hwWeek').textContent = '7 天內待繳 ' + countWeek + ' 件 · 24 小時內 ' + countUrgent + ' 件';
     q('statPending').textContent = countPending;
     q('statSubmitted').textContent = countSubmitted;
 
@@ -1547,7 +1680,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
 
     const head = document.createElement('div');
     if (submitted) {
-      const parts = ['✅ 已繳交'];
+      const parts = ['已繳交'];
       if (info.submitted_at) parts.push(formatDateTime(info.submitted_at));
       if (info.is_resubmitted) parts.push('重新繳交的版本');
       head.textContent = parts.join('　·　');
@@ -2223,21 +2356,68 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
     }
   }
 
+  const stateLabels = { pending:'待繳交', urgent:'24 小時內', submitted:'已完成', overdue:'已逾期', nolimit:'無期限', all:'全部作業' };
+  const stateMenu = q('hwState');
+  Object.keys(stateLabels).forEach(key => stateMenu.add(new Option(stateLabels[key], key)));
+  stateMenu.onchange = () => document.querySelector('.filter-tab[data-filter="' + stateMenu.value + '"]').click();
+  q('hwFilters').onclick = () => {
+    const open = q('hwOptions').classList.toggle('expanded');
+    q('hwFilters').setAttribute('aria-expanded', String(open));
+  };
+
+  const switches = document.querySelectorAll('.hw-switch button');
+  switches.forEach(button => button.onclick = () => {
+    stateMenu.value = button.dataset.state;
+    stateMenu.onchange();
+  });
+  function schoolSubmitted(item) {
+    return item.is_submitted || ['submitted','graded','group_submitted','completed','pass','passed'].includes((item.submission_status || '').toLowerCase());
+  }
+  function progressState(item) {
+    if (schoolSubmitted(item)) return 'done';
+    if (userCompleted.has(String(item.id))) return 'manual';
+    if (item.submission_status === 'unknown') return 'unknown';
+    return getItemState(item) === 'overdue' ? 'late' : 'todo';
+  }
+  function showProgress(items) {
+    const totals = {done:0,todo:0,late:0,manual:0,unknown:0};
+    items.forEach(item => totals[progressState(item)]++);
+    q('hwProgress').hidden = false;
+    q('hwFraction').textContent = items.length ? '已繳 ' + totals.done + ' / ' + items.length : '沒有作業';
+    const percent = items.length ? totals.done * 100 / items.length : 0;
+    q('hwPercent').textContent = items.length ? Math.floor(percent) + '%' : '—';
+    q('hwBar').setAttribute('stroke-dasharray', percent + ' 100');
+    q('hwBar').setAttribute('visibility', percent ? 'visible' : 'hidden');
+    q('hwTotals').innerHTML = Object.entries({todo:'待繳',late:'逾期',manual:'手動完成',unknown:'待確認'})
+      .filter(([key]) => totals[key] || !['manual','unknown'].includes(key))
+      .map(([key,label]) => '<span class="'+key+'">'+label+' '+totals[key]+'</span>').join('');
+    switches.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === currentFilter)));
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.toggle('active',b.dataset.filter===currentFilter));
+  }
+
+  let nextTransition = Infinity;
   function renderList() {
+    const now = Date.now();
+    nextTransition = Infinity;
+    for (const item of scopedItems()) {
+      if (getItemState(item) === 'submitted') continue;
+      const end = Date.parse(item.end_time);
+      for (const time of [Date.parse(item.start_time),end-604800000,end-86400000,end]) {
+        if (time > now && time < nextTransition) nextTransition = time;
+      }
+    }
+    for (const option of stateMenu.options) {
+      const key = option.value;
+      option.text = stateLabels[key] + '  ' + q('count' + key[0].toUpperCase() + key.slice(1)).textContent;
+    }
+    stateMenu.value = currentFilter;
+    q('hwFilters').textContent = ['urgent','nolimit'].includes(currentFilter) || ['semesterScope','courseFilter','sortFilter'].some(id => q(id).selectedIndex > 0) || q('searchInput').value.trim() ? '已篩選' : '篩選';
     const container = q('homeworkContainer');
     const searchVal = q('searchInput').value.trim().toLowerCase();
     const courseVal = q('courseFilter').value;
     const sortVal = q('sortFilter').value;
 
-    let filtered = scopedItems().filter(item => {
-      const state = getItemState(item);
-
-      if (currentFilter === 'pending' && (state === 'submitted' || state === 'overdue' || state === 'nolimit')) return false;
-      if (currentFilter === 'urgent' && state !== 'urgent') return false;
-      if (currentFilter === 'submitted' && state !== 'submitted') return false;
-      if (currentFilter === 'overdue' && state !== 'overdue') return false;
-      if (currentFilter === 'nolimit' && state !== 'nolimit') return false;
-
+    const matching = scopedItems().filter(item => {
       if (courseVal && item.course_name !== courseVal) return false;
 
       if (searchVal) {
@@ -2247,6 +2427,19 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       return true;
     });
 
+    showProgress(matching);
+    const mobile = matchMedia('(max-width:820px)').matches;
+    const matches = (item, key) => {
+      const state = getItemState(item);
+      if (key === 'all') return true;
+      if (key === 'pending') return mobile ? progressState(item)==='todo' : ['urgent','pending'].includes(state);
+      if (key === 'overdue' && mobile) return progressState(item)==='late';
+      return state === key;
+    };
+    if (mobile) for (const opt of stateMenu.options) {
+      opt.text = stateLabels[opt.value] + ' ' + matching.filter(item => matches(item,opt.value)).length;
+    }
+    const filtered = matching.filter(item => matches(item,currentFilter));
     // Sorting
     filtered.sort((a, b) => {
       if (sortVal === 'course') {
@@ -2257,15 +2450,21 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       if (sortVal === 'deadline_desc') {
         return bTime - aTime;
       }
+      if (mobile && currentFilter === 'all') {
+        const rank = {todo:0,unknown:1,late:2,manual:3,done:3};
+        const diff = rank[progressState(a)] - rank[progressState(b)];
+        if (diff) return diff;
+        if (rank[progressState(a)] >= 2) return bTime-aTime;
+      }
       return aTime - bTime;
     });
 
     if (filtered.length === 0) {
-      if (currentFilter === 'pending' && scopedItems().length > 0) {
+      if (currentFilter === 'pending' && !searchVal && !courseVal && scopedItems().length > 0) {
         container.innerHTML = `
           <div class="empty-box">
-            <h3>🎉 太棒了！目前沒有待繳交的作業</h3>
-            <p>所有進行中的待辦事項與作業皆已完成。</p>
+            <h3>目前沒有待繳作業</h3>
+            <p>可切換至全部查看其他作業。</p>
             <button class="button" type="button" data-filter-jump="all">查看全部作業紀錄</button>
           </div>
         `;
@@ -2291,9 +2490,9 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       const state = getItemState(item);
       const rem = getRemainingMs(item.end_time);
       const userDone = userCompleted.has(String(item.id));
-      const submitted = item.is_submitted || ['submitted', 'graded', 'group_submitted', 'completed', 'pass', 'passed'].includes((item.submission_status || '').toLowerCase());
+      const submitted = schoolSubmitted(item);
       const countdown = (submitted || userDone)
-        ? { text: userDone ? '✅ 已完成（手動）' : '✅ 已繳交', badgeClass: 'submitted' }
+        ? { text: userDone ? '已完成（手動）' : '已繳交', badgeClass: 'submitted' }
         : formatCountdown(rem);
 
       const typeLabel = {
@@ -2315,11 +2514,11 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       }[item.item_type] || '📝 作業';
 
       // SCORE_DISPLAY_V1：狀態膠囊只顯示繳交狀態（分數移到上方「截止期限」旁邊，
-      // 不再與遲交設定並排顯示；有分數的項目必然已繳交，✅ 已繳交即為其狀態）。
+      // 不再與遲交設定並排顯示；有分數的項目必然已繳交，已繳交即為其狀態）。
       const statusText = userDone
-        ? '✅ 已完成（手動標記）'
+        ? '已完成（手動標記）'
         : (submitted
-          ? '✅ 已繳交'
+          ? '已繳交'
           : (item.submission_status === 'unknown' ? '❔ 繳交狀態未知' : (rem != null && rem <= 0 ? '❌ 逾期未繳' : '⏳ 未繳交')));
 
       const statusClass = (submitted || userDone)
@@ -2358,14 +2557,30 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
         : '';
 
       let cardClass = 'hw-card';
+      const progress = progressState(item);
+      const label = {todo:'待繳',done:'✓ 已繳',manual:'手動完成',late:'已逾期',unknown:'待確認'}[progress];
+      const due = item.end_time ? formatDateTime(item.end_time).replace(/^\d{4}-/, '').replace('-', '/') + ' 截止' : '無期限';
       if (state === 'urgent') cardClass += ' urgent';
       else if (state === 'warn') cardClass += ' warn';
       else if (state === 'submitted') cardClass += ' submitted';
       else if (state === 'overdue') cardClass += ' overdue';
 
       return `
-        <article class="${cardClass}" data-endtime="${esc(item.end_time || '')}" data-submitted="${(item.is_submitted || userDone) ? '1' : '0'}">
-          <div>
+        <article class="${cardClass}" data-endtime="${esc(item.end_time || '')}" data-submitted="${(submitted || userDone) ? '1' : '0'}">
+          <button class="hw-summary" type="button" aria-expanded="false">
+            <b>${esc(item.title || '未命名作業')}</b><span class="${progress}">${label}</span>
+            <small>${esc(item.course_name || '未指定課程')}</small>
+            <span class="hw-deadline"><strong>${esc(due)}</strong>${progress === 'todo' && item.end_time ? `<em data-role="countdown">${esc(countdown.text)}</em>` : ''}</span>
+          </button>
+          <div class="hw-compact">
+            ${esc(typeLabel.split(' ').pop())} · <strong data-role="countdown">${esc(countdown.text)}</strong>
+            ${item.end_time && !submitted ? (item.allow_late_submission ? ' · 可遲交' : ' · 不可遲交') : ''}
+            ${scoreVal != null ? ' · 分數 ' + esc(scoreVal) : ''}
+            ${item.semester_current === false ? ' · 非當學期' : ''}
+            ${item.start_time ? '<div>'+esc(formatDateTime(item.start_time))+' 開放</div>' : ''}
+            ${progress === 'manual' ? '<div>僅手動標記，尚未確認繳交。</div>' : ''}
+          </div>
+          <div class="hw-full">
             <div class="hw-header">
               <span class="course-tag">📚 ${esc(item.course_name || '未指定課程')}</span>
               <span class="countdown-badge ${countdown.badgeClass}" data-role="countdown">${esc(countdown.text)}</span>
@@ -2392,11 +2607,11 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
             <button class="hw-complete-btn ${userDone ? 'done' : ''}" type="button"
               data-hw-id="${esc(item.id)}" data-completed="${userDone ? '1' : '0'}"
               title="${userDone ? '取消標記完成' : '標記為已完成，停止截止提醒'}">
-              ${userDone ? '↩️ 取消完成' : '✅ 標記完成'}
+              ${userDone ? '取消完成' : '標記完成'}
             </button>
             <button class="tc-open-btn" type="button" data-hw-detail="1"
               data-course-id="${item.course_id ? esc(item.course_id) : ''}" data-item-id="${esc(item.id)}"
-              title="在面板內查看作業內容與附件（不需登入 iClass）">📄 內容</button>
+              title="在面板內查看作業內容與附件（不需登入 iClass）">查看內容 →</button>
           </div>
         </article>
       `;
@@ -2404,6 +2619,10 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
   }
 
   function updateLiveCountdowns() {
+    if (Date.now() >= nextTransition && q('homeworkContainer').querySelector('.hw-card,.empty-box:not(.err-box)')) {
+      updateMetrics();
+      renderList();
+    }
     const badges = document.querySelectorAll('[data-role="countdown"]');
     badges.forEach(badge => {
       const card = badge.closest('.hw-card');
@@ -2415,12 +2634,31 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       const rem = getRemainingMs(endTime);
       const res = formatCountdown(rem);
       badge.textContent = res.text;
-      badge.className = `countdown-badge ${res.badgeClass}`;
+      if (!badge.closest(".hw-compact,.hw-summary")) badge.className = `countdown-badge ${res.badgeClass}`;
     });
   }
 
   // force=true 時帶 refresh=1，要求伺服器略過快取重抓（使用者手動重新整理）。
-  async function loadData(force) {
+  let loadSequence = 0;
+  let activeHomeworkLoad = null;
+  function loadData(force) {
+    const targetAccount = currentAccount || (statusInfo && statusInfo.current_account_id) || '';
+    if (activeHomeworkLoad && activeHomeworkLoad.account === targetAccount &&
+        (!force || activeHomeworkLoad.force)) {
+      return activeHomeworkLoad.promise;
+    }
+    clearTimeout(revalidateTimer);
+    revalidateTimer = null;
+    const load = { account: targetAccount, force: force === true };
+    activeHomeworkLoad = load;
+    load.promise = fetchHomework(targetAccount, load.force).finally(() => {
+      if (activeHomeworkLoad === load) activeHomeworkLoad = null;
+    });
+    return load.promise;
+  }
+
+  async function fetchHomework(targetAccount, force) {
+    const requestId = ++loadSequence;
     const container = q('homeworkContainer');
     // INSTANT_FIRST_PAINT_V1
     // 只有在畫面上還沒有任何資料時才顯示轉圈；已有資料時保留舊清單，
@@ -2434,7 +2672,6 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       `;
     }
     try {
-      const targetAccount = currentAccount || (statusInfo && statusInfo.current_account_id) || '';
       const params = new URLSearchParams();
       if (targetAccount) params.set('account_id', targetAccount);
       // refresh 欄位是 bool，後端用 str::parse::<bool>() 解析，只接受
@@ -2442,6 +2679,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       if (force === true) params.set('refresh', 'true');
       const queryParam = params.toString() ? `?${params.toString()}` : '';
       const data = await api(`/admin/api/homework${queryParam}`);
+      if (requestId !== loadSequence) return;
       // HOMEWORK_TRACKED_TYPES_V1
       // 這個作業提醒畫面只保留「作業」與「測驗/考試」兩類。
       // 其餘課程項目（教材 material、連結 web_link、頁面 page、影片 online_video、
@@ -2459,6 +2697,7 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
 
       // 伺服器回傳的是上次快照 → 背景正在更新，稍後自動再取一次最新結果。
       // 最多追蹤 MAX_REVALIDATE_POLLS 次，避免上游持續失敗時無限輪詢。
+      q('lastUpdated').closest('.hw-statusbar').classList.toggle('stale',data.stale === true);
       if (data.stale === true) {
         const when = data.fetched_at
           ? new Date(data.fetched_at * 1000).toLocaleString()
@@ -2470,7 +2709,10 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
         if (canPoll) {
           revalidatePolls += 1;
           if (revalidateTimer) clearTimeout(revalidateTimer);
-          revalidateTimer = setTimeout(() => loadData(), 6000);
+          revalidateTimer = setTimeout(() => {
+            revalidateTimer = null;
+            if (!document.hidden) loadData();
+          }, 6000);
         }
       } else {
         revalidatePolls = 0;
@@ -2482,6 +2724,8 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       updateMetrics();
       renderList();
     } catch (err) {
+      if (requestId !== loadSequence) return;
+      q('hwProgress').hidden = true;
       container.innerHTML = `
         <div class="empty-box err-box">
           <div class="err-icon">⚠️</div>
@@ -2517,6 +2761,9 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
       currentAccount = select.value;
       select.onchange = function() {
         currentAccount = this.value;
+        revalidatePolls = 0;
+        allItems = [];
+        q('hwProgress').hidden = true;
         loadData();
       };
     } else if (statusInfo && statusInfo.accounts && statusInfo.accounts.length === 1) {
@@ -2551,6 +2798,11 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
     // HOMEWORK_USER_COMPLETED_V1
     // 委派處理「標記完成／取消」按鈕（卡片會重新 render，用容器委派避免重綁）。
     q('homeworkContainer').addEventListener('click', async function(ev) {
+      const summary = ev.target.closest('.hw-summary');
+      if (summary) {
+        summary.setAttribute('aria-expanded', String(summary.getAttribute('aria-expanded') !== 'true'));
+        return;
+      }
       // HW_FILTER_JUMP_V1：空狀態「查看全部」改 data-filter-jump。
       // innerHTML 模板裡的 onclick= 會被 DOMPurify 剝掉，且 CSP script-src-attr 'none' 也會擋。
       const jump = ev.target.closest('[data-filter-jump]');
@@ -2642,7 +2894,15 @@ html[data-theme="dark"] .pill-btn.notify{color:#fbbf24!important;background:rgba
 
     // Auto-refresh API every 5 minutes
     // 背景自動刷新走快取（不傳 force），避免每 5 分鐘都真的打上游一輪。
-    setInterval(() => loadData(), 5 * 60 * 1000);
+    setInterval(() => {
+      if (!document.hidden) loadData();
+    }, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        updateLiveCountdowns();
+        loadData();
+      }
+    });
   }
 
   init();

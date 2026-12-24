@@ -226,7 +226,14 @@
   if(window.TIMETABLE_COURSE_ROLLCALL_HISTORY_LINK_V1) return;
   window.TIMETABLE_COURSE_ROLLCALL_HISTORY_LINK_V1 = true;
 
-  var FILTER_KEY = 'tronclass_rollcall_history_course_filter_v1';
+  // History is opened only by the current page's course buttons.
+  try{ localStorage.removeItem('tronclass_rollcall_history_course_filter_v1'); }catch(_){}
+  function closeCourseHistory(){
+    const modal=q('ttCourseHistoryModal');
+    if(modal)modal.classList.remove('visible');
+  }
+  window.addEventListener('pagehide',closeCourseHistory);
+  window.addEventListener('hashchange',closeCourseHistory);
   var TOKEN_KEYS = ['tronclass_admin_session','tronclass_admin_token','tronclass_dashboard_token','tronclass_session_token','adminToken','admin_token','token'];
   var applying = false;
   var lastStatus = null;
@@ -289,7 +296,8 @@
     modal.className = 'tt-history-modal-backdrop';
     modal.innerHTML = '<div class="tt-history-modal"><div class="tt-history-modal-head"><div><h2 id="ttHistoryTitle">課程點名紀錄</h2><div id="ttHistoryMeta" class="tt-history-meta"></div></div><button id="ttHistoryClose" class="tt-history-close" type="button">關閉</button></div><div id="ttHistoryBody" class="tt-history-list"></div><div class="tt-history-actions"><a id="ttHistoryOpenRollcall" href="/admin#rollcall">前往點名分頁</a><button id="ttHistoryReload" type="button">重新整理紀錄</button></div></div>';
     document.body.appendChild(modal);
-    q('ttHistoryClose').onclick = function(){ modal.classList.remove('visible'); };
+    q('ttHistoryClose').onclick = closeCourseHistory;
+    q('ttHistoryOpenRollcall').addEventListener('click',closeCourseHistory);
     modal.addEventListener('click', function(ev){ if(ev.target === modal) modal.classList.remove('visible'); });
     return modal;
   }
@@ -325,8 +333,6 @@
       var list = (account && account.rollcall_history || []).filter(function(h){ return courseMatches(h.course_name, course); }).sort(function(a,b){ return Number(b.timestamp||0)-Number(a.timestamp||0); });
       q('ttHistoryMeta').textContent = '帳號：' + (account ? account.account_id : (acctId || '-')) + '｜課程：' + course + '｜共 ' + list.length + ' 筆';
       q('ttHistoryBody').innerHTML = historyHtml(list);
-      var payload = {course:course, account_id:acctId || '', ts:Date.now()};
-      try{ localStorage.setItem(FILTER_KEY, JSON.stringify(payload)); }catch(_){ }
       q('ttHistoryOpenRollcall').href = withToken('/admin#rollcall');
       q('ttHistoryReload').onclick = function(){ lastStatus = null; showCourseHistory(course, acctId); };
     }catch(e){
@@ -370,21 +376,8 @@
       Array.prototype.forEach.call(scope.querySelectorAll('table'), enhanceTable);
     });
   }
-  function renderDashboardFilterPanel(){
-    if(location.pathname !== '/admin' && location.pathname !== '/admin/' && location.pathname !== '/admin/dashboard') return;
-    var raw = '';
-    try{ raw = localStorage.getItem(FILTER_KEY) || ''; }catch(_){ }
-    if(!raw) return;
-    var payload = null;
-    try{ payload = JSON.parse(raw); }catch(_){ }
-    if(!payload || !payload.course) return;
-    if(location.hash !== '#rollcall') return;
-    showCourseHistory(payload.course, payload.account_id);
-  }
-
   function start(){
     enhanceCourses();
-    renderDashboardFilterPanel();
     var timer = null;
     try{
       new MutationObserver(function(){
@@ -393,73 +386,10 @@
       }).observe(document.documentElement, {childList:true, subtree:true});
     }catch(_){ }
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(enhanceCourses, 100); });
-    window.addEventListener('hashchange', function(){ setTimeout(function(){ enhanceCourses(); renderDashboardFilterPanel(); }, 120); });
+    window.addEventListener('hashchange', function(){ setTimeout(enhanceCourses, 120); });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
-})();
-
-/* courseHistoryModalCloseOnJumpV1 */
-(function(){
-  'use strict';
-  if(window.COURSE_HISTORY_MODAL_CLOSE_ON_JUMP_V1) return;
-  window.COURSE_HISTORY_MODAL_CLOSE_ON_JUMP_V1 = true;
-
-  var FILTER_KEY = 'tronclass_rollcall_history_course_filter_v1';
-
-  function q(id){ return document.getElementById(id); }
-  function textOf(el){ return (el && (el.textContent || el.value || '') || '').replace(/\s+/g,' ').trim(); }
-  function closeHistoryModal(){
-    var modal = q('ttCourseHistoryModal');
-    if(modal){
-      modal.classList.remove('visible','open','show','active');
-      modal.style.display = 'none';
-    }
-    document.querySelectorAll('.tt-history-modal-backdrop.visible,.tt-history-modal-backdrop.open,.tt-history-modal-backdrop.show').forEach(function(el){
-      el.classList.remove('visible','open','show','active');
-      el.style.display = 'none';
-    });
-    try{ localStorage.removeItem(FILTER_KEY); }catch(_){ }
-  }
-  function isJumpToRollcall(el){
-    if(!el) return false;
-    if(el.id === 'ttHistoryOpenRollcall') return true;
-    var href = '';
-    try{ href = el.getAttribute && (el.getAttribute('href') || ''); }catch(_){ }
-    if(href.indexOf('#rollcall') >= 0) return true;
-    return textOf(el).indexOf('前往點名分頁') >= 0 || textOf(el).indexOf('點名分頁') >= 0;
-  }
-  function targetFrom(ev){
-    if(!ev || !ev.target || !ev.target.closest) return null;
-    return ev.target.closest('#ttHistoryOpenRollcall,a,button,[role="button"]');
-  }
-
-  document.addEventListener('click', function(ev){
-    var el = targetFrom(ev);
-    if(!isJumpToRollcall(el)) return;
-
-    var href = '';
-    try{ href = el.getAttribute && el.getAttribute('href'); }catch(_){ }
-    if(!href || href === '#') href = '/admin#rollcall';
-
-    ev.preventDefault();
-    ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-    closeHistoryModal();
-
-    setTimeout(function(){
-      try{
-        location.href = href;
-      }catch(_){
-        location.hash = '#rollcall';
-      }
-    }, 40);
-  }, true);
-
-  window.addEventListener('hashchange', function(){
-    if(location.hash === '#rollcall') closeHistoryModal();
-  });
 })();
 
   }

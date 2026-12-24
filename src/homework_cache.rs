@@ -54,13 +54,23 @@ async fn read_fresh(account_id: &str) -> Option<Items> {
     (entry.fetched_at.elapsed() < CACHE_TTL).then(|| Arc::clone(&entry.items))
 }
 
-/// 寫入快取，並順手清掉過期條目。
+/// 新增帳號時只淘汰最舊的一筆，保留其他帳號的快取與可用快照。
+fn make_cache_room(cache: &mut HashMap<String, CacheEntry>, account_id: &str) {
+    if cache.len() < MAX_CACHE_ENTRIES || cache.contains_key(account_id) {
+        return;
+    }
+    if let Some(oldest) = cache
+        .iter()
+        .min_by_key(|(_, entry)| entry.fetched_at_unix)
+        .map(|(id, _)| id.clone())
+    {
+        cache.remove(&oldest);
+    }
+}
+
 async fn write(account_id: &str, items: Items) {
     let mut cache = CACHE.lock().await;
-    cache.retain(|_, entry| entry.fetched_at.elapsed() < CACHE_TTL);
-    if cache.len() >= MAX_CACHE_ENTRIES {
-        cache.clear();
-    }
+    make_cache_room(&mut cache, account_id);
     cache.insert(
         account_id.to_string(),
         CacheEntry {
@@ -165,6 +175,11 @@ pub async fn peek_stale(
 
     // 回填記憶體，但把時間戳記標成「已過期」，確保仍會觸發背景更新。
     let mut cache = CACHE.lock().await;
+    // A live refresh may have completed while SQLite was being read.
+    if let Some(entry) = cache.get(account_id) {
+        return Some((Arc::clone(&entry.items), entry.fetched_at_unix));
+    }
+    make_cache_room(&mut cache, account_id);
     cache.insert(
         account_id.to_string(),
         CacheEntry {

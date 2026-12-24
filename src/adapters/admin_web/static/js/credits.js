@@ -360,14 +360,32 @@
       ? '；校方累計實得 ' + s.earnedReported + ' 學分與全部及格加總 ' + s.earnedSum + ' 不同，請以校方為準'
       : '；校方累計實得 ' + s.earnedSum + ' 學分＝全部及格加總（含不計門檻課程）';
     q('earnedNote').textContent = note;
+    var remaining = Math.max(0, s.total - s.degreeEarned);
+    q('creditGap').textContent = !s.total ? '校方尚未提供總學分門檻' :
+      remaining ? '距總學分門檻還差 ' + Number(remaining.toFixed(2)) + ' 學分' : '總學分已達標，請確認各類修課要求';
+    q('creditAlert').textContent = s.earnedReported != null && s.earnedReported !== s.earnedSum
+      ? '累計學分與校方紀錄不同，請查看計算說明並以校方為準。' : '';
+    if (fetchedAt && Date.now()/1000 - Number(fetchedAt) > 30*86400)
+      q('creditAlert').textContent += '上次同步已超過 30 天，建議重新同步。';
     q('earnedBar').style.width = s.total ? Math.min(100, Math.round(s.degreeEarned * 100 / s.total)) + '%' : '0%';
 
     var statGrid = q('statGrid');
     statGrid.innerHTML = '';
+    var gaps = computeGap(report, s);
+    var remainingByType = {
+      '必修學分': gaps.reqGap, '通識教育': gaps.geGap, '本系選修': gaps.elGap,
+      '自由選修': gaps.oGap, '修業學期': g.min_semesters ? Math.max(0, g.min_semesters - (g.completed_semesters || 0)) : null
+    };
     function stat(cls, k, v, sub) {
       var d = document.createElement('div');
       d.className = 'stat' + (cls ? ' ' + cls : '');
       d.innerHTML = '<div class="k">' + esc(k) + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '');
+      var left = remainingByType[k];
+      var value = document.createElement('span');
+      value.className = 'credit-mobile credit-left' + (left === 0 ? ' met' : '');
+      value.textContent = left == null ? '—' : left === 0 ? '已達標' :
+        Number(left.toFixed(2)) + (k === '修業學期' ? ' 學期' : ' 學分');
+      d.appendChild(value);
       statGrid.appendChild(d);
     }
     function frac(a, b) { return esc(a) + '<small> / ' + esc(b || '—') + '</small>'; }
@@ -392,7 +410,16 @@
       '其他選修（外系／共同科目等）');
     stat('', '修業學期', frac(g.completed_semesters || 0, g.min_semesters || 0), g.max_semesters ? '上限 ' + g.max_semesters + ' 學期' : '');
 
-    renderGap(report, s);
+    var notes = q('creditNotes');
+    notes.replaceChildren();
+    statGrid.querySelectorAll('.stat').forEach(function (stat) {
+      var sub = stat.querySelector('.sub');
+      if (!sub) return;
+      var line = document.createElement('p');
+      line.textContent = stat.querySelector('.k').textContent + ' · ' + sub.textContent;
+      notes.appendChild(line);
+    });
+    renderGap(report, s, gaps);
 
     renderGe(report, s);
     renderSemesters(report);
@@ -594,13 +621,13 @@
   }
 
   /* 「還缺什麼」卡：computeGap 算數字（純邏輯，可離線驗證），這裡只組 HTML。 */
-  function renderGap(report, s) {
+  function renderGap(report, s, c) {
     if (!s.total) {
       q('gapBody').innerHTML = '<div class="small">畢業門檻資料未同步，無法計算缺口。</div>';
       q('gapDesc').textContent = '各項畢業缺口與達標預估。';
       return;
     }
-    var c = computeGap(report, s);
+
     function right(gap) {
       return gap == null ? '—' : (gap === 0 ? '✓ 完成' : '缺 ' + gap + ' 學分');
     }
@@ -641,7 +668,22 @@
     h += '<div class="gap-total">總缺口 <b>' + c.totalGap + '</b> 學分（畢業 ' + s.total + ' − 已得 ' + c.degGot + '）';
     if (c.needSems) h += '；目前速度 ' + (Math.round(c.pace * 10) / 10) + ' 學分/學期（' + c.semCount + ' 學期），約需 <b>' + c.needSems + '</b> 個學期';
     h += '。</div>';
-    q('gapBody').innerHTML = h;
+    var plan = '<div class="credit-mobile credit-plan">';
+    if (c.needSems) {
+      plan += '<p><strong>約再 ' + c.needSems + ' 學期可達總學分門檻</strong><br>依過去 ' +
+        c.semCount + ' 學期平均每學期 ' + Number(c.pace.toFixed(1)) + ' 學分估算。</p>';
+    } else if (c.totalGap === 0) {
+      plan += '<p>總學分已達標，仍須確認必修科目與各項畢業條件。</p>';
+    }
+    if (c.doingCount) plan += '<p>本學期正在修讀 ' + c.doingCount + ' 門必修，共 ' + c.doingCredits + ' 學分。</p>';
+    if (c.areaGaps) {
+      var areas = Object.keys(c.areaGaps).filter(function (key) { return c.areaGaps[key] > 0; });
+      if (areas.length) plan += '<p>通識領域尚缺 ' + areas.map(function (key) {
+        return key + ' ' + c.areaGaps[key] + ' 學分';
+      }).join('、') + '。</p>';
+    }
+    plan += '<p>通識計入必修，選修待成績公布後計入。</p></div>';
+    q('gapBody').innerHTML = plan + h;
     q('gapDesc').textContent = '以畢業學分 ' + s.total + ' 口徑列出各項缺口與達標預估。';
   }
 
@@ -715,6 +757,8 @@
   async function runSync() {
     var btn = q('syncBtn');
     var accountId = q('accountSel').value;
+    var wasDisabled = q('accountSel').disabled;
+    q('accountSel').disabled = true;
     btn.disabled = true;
     btn.textContent = '同步中…';
     q('syncMsg').className = 'msg';
@@ -740,6 +784,7 @@
       /* 快照可能仍存在：顯示舊資料。 */
       loadReport(accountId);
     } finally {
+      q('accountSel').disabled = wasDisabled;
       btn.disabled = false;
       btn.textContent = '立即同步';
     }
@@ -756,7 +801,39 @@
       }).catch(function () { });
   }
 
+  function setupSections() {
+    document.querySelectorAll('#content > .card').forEach(function (section, index) {
+      var button = document.createElement('button');
+      button.className = 'credit-toggle';
+      button.type = 'button';
+      button.textContent = index === 1 ? '修課建議與進度預估' :
+        index ? section.querySelector('h2').textContent : '學分計算與同步紀錄';
+      button.setAttribute('aria-expanded', 'false');
+      button.onclick = function () {
+        var expanded = section.classList.toggle('unfolded');
+        button.setAttribute('aria-expanded', String(expanded));
+        if (expanded && button.getBoundingClientRect().bottom > window.innerHeight / 2) {
+          button.scrollIntoView({block: 'start'});
+        }
+      };
+      section.prepend(button);
+      if (!index) {
+        var notes = document.createElement('div');
+        notes.className = 'credit-mobile';
+        notes.id = 'creditNotes';
+        section.appendChild(notes);
+        var note = q('earnedNote');
+        var original = note.parentElement;
+        var mobile = matchMedia('(max-width:820px)');
+        function placeNote() { (mobile.matches ? section : original).appendChild(note); }
+        mobile.addEventListener('change', placeNote);
+        placeNote();
+      }
+    });
+  }
+
   async function init() {
+    setupSections();
     verifySession();
     var sel = q('accountSel');
     await fillAccountSelect(sel);

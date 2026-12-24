@@ -23,8 +23,9 @@
   if (window.TronclassUrlSafety) return;
 
   function safeHttpUrl(v) {
+    if (typeof v !== 'string' || !v.trim()) return '';
     try {
-      var u = new URL(String(v || ''), location.origin);
+      var u = new URL(v.trim(), location.origin);
       if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
       return u.href;
     } catch (_) {

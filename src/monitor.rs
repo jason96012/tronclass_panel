@@ -1292,8 +1292,12 @@ async fn do_poll_and_attend(
         let mut status = ctx.status.lock().await;
         status.last_detected_timestamp = Some(current_unix_secs());
         status.last_detected_course = Some(first_pending.course_display_name());
-        status.last_detected_rollcall_id = Some(first_pending.rollcall_id);
-        status.last_detected_url = None;
+        if status.last_detected_rollcall_id != Some(first_pending.rollcall_id) {
+            status.last_detected_url = None;
+            status.last_detected_rollcall_id = Some(first_pending.rollcall_id);
+        } else if status.last_detected_url.is_some() {
+            debug!(rollcall_id = first_pending.rollcall_id, "Repeated detection retained published input link");
+        }
     }
 
     // DETECT_CASCADE_V1：任一帳號（定時輪詢或手動 /force）只要看到待簽到，

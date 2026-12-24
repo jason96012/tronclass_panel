@@ -139,8 +139,10 @@
       font-size:14px!important; font-weight:400!important; text-align:center; }
   }
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="/admin/static/mobile-navigation.css">
+<style>.suspension-form summary{cursor:pointer;font-weight:700;padding-block:8px}.suspension-form[open] summary{margin-bottom:14px}
+@media(max-width:700px){#suspensionsPage .form-grid{grid-template-columns:minmax(0,1fr);gap:16px}#suspensionsPage .field :is(input,select){min-height:44px;width:100%;box-sizing:border-box}#suspensionsPage .actions{display:grid;gap:12px}}</style></head>
+<body data-section="suspensions">
 <main class="wrap" id="suspensionsPage">
   <h1>帳號停權管理</h1>
   <div class="sub">管理帳號的後台存取權限，到期自動恢復，也可提前解除。
@@ -152,8 +154,8 @@
     <a class="nav-link back-link" href="/admin">← 返回控制台</a>
   </div>
 
-  <div class="card">
-    <h2>設定帳號停權</h2>
+  <details class="card suspension-form">
+    <summary>設定帳號停權</summary>
     <div class="form-grid">
       <label class="field">帳號
         <select id="susAccount"><option value="">載入中…</option></select>
@@ -179,7 +181,7 @@
       <span class="muted form-help">重新設定同一帳號，將取代原本的到期時間；最長可停權 365 天。送出前會再次請你確認。</span>
     </div>
     <div id="susMsg" class="msg" role="status"></div>
-  </div>
+  </details>
 
   <div class="card">
     <h2>目前停權中</h2>
@@ -201,5 +203,6 @@
     </div>
   </div>
 </main>
+<script src="/admin/static/js/mobile-nav.js"></script>
 </body>
 </html>

@@ -6,8 +6,18 @@
 <meta name="color-scheme" content="dark light">
 <title>AI 對話</title>
 <link rel="stylesheet" href="/admin/static/ai/opencode.css?v=3">
-</head>
-<body>
+<link rel="stylesheet" href="/admin/static/mobile-navigation.css">
+<style>
+@media(max-width:700px){
+  body[data-section="ai"] .chat-panel .chat-header{box-sizing:border-box;flex:none;height:auto;min-height:calc(52px + env(safe-area-inset-top,0px));padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px;align-items:center;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .chat-header-left,.chat-title,.model-picker{min-width:0}
+  #currentModelName{display:block;max-width:20vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #composerWrap{border-radius:18px;padding:6px;gap:4px}
+  #composerInput{min-width:0;font-size:16px}
+  #attachBtn,#sendBtn,#stopBtn{min-width:44px;min-height:44px}
+}
+</style></head>
+<body data-section="ai">
 <!-- 版面規格：static/ai-interface-layout.md（v1.0）。樣式在 opencode.css，行為在 js/opencode.js。 -->
 <div class="app">
   <div class="app-body">
@@ -21,16 +31,16 @@
         </button>
       </div>
       <nav class="sidebar-tabs" role="tablist" id="leftTabs">
-        <button class="tab active" role="tab" data-tab="sessions" aria-selected="true" type="button">會話</button>
+        <button class="tab active" role="tab" data-tab="sessions" aria-selected="true" type="button">對話紀錄</button>
         <button class="tab" role="tab" data-tab="models" aria-selected="false" type="button">模型</button>
         <button class="tab" role="tab" data-tab="opencode" aria-selected="false" type="button">opencode</button>
       </nav>
       <div class="sidebar-content" id="leftContent">
 
         <section class="tab-panel sessions-panel" data-panel="sessions" id="sessionsPanel">
-          <button class="btn btn-primary btn-block" id="newSessionBtn" type="button">+ 新會話</button>
-          <div class="session-list" id="sessionList" role="list"></div>
+          <button class="btn btn-primary btn-block" id="newSessionBtn" type="button">新增對話</button>
           <input class="input input-sm session-search" id="sessionSearch" type="search" placeholder="搜尋對話…" aria-label="搜尋對話">
+          <div class="session-list" id="sessionList" role="list"></div>
         </section>
 
         <section class="tab-panel hidden" data-panel="models" id="modelsPanel">
@@ -150,7 +160,7 @@
       <div class="timeline" id="timeline" role="log" aria-live="polite" aria-label="對話訊息">
         <div class="empty-state" id="emptyState">
           <div class="empty-state-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-          <div class="empty-state-title">歡迎使用 AI 對話</div>
+          <div class="empty-state-title">開始新對話</div>
           <div class="empty-state-desc" id="emptyStateDesc">輸入需求，opencode agent 會在工作區內協助你</div>
           <div class="suggestions" id="suggestions"></div>
         </div>
@@ -161,7 +171,7 @@
       <div class="composer">
         <div class="composer-wrap" id="composerWrap">
           <button class="icon-btn" id="attachBtn" type="button" aria-label="附加檔案" title="附加檔案 (Ctrl+U)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
-          <textarea id="composerInput" rows="1" placeholder="輸入訊息… (Enter 發送，Shift+Enter 換行)" aria-label="訊息輸入"></textarea>
+          <textarea id="composerInput" rows="1" placeholder="輸入訊息…" aria-label="訊息輸入"></textarea>
           <div class="composer-actions">
             <button class="icon-btn send-btn" id="sendBtn" type="button" aria-label="發送訊息" title="發送 (Enter)">↑</button>
             <button class="icon-btn stop-btn hidden" id="stopBtn" type="button" aria-label="停止生成" title="停止 (Esc)">■</button>

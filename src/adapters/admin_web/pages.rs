@@ -362,6 +362,15 @@ html[data-app-settings][data-theme="dark"][data-accent="amber"]{--primary:#FBBF2
 html[data-app-settings][data-theme="dark"][data-accent="purple"]{--primary:#A78BFA!important}
 html[data-app-settings][data-theme="dark"][data-accent="rose"]{--primary:#FB7185!important}
 html[data-app-settings][data-theme="dark"][data-accent="cyan"]{--primary:#22D3EE!important}
+@media(max-width:760px){
+  :where(main,section,article,form,.toolbar)>:where(div,section,fieldset){min-width:0}
+  :where(main,article,section) :is(h1,h2,h3){text-wrap:balance;overflow-wrap:break-word}
+  :where(.toolbar,.actions,.card-foot){row-gap:10px}
+  :where(.card,.panel) :where(p,.hint,.meta){line-height:1.55}
+  :where(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--primary,#6366f1);outline-offset:2px}
+  :where(input,select,textarea):not([type=checkbox]):not([type=radio]){font-size:16px}
+  #mobileNavFinalV2 button{min-height:44px}
+}
 html[data-app-settings][data-fontscale="lg"] body{zoom:1.08}
 html[data-app-settings][data-fontscale="xl"] body{zoom:1.16}
 html[data-app-settings][data-motion="reduced"] *,html[data-app-settings][data-motion="reduced"] *::before,html[data-app-settings][data-motion="reduced"] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
@@ -372,22 +381,13 @@ html[data-app-settings][data-motion="reduced"] *,html[data-app-settings][data-mo
 #refreshAll{display:none!important}
 /* SHARED_MOBILE_NAV_V3: 共用手機導覽列（mobile-nav.js 建立）之字級統一與深色模式。
    寫在此處（隨每頁 HTML 注入、無快取問題），保證所有頁面一致。 */
-#mobileMoreFinalV2 .more-grid a,#mobileMoreFinalV2 .more-grid button{font-size:15px!important;font-weight:900!important;min-height:48px!important}
 #mobileNavFinalV2 button{background:transparent!important;border:0!important;box-shadow:none!important}
 html[data-app-settings][data-theme="dark"] #mobileNavFinalV2{background:rgba(15,23,42,.94)!important;border-color:rgba(148,163,184,.18)!important}
 html[data-app-settings][data-theme="dark"] #mobileNavFinalV2 button{background:transparent!important;color:#94a3b8!important;border:0!important;box-shadow:none!important}
 html[data-app-settings][data-theme="dark"] #mobileNavFinalV2 button.active{background:rgba(96,165,250,.18)!important;color:#93c5fd!important}
-html[data-app-settings][data-theme="dark"] #mobileMoreFinalV2 .sheet{background:rgba(22,29,41,.97)!important;border-color:rgba(148,163,184,.18)!important}
-html[data-app-settings][data-theme="dark"] #mobileMoreFinalV2 h3{color:#f1f5f9!important}
-html[data-app-settings][data-theme="dark"] #mobileMoreFinalV2 .more-grid a,html[data-app-settings][data-theme="dark"] #mobileMoreFinalV2 .more-grid button{background:rgba(30,41,59,.65)!important;color:#f1f5f9!important;border-color:#334155!important}
-html[data-app-settings][data-theme="dark"] #mobileMoreFinalV2 .more-grid .danger{background:rgba(248,113,113,.12)!important;color:#fca5a5!important;border-color:rgba(248,113,113,.35)!important}
 @media(prefers-color-scheme:dark){
 html:not([data-theme="light"]) #mobileNavFinalV2{background:rgba(15,23,42,.94)!important;border-color:rgba(148,163,184,.18)!important}
 html:not([data-theme="light"]) #mobileNavFinalV2 button{background:transparent!important;color:#94a3b8!important;border:0!important;box-shadow:none!important}
-html:not([data-theme="light"]) #mobileMoreFinalV2 .sheet{background:rgba(22,29,41,.97)!important;border-color:rgba(148,163,184,.18)!important}
-html:not([data-theme="light"]) #mobileMoreFinalV2 h3{color:#f1f5f9!important}
-html:not([data-theme="light"]) #mobileMoreFinalV2 .more-grid a,html:not([data-theme="light"]) #mobileMoreFinalV2 .more-grid button{background:rgba(30,41,59,.65)!important;color:#f1f5f9!important;border-color:#334155!important}
-html:not([data-theme="light"]) #mobileMoreFinalV2 .more-grid .danger{background:rgba(248,113,113,.12)!important;color:#fca5a5!important;border-color:rgba(248,113,113,.35)!important}
 }
 /* 保險:若瀏覽器/service worker 仍快取舊版 app-settings.js 並把「設定」
    連結塞進 header,此規則(每次導頁都隨 no-cache HTML 刷新)保證將其隱藏。 */

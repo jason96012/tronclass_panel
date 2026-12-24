@@ -130,3 +130,12 @@
 .mt-line{fill:none!important}
 #maintTrendRange{min-height:40px;border-radius:12px;padding:0 12px;border:1px solid var(--line,#d8dee8);background:var(--card,#fff);color:var(--text,#172033);font:inherit}
 @media(max-width:760px){.maint-trend-grid{grid-template-columns:1fr}.mt-svg{height:120px}.mt-svg+.mt-svg{margin-top:-120px}}
+
+#view-maintenance .maint-resources{margin:12px 0 18px;border-block:1px solid var(--line,currentColor)}
+#view-maintenance .maint-resources summary{padding:15px 4px;font-weight:700;cursor:pointer}
+#view-maintenance .maint-stop{margin-top:20px;padding-top:14px;border-top:1px solid var(--line,currentColor)}
+@media(max-width:600px){
+  #view-maintenance :is(.panel,.toolbar,.grid,.maint-final-overall,.maint-final-card){min-width:0;max-width:100%;box-sizing:border-box}
+  #view-maintenance .toolbar{flex-wrap:wrap}
+  #view-maintenance{overflow-wrap:anywhere;overflow-x:clip}
+}
