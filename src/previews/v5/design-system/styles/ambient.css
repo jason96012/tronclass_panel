@@ -1,0 +1,15 @@
+:where(html[data-tc]) .ambient{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+:where(html[data-tc]) .ambient i{position:absolute;top:-20%;left:-9%;width:65%;height:70%;background:radial-gradient(ellipse,var(--glow),transparent 70%);filter:blur(95px);opacity:var(--ambient);animation:tc-drift var(--time-24s) ease-in-out infinite alternate;--glow:var(--halo)}
+:where(html[data-tc]) .ambient i:nth-child(2){top:24%;left:50%;--glow:var(--halo2);animation-duration:var(--time-31s);animation-delay:var(--time-neg-12s)}
+:where(html[data-tc]) .ambient i:nth-child(3){top:64%;left:-5%;--glow:var(--halo3);animation-duration:var(--time-37s);animation-delay:var(--time-neg-17s)}
+:where(html[data-tc][data-ambient=off]) .ambient{display:none}
+:where(html[data-tc][data-ambient=soft]) .ambient i{opacity:var(--ambient-soft)}
+:where(html[data-tc][data-paused]) .ambient i{animation-play-state:paused}
+@keyframes tc-drift {from {transform:translate(-5%,-3%) scale(.95)} to {transform:translate(8%,7%) scale(1.07)}}
+/* Animated desktop glows use a feathered falloff instead of a live blur filter. */
+@media (min-width:621px) and (prefers-reduced-motion:no-preference) {
+  :where(html[data-tc]:not([data-paused])) .ambient i {
+    filter:none;
+    background:radial-gradient(ellipse, color-mix(in srgb,var(--glow) 72%,transparent) 4%,color-mix(in srgb,var(--glow) 36%,transparent) 38%,transparent 76%);
+  }
+}

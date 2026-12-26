@@ -419,7 +419,10 @@ pub(super) async fn admin_dashboard_page_handler(
     if page.session.must_change_password {
         return attach_fresh_cookies(must_change_password_redirect(), &page, &headers);
     }
-    let html = inject_auth_state(dashboard_html_themed(), &page.session);
+    let html = super::workspace::decorate(
+        inject_auth_state(dashboard_html_themed(), &page.session),
+        "overview",
+    );
     attach_fresh_cookies(html_page_response(&headers, html), &page, &headers)
 }
 
@@ -487,7 +490,10 @@ pub(super) async fn admin_files_page_handler(
     static THEMED: once_cell::sync::Lazy<String> = once_cell::sync::Lazy::new(|| {
         inject_files_office_assets(&inject_theme(ADMIN_FILES_HTML))
     });
-    attach_fresh_cookies(html_page_response(&headers, inject_auth_attrs(THEMED.as_str(), &page.session)), &page, &headers)
+    attach_fresh_cookies(html_page_response(
+        &headers,
+        super::workspace::decorate(inject_auth_attrs(THEMED.as_str(), &page.session), "files"),
+    ), &page, &headers)
 }
 
 // SHARE_ADMIN_V1: 分享連結管理頁（僅管理員）。列出所有已發連結、可撤銷。
@@ -1049,7 +1055,10 @@ pub(super) async fn admin_page_handler(
         );
     }
     // 第 2 / 3 態：Dashboard，驗證狀態直接注入 HTML。
-    let html = inject_auth_state(dashboard_html_themed(), &page.session);
+    let html = super::workspace::decorate(
+        inject_auth_state(dashboard_html_themed(), &page.session),
+        "overview",
+    );
     attach_fresh_cookies(html_page_response(&headers, html), &page, &headers)
 }
 

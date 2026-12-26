@@ -1,0 +1,8 @@
+:where(html[data-tc]) .scenario{display:flex;align-items:center;gap:var(--space-8);color:var(--muted);font-size:var(--font-12)}
+:where(html[data-tc]) .scenario select{min-height:var(--size-44);max-width:100%;padding:0 var(--space-28) 0 var(--space-10);border:1px solid var(--line);border-radius:var(--control-radius);background:var(--raised);color:var(--ink)}
+:where(html[data-tc]) .field {display:grid;gap:var(--space-4);min-width:0}
+:where(html[data-tc]) .field :is(input,select) {font:inherit;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:var(--control-radius);padding:var(--space-8) var(--space-10);min-height:var(--size-44);max-width:100%}
+:where(html[data-tc]) .field :is(input,select):focus-visible {outline:2px solid var(--accent);outline-offset:var(--space-2)}
+:where(html[data-tc]) .field [aria-invalid=true] {border-color:var(--bad)}
+:where(html[data-tc]) .field :disabled {opacity:.55}
+:where(html[data-tc]) .field-error {color:var(--bad);font-size:var(--font-12)}

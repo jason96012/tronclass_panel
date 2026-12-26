@@ -1,0 +1,12 @@
+:where(html[data-tc]) [data-page=materials] .file-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:var(--space-12)}
+:where(html[data-tc]) [data-page=materials] .file-tile {min-width:0;position:relative}
+:where(html[data-tc]) [data-page=materials] .file-tile:focus-within {z-index:1}
+:where(html[data-tc]) [data-page=materials] .file-tile .actions-menu {margin-inline-start:auto}
+:where(html[data-tc]) [data-page=materials] .file-tile {grid-template-rows:auto auto 1fr auto;gap:var(--space-10)}
+:where(html[data-tc]) [data-page=materials] .file-tile .document-thumb {height:var(--size-108);overflow:hidden}
+:where(html[data-tc]) [data-page=materials] .document-thumb p {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+:where(html[data-tc]) [data-page=materials] .toolbar [aria-pressed=true] {background:var(--tint);color:var(--accent);border-color:var(--line)}
+@media(min-width:881px) {
+ :where(html[data-tc]) [data-page=materials] .toolbar {position:sticky;top:var(--space-12);z-index:3}
+}
+:where(html[data-tc]) [data-page=materials] .heading:has(details[open]) {position:relative;z-index:4}

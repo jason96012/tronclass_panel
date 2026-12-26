@@ -92,6 +92,7 @@ mod morning_digest;
 mod tc_proxy;
 mod notifications;
 mod pages;
+mod workspace;
 mod passkey;
 // RADAR_PANEL_V1（fix70）：雷達點名頁（僅管理員；設定存 radar_preferences 表）。
 mod radar;
@@ -3561,6 +3562,10 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
             "/admin/static/dashboard-modules.js",
             get(static_assets::admin_dashboard_modules_handler),
         )
+        .route("/admin/static/workspace/routes.json", get(workspace::registry))
+        .route("/admin/static/workspace/navigation.js", get(workspace::controller))
+        .route("/admin/static/workspace/workspace.css", get(workspace::styles))
+        .route("/admin/static/workspace/glow.png", get(workspace::glow))
         .route("/admin", get(pages::admin_page_handler))
         // LOGOUT_SERVER_SIDE_V1：導覽式登出（POST 表單 / fetch → 302 /admin）。
         .route(

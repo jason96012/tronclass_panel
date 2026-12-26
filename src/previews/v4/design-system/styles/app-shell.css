@@ -1,0 +1,3 @@
+:where(html[data-tc]) .shell{--rail:224px;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);max-width:1680px;margin:auto;transition:grid-template-columns 180ms ease}
+:where(html[data-tc]) .shell.compact{--rail:72px}
+:where(html[data-tc]) .stage{min-width:0;padding:0 16px 20px 0}

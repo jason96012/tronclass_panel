@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant" data-tc data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雷達點名 · TronClass</title>
+<link rel="stylesheet" href="./design-system/index.css">
+<script type="module" src="./navigation.js"></script>
+</head>
+<body>
+<main class="workspace stack" id="radar">
+ <div class="heading"><div><h1>雷達點名</h1><p>示範資料 · 狀態展示</p></div></div>
+ <div class="columns">
+  <div class="main-column">
+   <section class="monitor" aria-labelledby="radar-monitor-title">
+    <div class="section-head"><span class="monitor-icon" data-icon="brand"></span><span class="health" id="radar-health"></span></div>
+    <h2 id="radar-monitor-title">定位與點名狀態</h2>
+    <p id="radar-note">獨立預覽 · 未連接定位或點名服務</p>
+    <div class="monitor-controls"><button class="primary" type="button" id="radar-start">啟動狀態展示</button><button class="subtle" type="button" id="radar-stop">停止展示</button></div>
+   </section>
+   <section class="card stack" aria-labelledby="radar-log-title"><h2 id="radar-log-title">示範歷史紀錄</h2><div id="radar-history"></div></section>
+  </div>
+  <div class="side-column">
+   <section class="card stack" aria-labelledby="location-title"><h2 id="location-title">定位權限</h2>
+    <span class="health" id="location-health"></span>
+    <p class="sample-note">預覽不會要求定位權限。下方選項僅控制示範畫面。</p>
+    <label class="field">定位權限範例<select id="permission"><option value="not-requested">未請求</option><option value="granted">已允許</option><option value="denied">已拒絕</option></select></label>
+   </section>
+   <section class="card stack"><h2>示範統計</h2><div id="radar-metrics"></div></section>
+   <details class="card"><summary>進階設定</summary>
+    <div class="stack">
+     <label class="field">顯示狀態<select id="radar-variant"><option value="waiting">等待</option><option value="success">成功</option><option value="failure">失敗</option><option value="error">異常</option></select></label>
+     <label><input id="show-reason" type="checkbox" checked> 顯示狀態說明</label>
+    </div>
+   </details>
+  </div>
+ </div>
+</main>
+</body>
+</html>

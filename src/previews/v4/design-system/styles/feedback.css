@@ -1,0 +1,14 @@
+:where(html[data-tc]) [hidden]{display:none!important}
+:where(html[data-tc]) .placeholder{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 0;color:var(--muted)}
+:where(html[data-tc]) .placeholder strong{display:block;color:var(--ink);font-weight:610}
+:where(html[data-tc]) .placeholder p{font-size:12px;margin-top:2px}
+:where(html[data-tc]) .skeleton{display:block;height:9px;border-radius:4px;background:var(--line);margin:7px 0;width:68%}
+:where(html[data-tc]) .skeleton.short{width:44%}
+:where(html[data-tc]) .number .skeleton{width:36px;height:27px;margin:6px 0}
+:where(html[data-tc]) .notice{margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bad-bg);color:var(--bad)}
+:where(html[data-tc]) .toast{position:fixed;z-index:3;bottom:16px;right:16px;max-width:calc(100% - 32px);background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 8px 28px #14182822}
+:where(html[data-tc]) .toast{opacity:0;transform:translateY(7px);pointer-events:none;transition:opacity 180ms,transform 180ms}
+:where(html[data-tc]) .toast.visible{opacity:1;transform:translateY(0)}
+:where(html[data-tc]) .skeleton-row{min-height:58px}
+:where(html[data-tc]) .skeleton-tile{background:var(--line)}
+:where(html[data-tc]) .skeleton.row-tail{width:32px}

@@ -1,0 +1,4 @@
+:where(html[data-tc]) .health,:where(html[data-tc]) .badge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 9px;font-size:12px;white-space:nowrap;background:var(--soft);color:var(--muted)}
+:where(html[data-tc]) .dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:none}
+:where(html[data-tc]) .good{background:var(--good-bg);color:var(--good)}
+:where(html[data-tc]) .bad{background:var(--bad-bg);color:var(--bad)}

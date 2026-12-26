@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TronClass Panel · 管理總覽</title>
+<style>
+:root {
+ color-scheme:light; --bg:#f0f0f3; --surface:#fdfdfe; --raised:#fff; --soft:#f4f4f7;
+ --ink:#22232b; --muted:#606473; --line:#e7e7ec; --accent:#4f46c6; --tint:#eeecfa;
+ --good:#167251; --good-bg:#e7f5ee; --bad:#a13937; --bad-bg:#f9edec;
+ --halo:#aaa0dc; --halo2:#a8bbc9; --glass:rgb(253 253 254 / .92);
+ --graphite:#25262e; --graphite-ink:#f5f5f8; --graphite-muted:#c7c7d1;
+}
+[data-theme=dark] {
+ color-scheme:dark; --bg:#121319; --surface:#1c1e26; --raised:#23252f; --soft:#262832;
+ --ink:#f2f2f6; --muted:#afb2c1; --line:#333642; --accent:#c3baff; --tint:#2d2947;
+ --good:#83d9b4; --good-bg:#213a32; --bad:#ffaaa6; --bad-bg:#412b30;
+ --halo:#655890; --halo2:#3d607a; --glass:rgb(28 30 38 / .92);
+ --graphite:#292a35;
+}
+* {box-sizing:border-box}
+body {margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif; font-variant-numeric:tabular-nums}
+button,select {font:inherit; color:inherit}
+button {cursor:pointer}
+button:disabled {cursor:default;opacity:.48}
+button,select,summary { -webkit-tap-highlight-color:transparent }
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+button {transition:background 140ms,border-color 140ms,transform 110ms}
+button:not(:disabled):active {transform:translateY(1px)}
+[hidden] {display:none!important}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(27px,3vw,35px);font-weight:600;line-height:1.2}
+h2 {font-size:18px;font-weight:630}
+h3 {font-size:14px;font-weight:620}
+svg {width:18px;height:18px;flex:none;vertical-align:middle}
+.ambient {position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.ambient i {position:absolute;inset:-15% auto auto -10%;width:70%;height:78%;background:radial-gradient(ellipse,var(--halo),transparent 68%);filter:blur(95px);opacity:.23;animation:drift 26s ease-in-out infinite alternate}
+.ambient i+i {inset:auto -15% -18% auto;background:radial-gradient(ellipse,var(--halo2),transparent 68%);animation-duration:33s;animation-delay:-13s}
+[data-paused] .ambient i {animation-play-state:paused}
+@keyframes drift {to {transform:translate(9%,7%) scale(1.07)}}
+.shell {--rail:224px;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);max-width:1680px;margin:auto;transition:grid-template-columns 180ms ease}
+.shell.compact {--rail:72px}
+.rail {min-width:0;padding:20px 12px;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:26px}
+.brand {display:flex;align-items:center;gap:10px;min-height:42px;padding-inline:6px;white-space:nowrap}
+.mark {display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;color:#f8f7ff;background:#31313d;box-shadow:inset 0 1px 0 #ffffff33}
+.mark svg {width:22px;height:22px}
+.brand strong {display:block;font-size:15px;font-weight:680;letter-spacing:-.025em}
+.brand small,.nav-label {color:var(--muted);font-size:11px}
+.rail nav {display:grid;gap:20px}
+.nav-group {display:grid;gap:3px}
+.nav-label {padding:0 10px 4px}
+.nav-item {position:relative;display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;text-align:start;border:1px solid transparent;border-radius:9px;background:transparent;white-space:nowrap;color:var(--muted);text-decoration:none}
+.nav-item:hover,.icon-button:hover,.subtle:hover {background:var(--soft)}
+.nav-item[aria-current] {background:var(--tint);color:var(--accent);font-weight:640}
+.nav-item[aria-current]::before {content:"";position:absolute;inset:11px auto 11px 0;width:2px;border-radius:2px;background:var(--accent)}
+.rail-bottom {margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
+.compact .rail .label,.compact .rail .nav-label {display:none}
+.compact .rail .nav-item {justify-content:center}
+.stage {min-width:0;padding:0 16px 20px 0}
+.top {min-height:62px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 4px 6px 8px}
+.breadcrumb,.utilities {display:flex;align-items:center;gap:10px;min-width:0}
+.breadcrumb {color:var(--muted)}
+.breadcrumb strong {font-weight:600;color:var(--ink)}
+.icon-button,.subtle {border:1px solid transparent;border-radius:9px;background:transparent;min-height:44px;padding:0 10px}
+.icon-button {width:44px;padding:0;display:inline-grid;place-items:center;flex:none}
+.health,.badge {display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 9px;font-size:12px;white-space:nowrap;background:var(--soft);color:var(--muted)}
+.dot {width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:none}
+.good {background:var(--good-bg);color:var(--good)}
+.bad {background:var(--bad-bg);color:var(--bad)}
+.theme {border:1px solid var(--line);border-radius:10px;display:flex;padding:2px;background:var(--soft)}
+.theme .icon-button {width:38px;min-height:38px}
+.theme [aria-pressed=true] {background:var(--raised);color:var(--accent);box-shadow:0 1px 3px #14182814}
+details {position:relative}
+summary {list-style:none;cursor:pointer}
+summary::-webkit-details-marker {display:none}
+.avatar {width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--tint);color:var(--accent);font-size:11px;font-weight:700}
+.pop {position:absolute;z-index:2;right:0;top:calc(100% + 6px);min-width:168px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);box-shadow:0 8px 28px #16162520}
+.pop label {display:flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap}
+.workspace {background:var(--glass);border:1px solid var(--line);border-radius:19px;padding:clamp(18px,2.5vw,34px);box-shadow:0 12px 42px #1c1c360a}
+.heading {display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.heading p {color:var(--muted);font-size:13px;margin-top:8px}
+.scenario {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.scenario select {min-height:44px;max-width:100%;padding:0 28px 0 10px;border:1px solid var(--line);border-radius:9px;background:var(--raised);color:var(--ink)}
+.kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0 24px;border-block:1px solid var(--line);padding:17px 0}
+.metric {min-width:0;position:relative;padding-right:12px}
+.metric + .metric::before {content:"";position:absolute;inset:16px auto 16px -8px;border-left:1px solid var(--line);opacity:.7}
+.metric h2 {font-size:13px;color:var(--muted);font-weight:550}
+.number {font-size:clamp(27px,3vw,36px);font-weight:620;line-height:1.16;letter-spacing:-.035em;margin:4px 0}
+.metric p {font-size:12px;color:var(--muted)}
+.columns {display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,3vw,32px);align-items:start}
+.main-column,.side-column {display:grid;gap:20px;min-width:0}
+.section-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;min-height:40px;margin-bottom:4px}
+.section-head p {color:var(--muted);font-size:12px}
+.inline {border:0;background:transparent;border-radius:8px;min-height:44px;color:var(--accent);padding:0 8px;white-space:nowrap}
+.inline:hover {background:var(--tint)}
+.agenda {padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--raised)}
+.agenda-list,.events,.accounts {margin:0;padding:0;list-style:none}
+.agenda-row {display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line)}
+.agenda-row time {font-weight:620;font-size:13px}
+.agenda-row p,.event p,.account p {font-size:12px;color:var(--muted);margin-top:2px}
+.agenda-row.next {background:var(--tint);border-radius:8px;border-top-color:transparent;padding-inline:8px;margin-top:2px}
+.timeline {border-top:1px solid var(--line)}
+.event,.account {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.event time {color:var(--muted);font-size:12px}
+.event-icon,.feature-icon,.person {width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:var(--soft);color:var(--muted)}
+.event-icon.good {background:var(--good-bg);color:var(--good)}
+.event-icon.bad {background:var(--bad-bg);color:var(--bad)}
+.person {border-radius:50%;color:var(--accent);background:var(--tint);font-size:12px;font-weight:650}
+.monitor {padding:16px;border:1px solid #77758a55;border-radius:15px;color:var(--graphite-ink);background:radial-gradient(ellipse at 95% 0%,#7770a533,transparent 56%),var(--graphite);box-shadow:inset 0 1px 0 #ffffff17}
+.monitor .section-head {align-items:start}
+.monitor .section-head .monitor-icon {display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid #ffffff26;background:#ffffff0c;color:#e4dfff}
+.monitor p {color:var(--graphite-muted);font-size:13px}
+.monitor .health {background:#ffffff12;color:var(--graphite-ink)}
+.monitor .health.good {color:#9ee5c5}
+.monitor .health.bad {color:#ffb1ae}
+.monitor-controls {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:13px}
+.primary {min-height:44px;min-width:92px;border:1px solid #ffffff22;border-radius:9px;padding:0 11px;background:#f1f0f6;color:#25262e;font-weight:640;box-shadow:inset 0 1px 0 white}
+.primary:hover:not(:disabled) {background:#fff}
+.monitor .subtle {color:var(--graphite-ink)}
+.monitor .subtle:hover:not(:disabled) {background:#ffffff14}
+.monitor button:focus-visible {outline-color:#d9d2ff}
+.monitor-menu button {width:100%;text-align:start}
+.monitor-menu {color:var(--ink)}
+.features {display:grid;gap:6px}
+.feature {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:46px;padding:5px 9px;border:1px solid var(--line);border-radius:10px;background:var(--raised);text-align:start;font-weight:580}
+.feature:hover {border-color:var(--accent);background:var(--soft)}
+.feature-icon {background:var(--tint);color:var(--accent)}
+.feature .arrow {color:var(--muted);transition:transform 140ms}
+.feature:hover .arrow {transform:translateX(2px)}
+.placeholder {display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 0;color:var(--muted)}
+.placeholder strong {display:block;color:var(--ink);font-weight:610}
+.placeholder p {font-size:12px;margin-top:2px}
+.skeleton {display:block;height:9px;border-radius:4px;background:var(--line);margin:7px 0;width:68%}
+.skeleton.short {width:44%}
+.number .skeleton {width:36px;height:27px;margin:6px 0}
+.skeleton-row {min-height:48px;padding:6px 0;border-bottom:1px solid var(--line)}
+.notice {margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bad-bg);color:var(--bad)}
+.mobile-menu {display:none}
+dialog {border:1px solid var(--line);border-radius:14px;background:var(--raised);color:var(--ink);width:min(360px,calc(100% - 24px));padding:16px}
+dialog::backdrop {background:#14141c70}
+dialog .section-head {margin-bottom:4px}
+.toast {position:fixed;z-index:3;bottom:16px;right:16px;max-width:calc(100% - 32px);background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 8px 28px #14182822}
+@media(max-width:1050px) {
+ .shell {--rail:188px}
+ .stage {padding-right:12px}
+}
+@media(max-width:880px) {
+ .shell,.shell.compact {display:block}
+ .rail {display:none}
+ .stage {padding:0 12px 16px}
+ .mobile-menu {display:inline-grid}
+}
+@media(max-width:620px) {
+ .columns {display:grid;grid-template-columns:minmax(0,1fr)}
+ .main-column,.side-column {display:contents}
+ .kpis {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px;margin-block:16px 20px}
+ .metric:nth-child(3)::before {content:none}
+ .breadcrumb span,.breadcrumb strong {display:none}
+ .utilities .health {padding:5px}
+ .utilities .health .health-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .utilities {gap:4px}
+ .theme .icon-button {width:44px;min-height:44px}
+ .agenda-row {grid-template-columns:42px minmax(0,1fr) auto;gap:6px}
+ .agenda-row .badge {padding-inline:6px}
+ .agenda {padding-inline:10px}
+ .ambient i {animation:none}
+ .ambient i+i {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+ *,*::before,*::after {animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><i></i><i></i></div>
+<div class="shell" id="shell">
+ <aside class="rail" id="sidebar">
+  <div class="brand"><span class="mark" data-icon="brand"></span><span class="label"><strong>TronClass Panel</strong><small>管理工作區</small></span></div>
+  <nav aria-label="主要導覽" id="navigation"></nav>
+  <div class="rail-bottom"><button id="collapse" class="nav-item" type="button" title="收合側欄" aria-label="收合側欄" aria-expanded="true" aria-controls="sidebar"><span data-icon="sidebar"></span><span class="label">收合側欄</span></button></div>
+ </aside>
+ <div class="stage">
+  <header class="top">
+   <div class="breadcrumb"><button class="icon-button mobile-menu" type="button" id="openNav" aria-label="開啟導覽" data-icon="menu"></button><span>管理工作區</span><span aria-hidden="true">/</span><strong>總覽</strong></div>
+   <div class="utilities">
+    <span class="health" id="health"></span>
+    <div class="theme" role="group" aria-label="顯示主題">
+     <button class="icon-button" type="button" data-theme-choice="light" aria-pressed="true" title="淺色模式" aria-label="淺色模式" data-icon="sun"></button>
+     <button class="icon-button" type="button" data-theme-choice="dark" aria-pressed="false" title="深色模式" aria-label="深色模式" data-icon="moon"></button>
+    </div>
+    <details id="profile"><summary class="icon-button" aria-label="使用者選單"><span class="avatar">TC</span></summary><div class="pop"><strong>示範管理員</strong><label><input type="checkbox" id="motion"> 暫停背景動畫</label></div></details>
+   </div>
+  </header>
+  <main class="workspace" id="overview">
+   <div class="heading"><div><h1>管理總覽</h1><p>示範資料 · 獨立預覽</p></div><label class="scenario">預覽情境<select id="scenario"><option value="ready">正常資料</option><option value="loading">載入中</option><option value="empty">無資料</option><option value="error">系統異常</option></select></label></div>
+   <div id="notice" class="notice" role="status" hidden>示範異常 · 暫時無法取得系統資料。</div>
+   <section class="kpis" aria-label="監控統計" id="kpis"></section>
+   <div class="columns">
+    <div class="main-column">
+     <section class="agenda"><div class="section-head"><div><h2>今日課表</h2><p>5 月 18 日 · 星期一</p></div><button type="button" class="inline" data-panel="完整課表">查看課表 ↗</button></div><div id="agenda"></div></section>
+     <section class="timeline"><div class="section-head"><h2>近期點名</h2><button type="button" class="inline" data-panel="點名紀錄">查看紀錄 ↗</button></div><div id="events"></div></section>
+    </div>
+    <div class="side-column">
+     <section class="monitor" aria-labelledby="monitorTitle">
+      <div class="section-head"><span class="monitor-icon" data-icon="pulse"></span><span class="health" id="monitorHealth"></span></div>
+      <h2 id="monitorTitle">點名監控</h2><p id="monitorNote"></p>
+      <div class="monitor-controls">
+       <button class="primary" id="check" type="button">立即檢查</button>
+       <button class="subtle" id="toggleMonitor" type="button">暫停監控</button>
+       <details id="monitorOptions"><summary class="icon-button" aria-label="更多監控操作" data-icon="more"></summary><div class="pop monitor-menu"><button type="button" class="subtle" id="reauth">模擬重新登入</button></div></details>
+      </div>
+     </section>
+     <section><div class="section-head"><h2>快速存取</h2></div><div class="features">
+      <button class="feature" type="button" data-panel="作業截止"><span class="feature-icon" data-icon="book"></span><span>作業截止</span><span class="arrow" data-icon="arrow"></span></button>
+      <button class="feature" type="button" data-panel="教材雲端"><span class="feature-icon" data-icon="folder"></span><span>教材雲端</span><span class="arrow" data-icon="arrow"></span></button>
+      <button class="feature" type="button" data-panel="學分狀態"><span class="feature-icon" data-icon="school"></span><span>學分狀態</span><span class="arrow" data-icon="arrow"></span></button>
+     </div></section>
+     <section><div class="section-head"><h2>帳號清單</h2><button type="button" class="inline" data-panel="帳號管理">管理帳號 ↗</button></div><div id="accounts"></div></section>
+    </div>
+   </div>
+  </main>
+ </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawerTitle"><div class="section-head"><h2 id="drawerTitle">管理工作區</h2><button class="icon-button" type="button" data-close="drawer" aria-label="關閉導覽" data-icon="close"></button></div><nav aria-label="手機導覽" id="drawerNav"></nav></dialog>
+<dialog id="panel" aria-labelledby="panelTitle"><div class="section-head"><h2 id="panelTitle"></h2><button class="icon-button" type="button" data-close="panel" aria-label="關閉" data-icon="close"></button></div><p>這是管理總覽的功能入口預覽。</p></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+const icons = {
+ brand:'M4 5h16l-3 4H7z M10 9h4v10l-4 2z', sidebar:'M3 5h18v14H3zM9 5v14m7-10-3 3 3 3', menu:'M4 6h16M4 12h16M4 18h16',
+ home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z', pulse:'M2 12h5l3-7 4 14 3-7h5', users:'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m17 0v-2a4 4 0 0 0-3-4M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m7-8a4 4 0 0 1 0 8',
+ calendar:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4', folder:'M3 6h6l2 2h10v12H3z', gear:'M3 7h18M3 17h18M8 4v6m8 4v6',
+ sun:'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ moon:'M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z', close:'m6 6 12 12M18 6 6 18', more:'M5 12h.1m6.9 0h.1m6.9 0h.1',
+ book:'M4 5h15v15H4zM8 9h7m-7 4h7', arrow:'M7 17 17 7M7 7h10v10', school:'m2 10 10-5 10 5-10 5zM6 12v5q6 5 12 0v-5',
+ check:'m5 12 4 4L19 6', alert:'M12 8v5m0 3h.01M12 3l10 18H2z', inbox:'M4 4h16l2 16H2zm-1 10h6l1 3h4l1-3h6'
+};
+const $ = id => document.getElementById(id);
+function svg(name) {
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+}
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = svg(el.dataset.icon); });
+const groups = [
+ ['工作區', [['home','總覽'],['pulse','點名監控'],['calendar','課表'],['folder','教材雲端']]],
+ ['管理', [['users','帳號管理'],['gear','系統維護']]]
+];
+for (const id of ['navigation','drawerNav']) {
+ $(id).innerHTML = groups.map(([title, links]) => '<div class="nav-group"><span class="nav-label">'+title+'</span>'+links.map(([icon,label]) =>
+  '<button type="button" class="nav-item" title="'+label+'" aria-label="'+label+'" '+(icon==='home'?'aria-current="page"':'data-panel="'+label+'"')+'>'+svg(icon)+'<span class="label">'+label+'</span></button>'
+ ).join('')+'</div>').join('');
+}
+const courses = [['09:10','資料庫系統','09:10–10:00 · 工學館 E205'],['11:10','人機互動','11:10–12:00 · 設計館 D301'],['14:10','軟體工程','14:10–15:00 · 工學館 E402']];
+const events = [['check','資料庫系統','QR Code 點名 · 已完成','09:15','good'],['pulse','人機互動','偵測到數字點名','08:56',''],['alert','資料科學導論','點名連線逾時','08:42','bad']];
+const accounts = [['林','林同學','淡江大學'],['陳','陳同學','輔仁大學']];
+let state = 'ready', running = true, busy = false, actionTimer, toastTimer;
+function status(element, label, tone='') {
+ element.className = 'health '+tone;
+ const dot = document.createElement('i');
+ dot.className = 'dot';
+ dot.setAttribute('aria-hidden','true');
+ const text = document.createElement('span');
+ text.className = 'health-label';
+ text.textContent = label;
+ element.replaceChildren(dot,text);
+}
+function placeholder(icon,title,detail) {
+ return '<div class="placeholder"><span class="event-icon">'+svg(icon)+'</span><div><strong>'+title+'</strong><p>'+detail+'</p></div></div>';
+}
+function renderSection(id, ready, emptyTitle, emptyDetail) {
+ const el = $(id);
+ if (state==='ready') el.innerHTML = ready;
+ else if (state==='loading') el.innerHTML = '<div role="status" aria-label="載入中">'+Array.from({length:id==='accounts'?2:3},()=>'<div class="skeleton-row" aria-hidden="true"><i class="skeleton"></i><i class="skeleton short"></i></div>').join('')+'</div>';
+ else if (state==='error') el.innerHTML = placeholder('alert','暫時無法讀取','可切換預覽情境查看正常畫面。');
+ else el.innerHTML = placeholder('inbox',emptyTitle,emptyDetail);
+}
+function render() {
+ const ready = state==='ready', loading = state==='loading', empty = state==='empty';
+ $('notice').hidden = state!=='error';
+ $('kpis').setAttribute('aria-busy', String(loading));
+ status($('health'),ready||empty?'示範 · 服務正常':loading?'示範 · 讀取中':'示範 · 服務異常',ready||empty?'good':loading?'':'bad');
+ status($('monitorHealth'), ready?(running?'運行中':'已暫停'):loading?'讀取中':empty?'無監控帳號':'狀態無法取得',ready&&running?'good':state==='error'?'bad':'');
+ $('monitorNote').textContent = ready ? (running?'2 個示範帳號正在監控':'2 個示範帳號已暫停') : loading?'正在讀取監控狀態。':empty?'目前沒有可監控的帳號。':'目前無法取得監控狀態。';
+ $('check').disabled = !ready || busy || !running;
+ $('check').textContent = busy?'檢查中…':'立即檢查';
+ $('toggleMonitor').disabled = !ready || busy;
+ $('toggleMonitor').textContent = running?'暫停監控':'啟動監控';
+ $('reauth').disabled = !ready || busy;
+ const metrics = [['帳號總數','2','已建立帳號'],['運行中',running?'2':'0','目前監控帳號'],['偵測中','1','過去 30 分鐘'],['連續失敗','1','各帳號次數加總']];
+ $('kpis').innerHTML = metrics.map(([title,value,detail])=>'<div class="metric"><h2>'+title+'</h2><div class="number">'+(ready?value:empty?'0':loading?'<i class="skeleton" aria-label="載入中"></i>':'—')+'</div><p>'+detail+'</p></div>').join('');
+ renderSection('agenda','<ol class="agenda-list">'+courses.map(([time,title,info],i)=>'<li class="agenda-row '+(i===1?'next':'')+'"><time>'+time+'</time><div><h3>'+title+'</h3><p>'+info+'</p></div>'+(i===1?'<span class="badge">下一堂</span>':'')+'</li>').join('')+'</ol>','今日沒有排課','有課程時會依上課時間排列。');
+ renderSection('events','<ol class="events">'+events.map(([icon,title,info,time,tone])=>'<li class="event"><span class="event-icon '+tone+'">'+svg(icon)+'</span><div><h3>'+title+'</h3><p>'+info+'</p></div><time>'+time+'</time></li>').join('')+'</ol>','沒有近期點名','有活動時會顯示最新的偵測及結果。');
+ renderSection('accounts','<ul class="accounts">'+accounts.map(([initial,name,school])=>'<li class="account"><span class="person" aria-hidden="true">'+initial+'</span><div><h3>'+name+'</h3><p>'+school+'</p></div><span class="badge '+(running?'good':'')+'">'+(running?'運行中':'已暫停')+'</span></li>').join('')+'</ul>','還沒有帳號','已有帳號會出現在這裡。');
+}
+function announce(text) {
+ $('toast').textContent = text;
+ $('toast').hidden = false;
+ clearTimeout(toastTimer);
+ toastTimer = setTimeout(()=>{ $('toast').hidden = true; },2600);
+}
+$('scenario').addEventListener('change',event=>{
+ clearTimeout(actionTimer);
+ busy = false;
+ $('toast').hidden = true;
+ state = event.target.value;
+ render();
+});
+$('check').addEventListener('click',()=>{
+ busy = true;
+ render();
+ actionTimer = setTimeout(()=>{
+  busy = false;
+  render();
+  announce('示範檢查完成');
+ },850);
+});
+$('toggleMonitor').addEventListener('click',()=>{ running = !running; render(); announce(running?'示範監控已啟動':'示範監控已暫停'); });
+$('reauth').addEventListener('click',()=>{ $('monitorOptions').open = false; $('monitorOptions').querySelector('summary').focus(); announce('示範重新登入完成'); });
+$('collapse').addEventListener('click',()=>{
+ const compact = $('shell').classList.toggle('compact');
+ const label = compact?'展開側欄':'收合側欄';
+ $('collapse').setAttribute('aria-expanded',String(!compact));
+ $('collapse').setAttribute('aria-label',label);
+ $('collapse').title = label;
+ $('collapse').querySelector('.label').textContent = label;
+});
+$('openNav').addEventListener('click',()=> $('drawer').showModal());
+$('drawerNav').querySelector('[aria-current]').addEventListener('click',()=> $('drawer').close());
+document.querySelectorAll('[data-panel]').forEach(button=>button.addEventListener('click',()=>{
+ if ($('drawer').open) $('drawer').close();
+ $('panelTitle').textContent = button.dataset.panel;
+ $('panel').showModal();
+ if ($('drawerNav').contains(button)) $('panel').addEventListener('close',()=> $('openNav').focus(),{once:true});
+}));
+document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=> $(button.dataset.close).close()));
+function setTheme(theme) {
+ document.documentElement.dataset.theme = theme;
+ document.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===theme)));
+}
+function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function save(key,value) { try { localStorage.setItem(key,value); } catch {} }
+setTheme(read('tc.golden.theme')==='dark'?'dark':'light');
+document.querySelectorAll('[data-theme-choice]').forEach(button=>button.addEventListener('click',()=>{
+ setTheme(button.dataset.themeChoice);
+ save('tc.golden.theme',button.dataset.themeChoice);
+}));
+function updateMotion() { document.documentElement.toggleAttribute('data-paused',$('motion').checked || document.hidden); }
+$('motion').checked = read('tc.golden.pause')==='1';
+$('motion').addEventListener('change',()=>{ save('tc.golden.pause',$('motion').checked?'1':'0'); updateMotion(); });
+document.addEventListener('visibilitychange',updateMotion);
+document.querySelectorAll('details').forEach(details=>details.addEventListener('keydown',event=>{
+ if(event.key==='Escape' && details.open) { details.open=false; details.querySelector('summary').focus(); }
+}));
+updateMotion();
+render();
+</script>
+</body>
+</html>

@@ -131,9 +131,12 @@ pub(super) async fn page_handler(
     super::pages::attach_fresh_cookies(
         html_page_response(
             &headers,
-            super::pages::inject_auth_attrs(
-                &super::pages::inject_theme(PAGE_HTML),
-                &page.session,
+            super::workspace::decorate(
+                super::pages::inject_auth_attrs(
+                    &super::pages::inject_theme(PAGE_HTML),
+                    &page.session,
+                ),
+                "radar",
             ),
         ),
         &page,
