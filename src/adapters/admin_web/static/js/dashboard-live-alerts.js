@@ -7,12 +7,11 @@
     if(liveStatus)return liveStatus;
     liveStatus=document.getElementById('rollcallLiveStatus');
     if(liveStatus)return liveStatus;
-    // Keep the status beneath the Dashboard description. Inserting it into
-    // .hero-top competes with the existing「更新」pill and shifts the layout.
-    var host=document.querySelector('.hero-copy')||document.querySelector('.hero')||document.querySelector('main');
+    // Status is read on demand by the workspace menu. Keep live alerts independent.
+    var host=document.querySelector('.hero-copy');
     if(!host)return null;
     liveStatus=document.createElement('span');liveStatus.id='rollcallLiveStatus';liveStatus.className='connecting';liveStatus.setAttribute('role','status');liveStatus.setAttribute('aria-live','polite');liveStatus.innerHTML='<span class="dot"></span><span class="label">即時點名：連線中</span>';
-    host.appendChild(liveStatus);return liveStatus;
+    liveStatus.hidden=true;host.appendChild(liveStatus);return liveStatus;
   }
   function setLiveStatus(state){
     var el=ensureLiveStatus();if(!el)return;

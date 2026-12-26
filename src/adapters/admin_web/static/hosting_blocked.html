@@ -24,7 +24,42 @@
      （無劉海裝置 env()=0，外觀完全不變）。 */
   body{padding-top:calc(24px + env(safe-area-inset-top,0px))}
 </style>
-</head>
+<style>
+/* TC Foundation */
+:root{
+ --tc-brand:#5148dc;--tc-hover:#4338ca;--tc-tint:#eeedfc;--tc-ink:#4038bc;
+ --tc-bg:#f8f9fc;--tc-paper:#fff;--tc-layer:#f3f4f7;
+ --tc-text:#182133;--tc-secondary:#566176;--tc-muted:#667085;--tc-line:#e4e7ec;
+ --tc-ok:#087653;--tc-warning:#995000;--tc-danger:#be2432;--tc-info:#215dc2;
+ --tc-font:Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+ --tc-caption:13px;--tc-body:14px;--tc-label:16px;--tc-section:18px;--tc-heading:28px;--tc-number:32px;
+ --tc-1:4px;--tc-2:8px;--tc-3:12px;--tc-4:16px;--tc-5:20px;--tc-6:24px;--tc-8:32px;--tc-10:40px;--tc-12:48px;--tc-16:64px;
+ --tc-small:6px;--tc-control:8px;--tc-card:12px;--tc-dialog:16px;
+ --tc-shadow:0 12px 40px #10182820;--tc-ease:150ms ease;
+}
+:root[data-theme=dark]{
+ --tc-bg:#0e121b;--tc-paper:#171d29;--tc-layer:#202838;--tc-line:#303b50;
+ --tc-text:#eff3fc;--tc-secondary:#c0cadc;--tc-muted:#a3b1c9;
+ --tc-brand:#554ce0;--tc-hover:#4940ca;--tc-tint:#2b2c50;--tc-ink:#c0baff;
+ --tc-ok:#68dfaf;--tc-warning:#ffbe75;--tc-danger:#ff909b;--tc-info:#8cbcff;
+ --tc-shadow:0 12px 40px #0005;
+}
+@media(prefers-color-scheme:dark){:root{
+ --tc-bg:#0e121b;--tc-paper:#171d29;--tc-layer:#202838;--tc-line:#303b50;
+ --tc-text:#eff3fc;--tc-secondary:#c0cadc;--tc-muted:#a3b1c9;
+ --tc-brand:#554ce0;--tc-hover:#4940ca;--tc-tint:#2b2c50;--tc-ink:#c0baff;
+ --tc-ok:#68dfaf;--tc-warning:#ffbe75;--tc-danger:#ff909b;--tc-info:#8cbcff;
+ --tc-shadow:0 12px 40px #0005;
+}
+}
+ html body{background:var(--tc-bg);color:var(--tc-text);font-family:var(--tc-font)}
+ body .card,body .feature{border:1px solid var(--tc-line);background:var(--tc-paper);color:var(--tc-text);border-radius:var(--tc-dialog);box-shadow:none}
+ body .card :is(p,small),body .lead{color:var(--tc-secondary)}
+ body .card .banner{background:var(--tc-danger);height:4px}
+ body .btn-primary,body .mark{background:var(--tc-brand);color:white;box-shadow:none}
+ body .btn{min-height:44px;border-radius:var(--tc-control)}
+ body :focus-visible{outline:3px solid var(--tc-info);outline-offset:3px}
+ </style></head>
 <body>
   <main class="card" role="alert" aria-labelledby="title">
     <div class="banner"></div>

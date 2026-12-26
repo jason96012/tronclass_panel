@@ -207,70 +207,9 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <header class="top-header"><div class="top-inner"><div class="top-brand"><div class="top-logo">T</div><div><div class="top-title">Tronclass<br>雷達點名</div></div></div><div class="top-actions"><button class="secondary" id="reloadBtn" type="button">重新整理</button><button class="secondary back" id="dashBtn" type="button">回總覽</button></div></div></header>
 <div class="wrap">
 
-  <div id="pageMsg" class="msgs"></div>
+  <div id="pageMsg" role="status" class="msgs"></div>
 
   <div class="grid2" id="mainGrid">
-    <div class="stack">
-      <!-- ── 設定 ── -->
-      <section class="card">
-        <div class="row">
-          <div class="grow">
-            <h2>座標設定</h2>
-            <div class="hint">依序嘗試這些座標；每一組失敗時學校回傳的距離都會用來推算教室位置。最多 <span id="maxCoords">20</span> 組。</div>
-          </div>
-          <div class="provider-pick">
-            <label for="providerSelect">學校（provider）</label>
-            <select id="providerSelect"></select>
-          </div>
-        </div>
-
-        <div class="coords" id="coordsBox"></div>
-
-        <div class="row" style="margin-top:6px">
-          <button class="secondary" id="addCoordBtn" type="button">＋ 新增座標</button>
-          <span class="hint mobile-only" style="margin:0">座標一行一個：先緯度、再經度。</span>
-        </div>
-
-        <div class="row" style="margin-top:14px">
-          <div class="grow">
-            <label for="accuracyInput">精確度 accuracy（公尺）</label>
-            <input id="accuracyInput" type="number" inputmode="numeric" step="1">
-          </div>
-          <div class="grow">
-            <label for="altitudeInput">海拔 altitude（公尺）</label>
-            <input id="altitudeInput" type="number" inputmode="numeric" step="1">
-          </div>
-        </div>
-
-        <div class="hint">點名輸入頁（雷達頁）現在只有一顆送出按鈕：學生按下「🧮 系統演算」就會用這裡的教室座標送出；手機定位只在地圖上顯示位置，不會拿來點名。</div>
-        <div class="row" style="margin-top:14px">
-          <button id="saveBtn" type="button">儲存設定</button>
-          <button class="secondary" id="resetBtn" type="button">回到設定檔預設</button>
-          <span class="hint grow" style="margin:0;text-align:right" id="savedHint"></span>
-        </div>
-      </section>
-
-      <!-- ── 我的位置 ── -->
-      <section class="card">
-        <h2>我的位置</h2>
-        <div class="hint">按下面的按鈕取得<b>這台裝置目前的座標</b>，再決定要不要把它列入雷達考量範圍。座標只存在你自己的伺服器，不會傳給學校以外的人。</div>
-        <div class="row">
-          <button id="locateBtn" type="button">📍 把我目前的位置列入雷達考量範圍</button>
-          <button class="secondary" id="clearLocBtn" type="button">清除</button>
-        </div>
-        <div id="locState" class="msgs"></div>
-        <div class="row" style="margin-top:6px">
-          <label class="row" style="gap:8px;align-items:center;margin:0">
-            <input id="useDeviceChk" type="checkbox" style="width:auto">
-            <span>啟用：每次點名時，把我的位置接在座標清單最後一起嘗試</span>
-          </label>
-        </div>
-        <div class="hint" style="margin:8px 0 0">
-          人在教室附近時，這一組通常最快命中；人在別處時，它失敗回傳的距離也仍然是有用的量測，能讓推算更準。
-        </div>
-      </section>
-    </div>
-
     <div class="stack">
       <!-- ── 狀態 ── -->
       <section class="card">
@@ -291,6 +230,67 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
         <div id="historyBox"></div>
       </section>
     </div>
+    <div class="stack">
+      <!-- ── 設定 ── -->
+      <section class="card">
+        <div class="row">
+          <div class="grow">
+            <h2>座標設定</h2>
+            <div class="hint">依序嘗試，最多 <span id="maxCoords">20</span> 組。</div>
+          </div>
+          <div class="provider-pick">
+            <label for="providerSelect">學校</label>
+            <select id="providerSelect"></select>
+          </div>
+        </div>
+
+        <span class="badge" id="sourceBadge"></span><div class="coords" id="coordsBox"></div>
+
+        <div class="row" style="margin-top:6px">
+          <button class="secondary" id="addCoordBtn" type="button">＋ 新增座標</button>
+          <span class="hint mobile-only" style="margin:0">座標一行一個：先緯度、再經度。</span>
+        </div>
+
+        <details class="tc-advanced"><summary>進階參數</summary>
+        <div class="row" style="margin-top:14px">
+          <div class="grow">
+            <label for="accuracyInput">精確度（公尺）</label>
+            <input id="accuracyInput" type="number" inputmode="numeric" step="1">
+          </div>
+          <div class="grow">
+            <label for="altitudeInput">海拔（公尺）</label>
+            <input id="altitudeInput" type="number" inputmode="numeric" step="1">
+          </div>
+        </div>
+
+        </details>
+        <div class="hint">儲存後，新的座標會在下次點名生效。</div>
+        <div class="row" style="margin-top:14px">
+          <button id="saveBtn" type="button">儲存設定</button>
+          <button class="secondary" id="resetBtn" type="button">回到設定檔預設</button>
+          <span class="hint grow" style="margin:0;text-align:right" id="savedHint"></span>
+        </div>
+      </section>
+
+      <!-- ── 我的位置 ── -->
+      <section class="card">
+        <h2>我的位置</h2>
+        <div class="hint" id="permissionState">取得位置前會依瀏覽器設定要求授權。</div>
+        <div class="row">
+          <button id="locateBtn" type="button">取得目前位置</button>
+          <button class="secondary" id="clearLocBtn" type="button">清除</button>
+        </div>
+        <div role="status" id="locState" class="msgs"></div>
+        <div class="row" style="margin-top:6px">
+          <label class="row" style="gap:8px;align-items:center;margin:0">
+            <input id="useDeviceChk" type="checkbox" style="width:auto">
+            <span>啟用：每次點名時，把我的位置接在座標清單最後一起嘗試</span>
+          </label>
+        </div>
+
+      </section>
+    </div>
+
   </div>
 </div>
 
@@ -568,7 +568,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     if (!state.accounts.length){
       var empty = document.createElement('div');
       empty.className = 'empty';
-      empty.textContent = '這個 provider 底下還沒有帳號。';
+      empty.textContent = '這所學校目前沒有帳號。';
       box.appendChild(empty);
       return;
     }
@@ -777,6 +777,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 
   function load(provider){
     say($('pageMsg'), '讀取中…', '');
+    $('mainGrid').setAttribute('aria-busy','true');
     var query = tokenQuery();
     if (provider) query += (query ? '&' : '') + 'provider=' + encodeURIComponent(provider);
     return api('/admin/api/radar' + (query ? ('?' + query) : '')).then(function(body){
@@ -810,7 +811,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       } else {
         state.coords = [];
         state.deviceLocation = null;
-        if ($('sourceBadge')) $('sourceBadge').textContent = '沒有可用的 provider';
+        if ($('sourceBadge')) $('sourceBadge').textContent = '沒有可用的學校';
       }
 
       fillProviders();
@@ -822,7 +823,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       say($('pageMsg'), '', '');
     }).catch(function(error){
       say($('pageMsg'), '讀取失敗：' + error.message, 'bad');
-    });
+    }).finally(function(){ $('mainGrid').removeAttribute('aria-busy'); });
   }
 
   function renderDeviceState(){
@@ -831,7 +832,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       say(el, '已取得位置：' + fmtCoord(state.deviceLocation) + '（' + (state.deviceLabel || '此裝置') + '）'
         + (state.useDevice ? '；已列入雷達考量範圍。' : '；目前未列入。'), state.useDevice ? 'ok' : 'warn');
     } else {
-      say(el, '尚未取得位置。按上面的按鈕後，瀏覽器會詢問定位權限。', '');
+      say(el, '尚未取得位置。', '');
     }
   }
 
@@ -933,7 +934,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   $('resetBtn').addEventListener('click', resetToConfig);
   $('saveBarReset').addEventListener('click', resetToConfig);
   $('reloadBtn').addEventListener('click', function(){ load(state.provider); });
-  $('dashBtn').addEventListener('click', function(){ location.href = '/admin'; });
+  $('dashBtn').addEventListener('click', function(){ location.href = '/admin#overview'; });
   $('addCoordBtn').addEventListener('click', function(){
     if (state.coords.length >= (state.config && state.config.max_coords ? state.config.max_coords : 20)){
       say($('pageMsg'), '座標最多 ' + (state.config.max_coords || 20) + ' 組。', 'warn');
@@ -992,5 +993,14 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 })();
 </script>
 <script src="/admin/static/js/mobile-nav.js"></script>
-</body>
+<script>
+if(navigator.permissions){
+ navigator.permissions.query({name:'geolocation'}).then(permission=>{
+   const update=()=>document.getElementById('permissionState').textContent=
+    ({granted:'已允許此網站取得位置',denied:'定位權限已封鎖，請在瀏覽器的網站設定中開啟。',prompt:'取得位置時，瀏覽器會詢問是否允許定位。'})[permission.state];
+   update();
+   permission.addEventListener('change',update);
+ }).catch(()=>{});
+}
+</script></body>
 </html>

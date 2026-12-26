@@ -1265,10 +1265,10 @@
   <div class="search-wrap">
     <span class="search-icon">🔍</span>
     <button type="button" id="cancelFind">取消</button>
-    <input id="search" type="search" aria-label="搜尋教材與資料夾" placeholder="搜尋教材與資料夾">
+    <input id="search" type="search" aria-keyshortcuts="Control+k Meta+k" aria-label="搜尋教材與資料夾" placeholder="搜尋教材與資料夾"><kbd class="drive-wide">Ctrl K</kbd>
   </div>
   <div class="top-actions">
-    <a id="dashboardLink" class="button primary" href="/admin" title="回總覽 控制台">返回控制台</a>
+    <a id="dashboardLink" class="button primary" href="/admin" title="回總覽 控制台">回總覽</a>
     <button id="refresh" class="button secondary" type="button">重新整理</button>
   </div>
   <!-- MOBILE_IMPORT_TOP_V1: 手機版頂欄「匯入 iClass」按鈕 (僅手機顯示) -->
@@ -1315,16 +1315,16 @@
       </div>
       <div class="toolbar-right">
         <a id="contentHeadBackDashboard" class="button secondary" href="/admin" title="回總覽 控制台">返回控制台</a>
-        <button id="importHere" class="button secondary" type="button" title="從 iClass 自動下載當學期教材">⬇️ 匯入 iClass 教材</button>
+        <button id="importHere" class="button secondary" type="button" title="從 iClass 自動下載當學期教材">匯入 iClass 教材</button>
         <button id="uploadHere" class="button primary" type="button" title="上傳檔案（可一次選多個）">上傳檔案</button>
         <button id="mkdirHere" class="button secondary" type="button">新增資料夾</button>
-        <button id="manageShares" class="button secondary manage-shares-btn hidden-init" type="button" title="管理所有分享連結">🔗 管理分享連結</button>
+        <button id="manageShares" class="button secondary manage-shares-btn hidden-init" type="button" title="管理所有分享連結">管理分享連結</button>
       </div>
     </div>
 
     <div class="toolbar">
       <div class="toolbar-left">
-        <div id="summary" class="small">載入中...</div>
+        <div id="summary" role="status" class="small">載入中...</div>
         <button type="button" id="driveInfo" aria-label="儲存空間與服務資訊" aria-expanded="false">ⓘ</button><div id="mobileStorageText" class="small">容量計算中…</div>
         <div class="small" role="note">內建 WebDAV 未啟用；若另有外部服務，請向管理員確認。</div>
       </div>
@@ -1348,7 +1348,7 @@
     <!-- UPLOAD_DESKTOP_FIX_V1（fix50）：桌機常駐且可點擊（＝選檔），手機版由 CSS 隱藏。 -->
     <div id="dropzone" class="dropzone" role="button" tabindex="0" title="點擊選擇檔案，或直接把檔案拖進來">將檔案拖曳至此處，或點此選擇檔案（不限格式、不限單檔大小）</div>
     <div id="uploadProgress" class="upload-progress">
-      <div id="uploadProgressText" class="small">準備上傳...</div>
+      <div role="status" id="uploadProgressText" class="small">準備上傳...</div>
       <div class="progress-line"><span id="uploadProgressBar"></span></div>
       <!-- UPLOAD_QUEUE_SPEED_V1（fix51）：每個檔案一列（進度、速度、預估剩餘時間） -->
       <div id="uploadQueue" class="upload-queue"></div>
@@ -1358,7 +1358,7 @@
 
     <!-- 資料夾區域 -->
     <div id="folderSection" class="section-title">
-      <h2>資料夾</h2>
+      <h2>資料夾</h2><span class="drive-wide" id="folderCount"></span>
     </div>
     <div id="folderGrid" class="folder-grid"></div>
 
@@ -1754,7 +1754,7 @@
     if (q('navAll')) q('navAll').classList.toggle('active', currentFolder === '');
     if (q('folderNav')) {
       q('folderNav').innerHTML = all.slice(0, 60).map(f =>
-        '<button type="button" class="' + (f === currentFolder ? 'active' : '') + '" data-folder="' + esc(f) + '" data-drop-folder="' + esc(f) + '">📁 ' + esc(base(f)) + '</button>'
+        '<button type="button" class="' + (f === currentFolder ? 'active' : '') + '" data-folder="' + esc(f) + '" data-drop-folder="' + esc(f) + '">' + esc(base(f)) + '</button>'
       ).join('') || '<div class="small subfolder-empty">無子資料夾</div>';
     }
   }
@@ -1803,11 +1803,11 @@
     const chip = isImg ? '' : '<span class="file-chip">' + esc(e || 'FILE') + '</span>';
     return '<div class="file-card' + (isSelected('file', f.path) ? ' is-selected' : '') + '" data-drag-kind="file" data-drag-path="' + esc(f.path) + '" draggable="true">' +
       '<button type="button" class="drive-menu" aria-label="檔案操作" aria-expanded="false">⋯</button>' +
-      '<div class="file-head">' +
+      '<div class="file-head" role="button" tabindex="0" aria-label="' + esc(name) + '">' +
         '<div class="file-thumb">' + thumb + '</div>' +
         '<div class="file-info">' + chip +
           '<div class="file-name">' + esc(name) + '</div>' +
-          '<div class="file-meta">' + esc(f.modified || '-') + ' ｜ ' + esc(f.size_label || sizeLabel(f.size)) + '</div>' +
+          '<div class="file-meta">' + '<span class="file-date">' + esc(f.modified || '-') + ' ｜ </span>' + esc(f.size_label || sizeLabel(f.size)) + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="file-actions">' +
@@ -1825,7 +1825,7 @@
 
   function folderRow(f){
     return '<tr class="' + (isSelected('folder', f) ? 'is-selected' : '') + '" data-drop-folder="' + esc(f) + '" data-drag-kind="folder" data-drag-path="' + esc(f) + '" draggable="true">' +
-      '<td>' + '<button type="button" class="button secondary btn-compact" data-folder="' + esc(f) + '">📁 ' + esc(base(f)) + '</button></td>' +
+      '<td>' + '<button type="button" class="button secondary btn-compact" data-folder="' + esc(f) + '">' + esc(base(f)) + '</button></td>' +
       '<td>' + esc(parent(f) || '我的教材') + '</td><td>-</td><td>資料夾</td>' +
       '<td>' + itemTools('folder', f) + ' <button class="button danger" data-delete-folder="' + esc(f) + '" title="刪除資料夾">刪除</button></td></tr>';
   }
@@ -1849,6 +1849,13 @@
     if (!tbody) return;
     tbody.innerHTML = folds.map(folderRow).join('') + fList.map(fileRow).join('')
       || '<tr><td colspan="5" class="empty">目前資料夾為空</td></tr>';
+    for(const row of tbody.querySelectorAll('tr[data-drag-path]')){
+      const menu=document.createElement('button');
+      menu.type='button';menu.className='drive-menu';menu.textContent='⋯';
+      menu.setAttribute('aria-label',row.dataset.dragPath+' 的操作');
+      menu.setAttribute('aria-expanded','false');
+      row.lastElementChild.append(menu);
+    }
   }
 
   function render(){
@@ -1867,6 +1874,7 @@
 
     if (q('summary')) q('summary').textContent = '資料夾 ' + folds.length + ' 個 ｜ 檔案 ' + fList.length + ' 個';
 
+    q('folderCount').textContent = folds.length + ' 個資料夾';
     if (q('folderSection')) q('folderSection').style.display = folds.length ? 'flex' : 'none';
     if (q('folderGrid')) q('folderGrid').innerHTML = folds.map(folderCard).join('');
 
@@ -1890,6 +1898,8 @@
 
   matchMedia('(max-width:820px)').addEventListener('change', render);
   async function loadFiles(){
+    q('fileGrid').setAttribute('aria-busy','true');
+    q('refresh').setAttribute('aria-busy','true');
     try {
       const body = await api('/admin/api/files/list', { cache: 'no-store' });
       // PREVIEW_FETCH_ONCE_V1（fix52）：清單重新載入＝伺服器端內容可能已變動，
@@ -1907,7 +1917,11 @@
       render();
     } catch(e) {
       toast(e.message || '讀取教材失敗', false);
+      q('summary').textContent='無法更新教材清單，請稍後重新整理';
       if (q('fileGrid')) q('fileGrid').innerHTML = '<div class="empty">讀取教材失敗：' + esc(e.message || e) + '</div>';
+    } finally {
+      q('fileGrid').removeAttribute('aria-busy');
+      q('refresh').removeAttribute('aria-busy');
     }
   }
 
@@ -3128,7 +3142,7 @@
   }
 
   function syncLinks(){
-    if (q('dashboardLink')) q('dashboardLink').href = withToken('/admin');
+    if (q('dashboardLink')) q('dashboardLink').href = withToken('/admin#overview');
     if (q('contentHeadBackDashboard')) q('contentHeadBackDashboard').href = withToken('/admin');
     if (q('sidebarBackDashboard')) q('sidebarBackDashboard').href = withToken('/admin');
     if (q('sidebarDashboardLink')) q('sidebarDashboardLink').href = withToken('/admin#overview');
@@ -3389,8 +3403,9 @@
   // 拖曳移動、勾選、批次列與點擊委派（綁定一次）。
   function showDriveSheet(card,toggle){
     const sheet = q('driveSheet');
+    if(sheet.open)return;
     const list = q('driveChoices');
-    q('driveItem').textContent = card.querySelector('.file-name,.folder-name').textContent;
+    q('driveItem').textContent = card.querySelector('.file-name,.folder-name,td:first-child').textContent;
     list.replaceChildren();
     const actions = [
       ['[data-preview]', '預覽', 'M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
@@ -3422,6 +3437,19 @@
     sheet.showModal();
   }
 
+  document.addEventListener('keydown',event=>{
+    if(event.target.matches('.file-head') && (event.key==='Enter'||event.key===' ')){
+      event.preventDefault();
+      const card=event.target.closest('.file-card');
+      (card.querySelector('[data-preview]') || card.querySelector('[data-download]')).click();
+    }
+  });
+  document.addEventListener('contextmenu',event=>{
+    const card=event.target.closest('.folder-card,.file-card,#listBody tr[data-drag-path]');
+    if(!card || !matchMedia('(min-width:1000px)').matches || event.shiftKey)return;
+    event.preventDefault();
+    showDriveSheet(card,card.querySelector('.drive-menu'));
+  });
   function bindDriveOps(){
     if (q('navAll')) q('navAll').setAttribute('data-drop-folder', '');
     document.addEventListener('dragstart', e => {
@@ -4103,12 +4131,12 @@
       if (handleOpsClick(e)) return;
       const toggle = e.target.closest('.drive-menu');
       if (toggle) {
-        const card = toggle.closest('.file-card,.folder-card');
+        const card = toggle.closest('.file-card,.folder-card,#listBody tr[data-drag-path]');
         showDriveSheet(card,toggle);
         return;
       }
       const head = e.target.closest('.file-head');
-      if (head && matchMedia('(max-width:820px)').matches && !e.target.closest('button,input,label,a')) {
+      if (head && matchMedia('(max-width:820px), (min-width:1000px)').matches && !e.target.closest('button,input,label,a')) {
         const card = head.closest('.file-card');
         (card.querySelector('[data-preview]') || card.querySelector('.drive-menu')).click();
         return;
@@ -4355,7 +4383,7 @@ html[data-theme="dark"] .mobilebar a:hover, html[data-theme="dark"] .mobilebar b
 /* MATERIALS_PARTICLES_V1: 複製 dashboard 的粒子光點動畫 */
 (function(){
   'use strict';
-  if(window.FILES_PARTICLES_V1 || matchMedia('(max-width:820px)').matches) return;
+  if(window.FILES_PARTICLES_V1 || matchMedia('(max-width:820px), (min-width:1000px)').matches) return;
   window.FILES_PARTICLES_V1 = true;
   var raf = 0, particles = [];
   function q(id){ return document.getElementById(id); }
@@ -4616,6 +4644,118 @@ html[data-theme="dark"] .mobilebar a:hover, html[data-theme="dark"] .mobilebar b
  .main :is(#fileGrid,#folderGrid) :is(.file-actions,.file-more,.ops-tools) :is(button,a):not(.danger):not(.download-link){background:var(--tile)!important;color:var(--ink)!important;border:none!important;min-height:44px!important}
 }
 </style>
+<style>
+.drive-wide{display:none}
+@media(min-width:1000px){
+ html[data-theme=dark] body[data-section=files]{--surface:#131b2a!important;--surface2:#1c2638!important;--text:#f1f5f9!important;--muted:#afbdd2!important;--line:#2b374b!important;--primary:#b1baff!important;--workspace-ink:#f1f5f9;--workspace-paper:#131b2a;--workspace-rule:#2b374b}
+ html[data-theme=dark] body[data-section=files] :is(#search,#dashboardLink,#refresh,#importHere,#manageShares,#driveSheet button:not(.drive-remove)){color:#edf2ff!important}
+ html[data-theme=dark] body[data-section=files] :is(#dashboardLink,#driveSheet,.sidebar .nav button:not(.active)){background:#131b2a!important}
+ html[data-theme=dark] body[data-section=files] .sidebar .nav button.active{background:#282854!important;color:#c2caff!important}
+ html[data-theme=dark] body[data-section=files] .main :is(.file-card,.folder-card){border-color:#2b374b!important}
+ body[data-section=files]{--rail:clamp(232px,21vw,282px);--gutter:clamp(30px,3.2vw,64px);--violet:#5349df}
+ body[data-section=files] .drive-wide{display:block}
+ body[data-section=files] .topbar{margin-left:var(--rail)!important;width:auto!important;height:86px;padding:0 var(--gutter)!important}
+ body[data-section=files] .brand-wrap{position:fixed;left:0;top:0;width:var(--rail);height:86px;padding-left:30px;border-right:1px solid var(--line);background:var(--surface)}
+ body[data-section=files] .brand-mark{background:var(--violet)!important;width:44px;height:44px;border-radius:13px}
+ body[data-section=files] .topbar .search-wrap{margin:0 auto 0 0;max-width:540px}
+ body[data-section=files] .topbar #search{padding:0 78px 0 42px;border:none!important;background:var(--surface2);height:45px;font-size:15px}
+ .search-wrap kbd{position:absolute;right:15px;top:12px;font:14px system-ui;color:var(--muted);pointer-events:none}
+ .search-wrap:focus-within kbd{display:none!important}
+ body[data-section=files] .main .sidebar{display:flex!important;flex-direction:column;position:fixed;inset:86px auto 0 0;width:var(--rail);padding:20px;overflow:auto;background:var(--surface);border-right:1px solid var(--line);z-index:5}
+ #sidebarDashboardLink,#mkdirHere,.drive-root #breadcrumb,.content>.toolbar,#dropzone:not(.dragover){display:none!important}
+ body[data-section=files] .main .content{width:calc(100% - var(--rail))!important;margin:0 0 0 var(--rail)!important;padding:26px var(--gutter) 70px!important;max-width:none!important;min-width:0}
+ body[data-section=files] .main #newBtn,body[data-section=files] #uploadHere{background:var(--violet)!important;color:white!important;border:0;min-height:48px;border-radius:11px!important;font-size:16px;box-shadow:none}
+ body[data-section=files] #uploadHere{padding:0 25px}
+ #uploadHere:before{content:'↑';font-size:20px}
+ #newMenu{top:54px;width:100%}
+ #newMenu button{min-height:43px;font-size:15px}
+ .main .sidebar .nav{margin-top:12px;gap:6px}
+ body[data-section=files] .sidebar .nav button{height:auto;min-height:46px;justify-content:flex-start;gap:14px;font-size:15px;font-weight:500;border:none;background:transparent;color:var(--text);border-radius:10px!important;padding:10px 14px;box-shadow:none;white-space:normal;overflow-wrap:anywhere;text-align:left}
+ .sidebar .nav svg{flex:none;color:var(--muted)}
+ body[data-section=files] .sidebar .nav button:hover{background:var(--surface2)}
+ body[data-section=files] .sidebar .nav button.active{background:color-mix(in srgb,var(--violet) 11%,var(--surface));color:var(--primary)}
+ .sidebar .nav .active svg{color:inherit}
+ #folderNav{margin:14px 0 24px;border-top:1px solid var(--line);padding-top:12px;max-height:30vh;overflow:auto}
+ #folderNav:before{content:'資料夾';display:block;padding:6px 14px;color:var(--muted);font-size:13px}
+ body[data-section=files] .sidebar #folderNav button{min-height:36px;font-size:14px;color:var(--muted)}
+ .sidebar .storage{margin-top:auto;padding:14px 12px;border:0;background:none}
+ .storage #storageText{font-size:12px;line-height:1.7}
+ .storage #storageBar{background:var(--violet)}
+ body[data-section=files] .main #pageTitle{font-size:30px;font-weight:700;overflow-wrap:anywhere}
+ #fileGrid .file-date{display:none}
+ #summary{margin-top:6px;color:var(--muted);font-size:14px}
+ .main .section-title{margin:26px 0 12px;display:flex;align-items:center;justify-content:space-between}
+ .main .section-title h2{font-size:18px;font-weight:650}
+ #folderCount{font-size:14px;color:var(--muted)}
+ .main .section-title :is(#sortBy,#gridView,#listView){background:transparent;color:var(--muted);border:0;box-shadow:none;font-size:14px;min-height:36px}
+ .main .section-title .view-toggle .button.active{background:var(--surface)!important;color:var(--primary)!important}
+ body[data-section=files] .main #folderGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;margin:0}
+ body[data-section=files] .main #fileGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;margin:0}
+ #fileGrid .empty{grid-column:1/-1}
+ body[data-section=files] .main #folderGrid .folder-card{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;padding:18px 20px;gap:12px;min-height:122px;position:relative}
+ body[data-section=files] #folderGrid .folder-card .folder-icon{width:56px!important;height:46px!important;background:linear-gradient(#80aff7 28%,#a6ccff 28%);clip-path:polygon(0 0,38% 0,54% 20%,100% 20%,100% 100%,0 100%);border-radius:6px;margin:0}
+ #folderGrid .folder-icon:before,#folderGrid .folder-icon:after{display:none}
+ #folderGrid .folder-card:nth-child(3n+2) .folder-icon{filter:hue-rotate(37deg)}
+ #folderGrid .folder-card:nth-child(3n) .folder-icon{filter:hue-rotate(-54deg) saturate(.62)}
+ .main #folderGrid :is(.ops-tools,.folder-del),.main #fileGrid :is(.file-actions,.file-more){display:none!important}
+ body[data-section=files] .main .drive-menu{position:absolute;display:grid;place-items:center;right:7px;top:7px;width:38px;height:36px;padding:0;font-size:21px;background:transparent;border:none;color:var(--muted);box-shadow:none}
+ body[data-section=files] .main .drive-menu:hover{background:var(--surface2);color:var(--text)}
+ body[data-section=files] .main #fileGrid .file-card{position:relative;min-width:0;display:block;padding:12px}
+ body[data-section=files] .main #fileGrid .drive-menu{top:auto;bottom:6px}
+ body[data-section=files] .main #fileGrid .file-head{display:block;padding:0;cursor:pointer}
+ body[data-section=files] .main #fileGrid .file-thumb{width:100%;height:clamp(115px,10vw,175px);border-radius:9px;margin:0 0 12px}
+ body[data-section=files] .main #fileGrid .file-thumb-ph{position:relative;isolation:isolate;border-radius:9px}
+ #fileGrid .file-name{min-height:0;display:block;font-size:15px;font-weight:550;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #fileGrid .file-meta{font-size:13px;color:var(--muted);padding-right:34px;margin:8px 0 2px}
+ #driveSheet{position:fixed;inset:0;margin:auto;width:min(360px,90vw);padding:16px;border-radius:18px;background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:0 20px 70px #14234830}
+ #driveSheet::backdrop{background:#0e193644}
+ #driveSheet .drive-caption,#driveSheet button{display:flex;align-items:center;gap:14px;padding:10px;min-height:44px}
+ #driveSheet .drive-caption{border-bottom:1px solid var(--line);justify-content:space-between;overflow-wrap:anywhere}
+ #driveSheet button{background:none;border:none;color:inherit;box-shadow:none;font-size:15px}
+ #driveSheet #closeSheet{font-size:24px}
+ #driveSheet #driveChoices button{width:100%;justify-content:flex-start}
+ #driveSheet #driveChoices .drive-remove{color:var(--bad);border-top:1px solid var(--line)}
+ #driveSheet button:hover{background:var(--surface2)}
+}
+</style>
+<script>
+(()=>{
+ const get=id=>document.getElementById(id);
+ const wide=matchMedia('(min-width:1000px)');
+ const nav=document.querySelector('.sidebar .nav');
+ const moves=[
+  [get('importHere'),nav,get('folderNav')],[get('manageShares'),nav,get('folderNav')],
+  [get('summary'),get('pageTitle').parentElement],
+  [get('sortBy').parentElement,get('filesHeading').parentElement]
+ ].map(([node,parent,before])=>{
+   const anchor=document.createComment(node.id);
+   node.before(anchor);
+   return ()=>wide.matches?parent.insertBefore(node,before||null):anchor.after(node);
+ });
+ const icons={
+  navAll:'M2 19V5h8l2 3h10v11z',
+  importHere:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  manageShares:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2'
+ };
+ for(const [id,path] of Object.entries(icons)){
+   get(id).insertAdjacentHTML('afterbegin','<svg class="drive-wide" width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="'+path+'"/></svg>');
+ }
+ if(/Mac|iPhone|iPad/.test(navigator.platform))document.querySelector('.search-wrap kbd').textContent='⌘ K';
+ function arrange(){moves.forEach(move=>move())}
+ wide.addEventListener('change',arrange);
+ arrange();
+ document.addEventListener('keydown',e=>{
+   if(!wide.matches)return;
+   if(e.key==='Escape')get('newMenu').classList.remove('open');
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open],.modal.visible')){
+     e.preventDefault();get('search').focus();get('search').select();
+   }
+ });
+ document.addEventListener('click',e=>{
+   if(!e.target.closest('.new-wrap'))get('newMenu').classList.remove('open');
+ });
+})();
+</script>
 </body>
 </html>
 

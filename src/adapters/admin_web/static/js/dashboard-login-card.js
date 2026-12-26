@@ -30,6 +30,7 @@
   function toggleDark(){
     var willBeDark=!document.documentElement.classList.contains('dark-mode');
     document.documentElement.classList.toggle('dark-mode',willBeDark);
+    document.documentElement.dataset.theme=willBeDark?'dark':'light';
     try{
       var st={};try{st=JSON.parse(localStorage.getItem('tronclass_app_settings_v1')||'{}')||{}}catch(_){st={}}
       st.theme=willBeDark?'dark':'light';
@@ -39,7 +40,7 @@
   }
   function ensureTheme(){
     if(q('animatedLoginThemeToggle'))return;
-    var b=document.createElement('button');b.id='animatedLoginThemeToggle';b.className='animated-login-theme-toggle';b.type='button';b.textContent='◐';b.onclick=toggleDark;document.body.appendChild(b);
+    var b=document.createElement('button');b.id='animatedLoginThemeToggle';b.setAttribute('aria-label','切換深淺主題');b.className='animated-login-theme-toggle';b.type='button';b.textContent='◐';b.onclick=toggleDark;document.body.appendChild(b);
     try{
       var choice=loginThemeChoice();var dark;
       if(choice==='dark')dark=true;

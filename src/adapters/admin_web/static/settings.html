@@ -488,6 +488,100 @@ html[data-theme=dark] .theme-dark{display:inline}
 
   </section>
 </main>
+<style>
+#settingsRail{display:none}
+@media(min-width:1000px){
+ body[data-section=settings] .intro{margin-block:32px 22px!important}
+ body[data-section=settings] #appSettingsRoot.workbench{display:grid!important;grid-template-columns:230px minmax(0,1fr)!important;gap:36px!important;align-items:start}
+ #appSettingsRoot.workbench #settingsRail{display:grid;gap:4px;position:sticky;top:100px;padding-right:20px;border-right:1px solid var(--line)}
+ #settingsRail small{font-size:13px;font-weight:600;color:var(--muted);padding:12px 14px 6px}
+ #settingsRail a{display:flex;align-items:center;gap:13px;padding:13px 14px;color:var(--text);font-size:15px;font-weight:500;border-radius:9px;text-decoration:none}
+ #settingsRail a:hover{background:var(--desk-hover)}
+ #settingsRail a[aria-current]{background:color-mix(in srgb,var(--primary) 12%,var(--card));color:var(--primary);font-weight:700}
+ #settingsRail svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ #appSettingsRoot.workbench :is(.device-settings,.group):not(.chosen),#appSettingsRoot.workbench:has(#grp-ui.chosen) .settings-categories,#appSettingsRoot.workbench #settingsCategoriesTitle,#appSettingsRoot.workbench .settings-summary{display:none!important}
+ body #appSettingsRoot.workbench .settings-categories,body #appSettingsRoot.workbench #grp-ui{width:100%;max-width:none;margin:0!important;padding:0!important;border:none!important;background:none!important;box-shadow:none!important;position:static}
+ body #appSettingsRoot.workbench .group{border:0!important;scroll-margin-top:120px}
+ #appSettingsRoot.workbench .category-title,#appSettingsRoot.workbench #deviceSettingsTitle{font-size:21px;font-weight:700;color:var(--text);padding:6px 0 20px;margin:0}
+ #appSettingsRoot.workbench .cards{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:20px}
+ body #appSettingsRoot.workbench :is(.card,#grp-ui){border-radius:16px!important;border:1px solid var(--line);background:var(--card);padding:26px 30px!important;box-shadow:var(--desk-shadow)!important}
+ #appSettingsRoot.workbench .card-head{margin-bottom:20px}
+ #appSettingsRoot.workbench h3{font-size:17px;color:var(--text)}
+ #appSettingsRoot.workbench :is(.card-head p,.row-text small,.presets-title){font-size:14px;margin-top:6px}
+ #appSettingsRoot.workbench .row,#appSettingsRoot.workbench .device-row{padding:19px 0;gap:20px;align-items:center;flex-direction:row;justify-content:space-between}
+ #appSettingsRoot.workbench .row-value{text-align:right;width:auto}
+ #appSettingsRoot.workbench .row-text b{font-size:15px}
+ #appSettingsRoot.workbench .presets{gap:10px;margin-bottom:20px}
+ #appSettingsRoot.workbench .presets button{min-height:44px;flex:auto;border-radius:8px}
+ #appSettingsRoot.workbench .input{min-height:42px;border-radius:8px}
+ #appSettingsRoot.workbench .card-foot{padding-top:20px;margin-top:4px;gap:12px}
+ #appSettingsRoot.workbench .card-foot button{min-width:96px;min-height:42px;border-radius:9px}
+ #appSettingsRoot.workbench .tmsg:empty{display:none}
+ #appSettingsRoot.workbench .more{margin-top:20px;font-size:14px}
+}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('appSettingsRoot');
+ const rail=document.createElement('nav');
+ rail.id='settingsRail';
+ rail.setAttribute('aria-label','設定分類');
+ root.prepend(rail);
+ const icons={
+ school:'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v7',
+ roll:'M8 4H5v17h14V4h-3 M9 2h6v5H9z M8 14l3 3 5-6',
+ notify:'M4 18h16l-2-4V9a6 6 0 0 0-12 0v5z M10 21h4',
+ security:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M9 11l2 2 4-4',
+ seo:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
+ misc:'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z',
+ ui:'M2 4h20v13H2z M12 17v4 M8 21h8'
+ };
+ const desktop=matchMedia('(min-width:1000px)');
+ const panels=[...root.querySelectorAll('details.group'),document.getElementById('grp-ui')];
+ const links=panels.map(panel=>{
+   const key=panel.id.slice(4);
+   if(key==='school'||key==='ui'){
+     const label=document.createElement('small');
+     label.textContent=key==='ui'?'個人偏好':'功能與帳號';
+     rail.append(label);
+   }
+   const link=document.createElement('a');
+   link.href='#'+panel.id;
+   const title=panel.querySelector('strong')?.textContent || '裝置外觀';
+   link.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[key]+'"/></svg>';
+   link.append(title);
+   rail.append(link);
+   if(key!=='ui'){
+     const heading=document.createElement('h2');
+     heading.className='category-title';
+     heading.textContent=title;
+     heading.hidden=true;
+     panel.querySelector('summary').after(heading);
+   }
+   return link;
+ });
+ function render(){
+   root.classList.toggle('workbench',desktop.matches);
+   links.forEach((a,i)=>a.hidden=panels[i].matches('details')&&!panels[i].querySelector('.card:not([hidden])'));
+   const active=links.find(a=>!a.hidden&&a.hash===location.hash)||links.find(a=>!a.hidden);
+   panels.forEach((panel,i)=>{
+     const selected=desktop.matches&&links[i]===active;
+     panel.classList.toggle('chosen',selected);
+     if(selected) links[i].setAttribute('aria-current','location');
+     else links[i].removeAttribute('aria-current');
+     if(panel.matches('details')){
+       const heading=panel.querySelector('.category-title'); if(heading.hidden===selected)heading.hidden=!selected;
+       if(selected && !panel.open){panel.open=true;panel.dataset.desktopOpened="1"}
+       if(!desktop.matches && panel.dataset.desktopOpened){panel.open=location.hash==="#"+panel.id;delete panel.dataset.desktopOpened}
+     }
+   });
+ }
+ new MutationObserver(render).observe(root.querySelector('.settings-categories'),{subtree:true,attributes:true,attributeFilter:['hidden']});
+ desktop.addEventListener('change',render);
+ window.addEventListener('hashchange',()=>{render();if(desktop.matches)window.scrollTo(0,0)});
+ render();
+})();
+</script>
 <script>
 (function(){
   function openLinkedGroup(){

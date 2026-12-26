@@ -314,3 +314,147 @@
     init();
   }
 })();
+
+/* Workspace navigation. Keep authentication, view changes and sign-out with
+ * the existing owners. Native dialog provides focus containment and Escape. */
+(function(){
+  function install(){
+    const root=document.documentElement;
+    const rail=document.getElementById('railToggle');
+    if(!rail && root.dataset.auth!=='ok')return;
+    const host=rail ? document.querySelector('.topbar') :
+      document.querySelector('header.top,header.topbar,.top-inner,header>.top');
+    if(!host || document.getElementById('tcLauncher') || document.querySelector('#animatedLoginForm'))return;
+    const node=(tag,cls,text)=>{
+      const el=document.createElement(tag);
+      el.className=cls;
+      if(text)el.textContent=text;
+      return el;
+    };
+    const makeIcon=path=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      const line=document.createElementNS(svg.namespaceURI,'path');
+      svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('aria-hidden','true');
+      line.setAttribute('d',path);
+      svg.append(line);
+      return svg;
+    };
+    if(rail){
+      try{if(localStorage.getItem('tc.rail')==='1'&&!document.body.classList.contains('deskCompact'))rail.click()}catch{}
+      rail.title=rail.getAttribute('aria-label');
+      rail.addEventListener('click',()=>rail.title=rail.getAttribute('aria-label'));
+      for(const [key,title] of [['[data-view=overview]','工作空間'],['[data-view=timetable]','學習資源'],['#aiChatTab','工具與系統']]){
+        const first=rail.parentElement.querySelector(key);
+        if(first)first.before(node('span','tc-section',title));
+      }
+      rail.parentElement.querySelectorAll('.tab').forEach(tab=>tab.title=tab.textContent.trim());
+      const paths=['M3 12a9 9 0 1 0 3-7L3 8m0-6v6h6','M15 3h5v18h-5M3 12h13m-5-5 5 5-5 5','M5 3h14v18H5zM9 8h6M9 13h6','M2 9l10-5 10 5-10 5zM6 12v6l6 3 6-3v-6','M3 12a9 9 0 1 1 9 9M12 6v6l4 2','M6 3l14 9-14 9z'];
+      document.querySelectorAll('#view-overview .quick > :is(a,button)').forEach((el,i)=>{
+        if(paths[i])el.prepend(makeIcon(paths[i]));
+      });
+    }
+    const button=node('button','tc-launch');
+    button.id='tcLauncher';
+    button.type='button';
+    button.setAttribute('aria-label','搜尋頁面與帳號選單');
+    button.setAttribute('aria-haspopup','dialog');
+    button.title='搜尋頁面與帳號選單';
+    button.append(makeIcon('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'),node('span','','搜尋頁面'));
+    const dialog=node('dialog','tc-palette');
+    dialog.id='tcWorkspace';button.setAttribute('aria-controls',dialog.id);
+    dialog.setAttribute('aria-label','工作空間導覽');
+    const search=node('input','tc-input');
+    search.type='search'; search.placeholder='搜尋頁面或功能';search.autofocus=true;
+    search.setAttribute('aria-label',search.placeholder);
+    const close=node('button','tc-icon','×');
+    close.type='button';close.setAttribute('aria-label','關閉選單');close.onclick=()=>dialog.close();
+    const row=node('div','tc-row');
+    row.append(search,close);
+    const list=node('nav','tc-options');
+    const status=node('div','tc-status');
+    dialog.append(row,status,list);
+    document.body.append(dialog);
+    if(rail)host.querySelector('.brand').after(button);
+    else if(document.body.dataset.section==='files'){
+      button.querySelector('span').textContent='搜尋頁面';
+      document.querySelector('.sidebar .nav').prepend(button);
+    }else host.append(button);
+    if(rail){
+      const tools=node('div','tc-tools');
+      const shortcut=(label,path,href,action)=>{
+        const trigger=node(href?'a':'button','tc-icon');
+        trigger.title=label;
+        trigger.setAttribute('aria-label',label);
+        trigger.append(makeIcon(path));
+        if(href)trigger.href=href;
+        else{trigger.type='button';trigger.onclick=action}
+        tools.append(trigger);
+      };
+      shortcut('通知設定','M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4','/admin/notifications');
+      shortcut('切換深淺主題','M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10',null,()=>{
+        const prefs=window.TronclassAppSettings;
+        prefs.set({theme:prefs.resolvedTheme()==='dark'?'light':'dark'});
+      });
+      shortcut('帳號與系統狀態','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2',null,()=>button.click());
+      button.after(tools);
+    }
+    const routes=[
+      ['管理總覽','#overview'],['帳號管理','#accounts'],['點名監控','#rollcall'],
+      ['雷達點名','/radar',true],['課表','/timetable'],['作業截止','/homework'],
+      ['教材雲端硬碟','/files'],['學校公告','/bulletins'],['學分狀態','/credits'],
+      ['AI 對話','/ai'],['點名排程','/detection-schedule'],['系統維護','#maintenance',true],
+      ['通知設定','/notifications'],['設定','/settings']
+    ];
+    function render(){
+      const term=search.value.trim().toLowerCase();
+      list.replaceChildren();
+      const add=(label,href,fn)=>{
+        if(!label.toLowerCase().includes(term))return;
+        const item=node(href?'a':'button','tc-option',label);
+        if(href)item.href=href;
+        else item.type='button';
+        item.onclick=()=>{dialog.close();if(fn)fn()};
+        list.append(item);
+      };
+      for(const [title,path,admin] of routes){
+        if(admin && root.dataset.admin!=='1')continue;
+        const local=rail && path.startsWith('#') && rail.parentElement.querySelector('[data-view="'+path.slice(1)+'"]');
+        if(local && (local.hidden||local.disabled||local.style.display==='none'&&admin))continue;
+        if(local)add(title,null,()=>local.click());
+        else add(title,'/admin'+path);
+      }
+      const settings=window.TronclassAppSettings;
+      if(settings){
+        const target=settings.resolvedTheme()==='dark'?'light':'dark';
+        add(target==='light'?'切換淺色模式':'切換深色模式',null,()=>settings.set({theme:target}));
+      }
+      const logout=document.getElementById('logoutBtn');
+      if(logout)add('登出',null,()=>logout.click());
+      if(!list.children.length)list.append(node('p','tc-empty','沒有符合的功能'));
+    }
+    button.onclick=()=>{
+      search.value='';
+      status.textContent=[root.dataset.account,document.querySelector('#rollcallLiveStatus .label')?.textContent,rail&&document.getElementById('lastUpdated')?.textContent].filter(Boolean).join(' · ');
+      render();dialog.showModal();search.focus();
+    };
+    search.oninput=render;
+    search.onkeydown=e=>{
+      if(e.key==='Escape'){e.preventDefault();dialog.close();return}
+      if(e.key==='ArrowDown'){e.preventDefault();list.querySelector('.tc-option')?.focus()}
+      if(e.key==='Enter')list.querySelector('.tc-option')?.click();
+    };
+    dialog.onclick=e=>{
+      if(e.target!==dialog)return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+    };
+    document.addEventListener('keydown',e=>{
+      if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable],dialog')&&!document.querySelector('dialog[open],.modal.visible,.modal-backdrop.visible')){
+        e.preventDefault();button.click();
+      }
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(install,0));
+  else install();
+})();
