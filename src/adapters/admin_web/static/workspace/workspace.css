@@ -1,0 +1,240 @@
+/* Golden Reference V5/V3 palette, namespaced to avoid altering legacy controls.
+   SHELL_MARKER_V1：`data-tc6-shell` 由伺服器端（pages.rs::auth_attrs）標在 <html>，
+   已驗證頁面首屏即生效；`data-workspace-route` 只出現在少數有呼叫 decorate() 的頁面，
+   兩者都開放出同一組變數，讓漸進式上線期間新舊頁面拿到相同色票。 */
+:is(html[data-tc6-shell], html[data-workspace-route]) {
+  --tc6-paper:#fdfdfe;
+  --tc6-ink:#22232b;
+  --tc6-muted:#606473;
+  --tc6-border:#e7e7ec;
+  --tc6-indigo:#4f46c6;
+  --tc6-soft:#f4f4f7;
+  --tc6-tint:#eeecfa;
+  --tc6-accent:var(--tc6-indigo);
+  --tc6-glass:rgb(253 253 254 / .94);
+  --tc6-glow-row:0%;
+  --tc6-glow-opacity:.21;
+  --tc6-glow-soft:.34;
+  /* 共用外殼尺寸：與 dashboard.css 既有的 main 寬度（1400）對齊，
+     其他頁面因此不必各自宣告，視覺一次收斂。 */
+  --tc6-shell-max:1400px;
+  --tc6-gutter:20px;
+  --tc6-gutter-sm:10px;
+  --tc6-header-h:62px;
+  --tc6-rail:224px;
+  --tc6-item-h:42px;
+  --tc6-radius:9px;
+}
+:is(html[data-tc6-shell], html[data-workspace-route])[data-theme=dark] {
+  --tc6-paper:#23252f;
+  --tc6-ink:#f2f2f6;
+  --tc6-muted:#afb2c1;
+  --tc6-border:#333642;
+  --tc6-indigo:#c3baff;
+  --tc6-soft:#262832;
+  --tc6-tint:#2d2947;
+  --tc6-glass:rgb(27 29 37 / .95);
+  --tc6-glow-row:100%;
+  --tc6-glow-opacity:.14;
+  --tc6-glow-soft:.24;
+}
+.tc6-breadcrumb {align-items:center;color:var(--tc6-muted);display:flex;flex-wrap:wrap;gap:.5rem;font-size:.875rem}
+.tc6-breadcrumb a,.tc6-back {color:var(--tc6-indigo)}
+.tc6-breadcrumb :is(a,span)[aria-current] {color:var(--tc6-ink);font-weight:600}
+.tc6-page-head {display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;padding-block:.4rem}
+.tc6-back {display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.tc6-ambient {position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.tc6-ambient i {
+  position:absolute;left:-9%;top:-20%;width:65%;height:70%;
+  background:url('/admin/static/workspace/glow.png') 0% var(--tc6-glow-row) / 300% 200% no-repeat;
+  opacity:var(--tc6-glow-opacity);
+  animation:tc6-drift 24s ease-in-out infinite alternate;
+}
+.tc6-ambient i:nth-child(2) {left:50%;top:24%;background-position-x:50%;animation-duration:31s;animation-delay:-12s}
+.tc6-ambient i:nth-child(3) {left:-5%;top:64%;background-position-x:100%;animation-duration:37s;animation-delay:-17s}
+html[data-workspace-ambient=off] .tc6-ambient {display:none}
+html[data-workspace-ambient=soft] .tc6-ambient i {opacity:var(--tc6-glow-soft)}
+html[data-workspace-paused] .tc6-ambient i,html[data-motion=reduced] .tc6-ambient i {animation-play-state:paused}
+@keyframes tc6-drift {from{transform:translate(-5%,-3%) scale(.95)} to{transform:translate(8%,7%) scale(1.07)}}
+@media (max-width:620px),(prefers-reduced-motion:reduce) {
+  .tc6-ambient i {animation:none}
+}
+@media (max-width:620px) {
+  .tc6-ambient i:nth-child(n+2) {display:none}
+}
+html[data-workspace-route] body:has(> .tc6-ambient),
+html[data-tc6-shell] body:has(> .tc6-ambient) {isolation:isolate}
+
+/* ==========================================================================
+   SHELL_UNIFY_V1：全站共用外殼（Header／Sidebar／Content Container／背景／導覽）
+   --------------------------------------------------------------------------
+   根因：各頁把 header 寫成 6 種不同結構（.topbar / .top / .top-header /
+   .head / .hw-page-header / 無 class 的 <header>），內容容器有 main(1400)、
+   .shell、.protected、.wrap 四套寬度，Sidebar 有 aside.sidebar 與
+   nav.tabs:has(#railToggle) 兩種，每個頁面各自在 theme.css／dashboard*.css
+   補洞，於是同一元件在不同頁面長得不一樣。
+
+   這裡把「同一個外觀契約」用 Golden Reference（前文 --tc6-* 色票與
+   --tc6-shell-max／--tc6-gutter／--tc6-header-h）集中定義一次，用既有的
+   legacy 類名當別名（adapter），不新增 markup、不改後端邏輯，也不複製
+   既有 CSS。作用範圍一律掛在 html[data-tc6-shell]（只有已驗證頁面才有），
+   未登入頁完全不受影響。
+
+   注意：本檔由 pages::inject_theme() 統一掛在全站（`</head>` 前，排在
+   theme.css 與各頁 inline <style> 之後），因此同 specificity 時以本檔為準；
+   需要壓過 theme.css 的 !important 宣告時，靠 `html[data-tc6-shell]` 這個
+   屬性選擇器提高 specificity，而不是再堆 !important。
+   ========================================================================== */
+
+/* ---- 1. Header：6 種 legacy 結構共用同一個外觀契約 ---- */
+html[data-tc6-shell] :is(
+  header.topbar,
+  header.top,
+  header.top-header,
+  header.head,
+  header.hw-page-header,
+  header.push-page-header,
+  body > header:not([class])
+) {
+  position:sticky;
+  top:0;
+  z-index:40;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  box-sizing:border-box;
+  width:100%;
+  /* 刻意不設 max-width：header 需要滿版底色（內容容器才置中），
+     置中由下面的 Content Container 規則負責。 */
+  min-height:var(--tc6-header-h);
+  padding:6px var(--tc6-gutter);
+  color:var(--tc6-ink);
+  background:var(--tc6-glass);
+  /* 保留 iOS 主畫面 App 的安全區上緣（原 dashboard.css 用 border-top 撐出），
+     其餘三邊靠下面兩行收斂成單一底線。 */
+  border-style:solid;
+  border-color:transparent;
+  border-width:env(safe-area-inset-top, 0px) 0 1px;
+  border-bottom-color:var(--tc6-border);
+  border-radius:0;
+  box-shadow:none;
+  -webkit-backdrop-filter:saturate(1.1) blur(10px);
+  backdrop-filter:saturate(1.1) blur(10px);
+}
+
+/* 品牌區與工具區在六種 header 內對齊到同一個節奏 */
+html[data-tc6-shell] :is(header.topbar,header.top,header.top-header,header.head,header.hw-page-header,header.push-page-header) :is(.brand,.top-actions,.head-actions,.tools) {
+  min-width:0;
+  gap:10px;
+}
+html[data-tc6-shell] :is(header.topbar,header.top,header.top-header,header.head,header.hw-page-header,header.push-page-header) :is(.title,.brand-title,b) {
+  font-size:15px;
+  font-weight:680;
+  letter-spacing:-.02em;
+}
+html[data-tc6-shell] :is(header.topbar,header.top,header.top-header,header.head,header.hw-page-header,header.push-page-header) :is(.sub,.meta,.brand-sub) {
+  font-size:11px;
+  color:var(--tc6-muted);
+}
+
+/* ---- 2. Content Container：max-width / gutter 只定一次 ---- */
+html[data-tc6-shell] :is(body > main, main > .protected, .shell, .wrap, main.wrap) {
+  box-sizing:border-box;
+  width:min(var(--tc6-shell-max),100%);
+  max-width:var(--tc6-shell-max);
+  margin-inline:auto;
+}
+
+/* ---- 3. Sidebar：aside.sidebar（files／ai）與 dashboard 的左側 rail 共用項目契約 ----
+   只統一「項目」層（高度／圓角／顏色／active 狀態），不動寬度與收合動畫，
+   避免破壞 dashboard 既有的 .deskCompact 收合行為。 */
+html[data-tc6-shell] :is(aside.sidebar, .rail, nav.tabs:has(#railToggle)) :is(a,button) {
+  border-radius:var(--tc6-radius);
+}
+html[data-tc6-shell] aside.sidebar {
+  position:sticky;
+  top:var(--tc6-header-h);
+  align-self:start;
+  box-sizing:border-box;
+  background:var(--tc6-paper);
+  border-inline-end:1px solid var(--tc6-border);
+}
+
+/* ---- 4. 導覽 active 狀態：一個正本，header／sidebar／手機列共用 ---- */
+html[data-tc6-shell] :is(
+  header a,
+  header button,
+  aside.sidebar a,
+  aside.sidebar button,
+  .rail a,
+  .rail button,
+  .nav a,
+  .nav button,
+  .mobile-nav a,
+  .mobile-nav button,
+  .mobilebar a,
+  .mobilebar button,
+  .sheet a,
+  .sheet button
+)[aria-current] {
+  background:var(--tc6-tint);
+  color:var(--tc6-accent);
+  font-weight:640;
+}
+
+/* ---- 5. 手機底部導覽列：三種實作共用同一層玻璃底與安全區留白 ---- */
+html[data-tc6-shell] :is(.mobile-nav, .mobilebar, #mobileNavFinalV2) {
+  z-index:45;
+  background:var(--tc6-glass);
+  border-top:1px solid var(--tc6-border);
+  padding-bottom:max(4px, env(safe-area-inset-bottom, 0px));
+  box-sizing:border-box;
+}
+html[data-tc6-shell] :is(.mobile-nav, .mobilebar, #mobileNavFinalV2) :is(a,button) {
+  min-height:44px;
+}
+
+/* ---- 6. 共用摘要列（breadcrumb + 返回）在頁面內的定位 ---- */
+html[data-tc6-shell] .tc6-page-head {
+  box-sizing:border-box;
+  width:100%;
+  max-width:var(--tc6-shell-max);
+  margin-inline:auto;
+  min-height:44px;
+}
+html[data-tc6-shell] body > .tc6-page-head {
+  padding-inline:var(--tc6-gutter);
+}
+
+@media (max-width:760px) {
+  :is(html[data-tc6-shell], html[data-workspace-route]) {
+    --tc6-gutter:var(--tc6-gutter-sm);
+    --tc6-header-h:56px;
+  }
+  html[data-tc6-shell] :is(
+    header.topbar,
+    header.top,
+    header.top-header,
+    header.head,
+    header.hw-page-header,
+    header.push-page-header,
+    body > header:not([class])
+  ) {
+    min-height:var(--tc6-header-h);
+    padding:6px var(--tc6-gutter);
+  }
+}
+
+/* 減少動態：外殼本身不做位移／模糊動畫 */
+@media (prefers-reduced-motion:reduce) {
+  html[data-tc6-shell] :is(header.topbar,header.top,header.top-header,header.head,header.hw-page-header,header.push-page-header) {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:var(--tc6-paper);
+  }
+}
+
+@media (min-width:621px) and (prefers-reduced-motion:no-preference) {
+  html:not([data-workspace-paused],[data-motion=reduced]) .tc6-ambient i {will-change:transform}
+}

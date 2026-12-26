@@ -1,0 +1,8 @@
+:where(html[data-tc]) .ambient{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+:where(html[data-tc]) .ambient i{position:absolute;top:-20%;left:-9%;width:65%;height:70%;background:radial-gradient(ellipse,var(--glow),transparent 70%);filter:blur(95px);opacity:var(--ambient);animation:tc-drift 24s ease-in-out infinite alternate;--glow:var(--halo)}
+:where(html[data-tc]) .ambient i:nth-child(2){top:24%;left:50%;--glow:var(--halo2);animation-duration:31s;animation-delay:-12s}
+:where(html[data-tc]) .ambient i:nth-child(3){top:64%;left:-5%;--glow:var(--halo3);animation-duration:37s;animation-delay:-17s}
+:where(html[data-tc][data-ambient=off]) .ambient{display:none}
+:where(html[data-tc][data-ambient=soft]) .ambient i{opacity:var(--ambient-soft)}
+:where(html[data-tc][data-paused]) .ambient i{animation-play-state:paused}
+@keyframes tc-drift {from {transform:translate(-5%,-3%) scale(.95)} to {transform:translate(8%,7%) scale(1.07)}}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant" data-tc data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教材雲端硬碟 · TronClass</title>
+<link rel="stylesheet" href="./design-system/index.css">
+<link rel="stylesheet" href="./page-styles/materials.css">
+<script type="module" src="./navigation.js"></script>
+</head>
+<body>
+<main class="workspace stack" id="materials" data-page="materials">
+ <div class="heading"><div><h1>教材雲端硬碟</h1><p>示範資料 · 獨立預覽</p></div>
+ <div class="split-action">
+  <button class="primary" id="upload" type="button">上傳教材</button>
+  <details id="upload-options"><summary class="button icon-button" aria-label="其他上傳選項">⌄</summary><div class="pop"><button class="subtle" id="upload-folder" type="button">上傳示範資料夾</button></div></details>
+ </div></div>
+ <div class="toolbar" role="group" aria-label="檔案工具列">
+  <label class="field">搜尋教材<input id="search-files" type="search" placeholder="依名稱搜尋"></label>
+  <label class="field">排序<select id="sort-files"><option value="recent">最近更新</option><option value="name">名稱</option></select></label>
+  <label class="field">類型<select id="filter-files"><option value="all">全部</option><option value="file">文件</option><option value="folder">資料夾</option></select></label>
+  <div class="cluster" role="group" aria-label="檢視方式"><button class="button" id="grid-view" type="button" aria-pressed="true">格狀</button><button class="button" id="list-view" type="button" aria-pressed="false">清單</button></div>
+ </div>
+ <section class="card stack" id="upload-state" hidden><label for="upload-progress" id="upload-caption">示範上傳</label><progress id="upload-progress" max="100" value="0"></progress></section>
+ <div class="cluster" id="bulk-tools" hidden><span id="selection" role="status"></span><button class="button" id="bulk-remove" type="button">移除所選</button><button class="inline" id="clear-selection" type="button">清除選取</button></div>
+ <section aria-label="教材與資料夾" id="file-content"></section>
+</main>
+</body>
+</html>

@@ -1,0 +1,3 @@
+@media(prefers-reduced-motion:reduce) {
+:where(html[data-tc]) *,:where(html[data-tc]) *::before,:where(html[data-tc]) *::after{animation:none!important;transition:none!important}
+}

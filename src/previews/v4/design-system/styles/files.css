@@ -1,0 +1,5 @@
+:where(html[data-tc]) .file-row {display:flex;align-items:center;gap:10px;padding:8px;min-height:52px;min-width:0}
+:where(html[data-tc]) .file-row strong {overflow-wrap:anywhere}
+:where(html[data-tc]) .file-row p {font-size:12px;color:var(--muted)}
+:where(html[data-tc]) .file-icon {display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:var(--book-bg);color:var(--book-ink)}
+:where(html[data-tc]) .file-icon.is-folder {background:var(--folder-bg);color:var(--folder-ink)}

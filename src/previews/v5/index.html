@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant" data-tc data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./design-system/index.css">
+<title>TronClass Panel · Golden Reference V5</title>
+<script type="module" src="./navigation.js"></script>
+</head>
+<body>
+<template id="preview-controls"><label class="scenario">預覽情境<select id="scenario"><option value="ready">正常資料</option><option value="loading">載入中</option><option value="empty">無資料</option><option value="error">系統異常</option></select></label></template>
+  <main class="workspace" id="overview">
+   <div class="heading"><div><h1>管理總覽</h1><p>示範資料 · 獨立預覽</p></div></div>
+   <div id="notice" class="notice" role="status" hidden>示範異常 · 暫時無法取得系統資料。</div>
+   <section class="kpis" aria-label="監控統計" id="kpis"></section>
+   <div class="columns">
+    <div class="main-column">
+     <section class="agenda"><div class="section-head"><div><h2>今日課表</h2><p>5 月 18 日 · 星期一</p></div><button type="button" class="inline" data-panel="完整課表">查看課表 ↗</button></div><div id="agenda"></div></section>
+     <section class="timeline"><div class="section-head"><h2>近期點名</h2><button type="button" class="inline" data-panel="點名紀錄">查看紀錄 ↗</button></div><div id="events"></div></section>
+    </div>
+    <div class="side-column">
+     <section class="monitor" aria-labelledby="monitorTitle">
+      <div class="section-head"><span class="monitor-icon" data-icon="brand"></span><span class="health" id="monitorHealth"></span></div>
+      <h2 id="monitorTitle">點名監控</h2><p id="monitorNote"></p>
+      <div class="monitor-controls">
+       <button class="primary" id="check" type="button">立即檢查</button>
+       <button class="subtle" id="toggleMonitor" type="button">暫停監控</button>
+       <details id="monitorOptions"><summary class="icon-button" aria-label="更多監控操作" data-icon="more"></summary><div class="pop monitor-menu"><button type="button" class="subtle" id="reauth">模擬重新登入</button></div></details>
+      </div>
+     </section>
+     <section><div class="section-head"><h2>快速存取</h2></div><div class="features">
+      <button class="feature" type="button" data-feature="assignment" data-panel="作業截止"><span class="feature-icon" data-icon="book"></span><span>作業截止</span><span class="arrow" data-icon="arrow"></span></button>
+      <button class="feature" type="button" data-feature="folder" data-panel="教材雲端"><span class="feature-icon" data-icon="folder"></span><span>教材雲端</span><span class="arrow" data-icon="arrow"></span></button>
+      <button class="feature" type="button" data-feature="credit" data-panel="學分狀態"><span class="feature-icon" data-icon="school"></span><span>學分狀態</span><span class="arrow" data-icon="arrow"></span></button>
+     </div></section>
+     <section><div class="section-head"><h2>帳號清單</h2><button type="button" class="inline" data-panel="帳號管理">管理帳號 ↗</button></div><div id="accounts"></div></section>
+    </div>
+   </div>
+  </main>
+</body>
+</html>
