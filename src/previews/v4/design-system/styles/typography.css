@@ -1,7 +1,0 @@
-:where(html[data-tc]) *{box-sizing:border-box}
-:where(html[data-tc]) body{margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif; font-variant-numeric:tabular-nums}
-:where(html[data-tc]) h1,:where(html[data-tc]) h2,:where(html[data-tc]) h3,:where(html[data-tc]) p{margin:0}
-:where(html[data-tc]) h1{font-size:clamp(27px,3vw,35px);font-weight:600;line-height:1.2}
-:where(html[data-tc]) h2{font-size:18px;font-weight:630}
-:where(html[data-tc]) h3{font-size:14px;font-weight:620}
-:where(html[data-tc]) svg{width:18px;height:18px;flex:none;vertical-align:middle}

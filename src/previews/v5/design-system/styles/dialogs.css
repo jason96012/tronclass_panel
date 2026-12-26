@@ -1,8 +1,0 @@
-:where(html[data-tc]) dialog{border:1px solid var(--line);border-radius:var(--radius-14);background:var(--raised);color:var(--ink);width:min(var(--size-360),calc(100% - var(--size-24)));padding:var(--space-16)}
-:where(html[data-tc]) dialog::backdrop{background:#14141c70}
-:where(html[data-tc]) dialog .section-head{margin-bottom:var(--space-4)}
-:where(html[data-tc]) .drawer{inset:0 auto 0 0;margin:0;width:min(var(--size-305),calc(100% - var(--size-36)));max-width:none;height:100dvh;max-height:none;border-radius:0 var(--radius-16) var(--radius-16) 0;overflow:auto;padding:max(var(--space-18),env(safe-area-inset-top)) var(--space-18) max(var(--space-18),env(safe-area-inset-bottom));transform:translateX(-100%);transition:transform var(--time-220ms) ease,display var(--time-220ms) allow-discrete,overlay var(--time-220ms) allow-discrete}
-:where(html[data-tc]) .drawer[open]{transform:translateX(0)}
-@starting-style {:where(html[data-tc]) .drawer[open] {transform:translateX(-100%)}}
-:where(html[data-tc]) .drawer .nav-item{min-height:var(--size-44)}
-:where(html[data-tc]) .drawer .nav-group + .nav-group{margin-top:var(--space-16)}

@@ -1,6 +1,0 @@
-:where(html[data-tc]) .table-scroll {overflow:auto;border:1px solid var(--line);border-radius:12px}
-:where(html[data-tc]) .data-table {width:100%;min-width:340px;border-collapse:collapse;text-align:start;background:var(--raised)}
-:where(html[data-tc]) .data-table :is(th,td) {padding:10px 12px;text-align:start;border-bottom:1px solid var(--line)}
-:where(html[data-tc]) .data-table th {background:var(--soft);font-weight:600;white-space:nowrap}
-:where(html[data-tc]) .data-table tr:last-child td {border-bottom:0}
-:where(html[data-tc]) .data-table tbody tr:hover {background:var(--soft)}

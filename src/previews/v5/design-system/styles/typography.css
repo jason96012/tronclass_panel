@@ -1,7 +1,0 @@
-:where(html[data-tc]) *{box-sizing:border-box}
-:where(html[data-tc]) body{margin:0; background:var(--bg); color:var(--ink); font:var(--font-14)/var(--line-height-body) var(--font-family-ui); font-variant-numeric:tabular-nums}
-:where(html[data-tc]) h1,:where(html[data-tc]) h2,:where(html[data-tc]) h3,:where(html[data-tc]) p{margin:0}
-:where(html[data-tc]) h1{font-size:clamp(var(--font-27),3vw,var(--font-35));font-weight:var(--font-weight-600);line-height:var(--line-height-1-2)}
-:where(html[data-tc]) h2{font-size:var(--font-18);font-weight:var(--font-weight-630)}
-:where(html[data-tc]) h3{font-size:var(--font-14);font-weight:var(--font-weight-620)}
-:where(html[data-tc]) svg{width:var(--size-18);height:var(--size-18);flex:none;vertical-align:middle}
