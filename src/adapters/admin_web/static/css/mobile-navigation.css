@@ -421,15 +421,17 @@
  }
 }
 @media(max-width:820px){
+ /* PHASE 4.6：改吃 DS-1.2 token，深色不再有獨立的 #0c1422 底色 */
  html[data-theme=dark] body:is([data-section=suspensions],[data-section=settings],[data-section=blacklist],[data-section=credits]){
-  --text:#eef4ff;--muted:#b1bed3;--line:#35445a;--card:#182336;--soft:#101a2c;
-  --bg:#0c1422;--primary:#514ad7;--bad:#ff9292;--ok:#60d8af
+  --text:var(--ds-text);--muted:var(--ds-muted);--line:var(--ds-line);--card:var(--ds-paper);--soft:var(--ds-layer);
+  --bg:var(--ds-bg);--primary:var(--ds-brand);--bad:var(--ds-bad);--ok:var(--ds-ok)
  }
  body[data-section=ai] .chat-header{border-bottom:1px solid #899abd38}
 }
 @media(max-width:820px){
  html[data-theme=dark] body[data-section=activity] .tab:not(.active){background:#182336;color:#cedaf0}
+ /* PHASE 4.6：改吃 DS-1.2 token，淺色不再有獨立的 #f5f7fc 底色 */
  html[data-theme=light] body:is([data-section=settings],[data-section=blacklist],[data-section=credits]){
-  --text:#18253e;--muted:#576985;--line:#dfe6f2;--card:white;--soft:#f1f5fa;--bg:#f5f7fc
+  --text:var(--ds-text);--muted:var(--ds-muted);--line:var(--ds-line);--card:var(--ds-paper);--soft:var(--ds-layer);--bg:var(--ds-bg)
  }
 }

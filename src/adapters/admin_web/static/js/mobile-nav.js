@@ -38,6 +38,8 @@
       if(event.key==='Escape' && sheet.classList.contains('visible'))closeMore();
     });
     window.addEventListener('pagehide',closeMore);
+    /* SHELL_NAVIGATED_EVENT_V1：App Shell 攔截點擊時會 stopImmediatePropagation，面板裡連結自己的 closeMore 不會被呼叫，面板就會蓋在新頁面上。改由控制器導覽完成後的事件收尾。 */
+    document.addEventListener('tronclass:shell:navigated',closeMore);
     document.body.appendChild(sheet);
     sheet.onclick = function(ev){ if(ev.target===sheet)closeMore(); };
     sheet.querySelector('#moreRefreshFinalV2').onclick = function(){ location.reload(); };

@@ -1,0 +1,304 @@
+/* 個人設定 — 由 tools/migrate_shell_page.py 從 settings.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="settings"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+[data-tc6-page="settings"]{color-scheme:light dark;--bg:#f4f6fa;--card:#ffffff;--text:#152033;--muted:#5b6b82;--line:#e1e7f0;--soft:#f5f7fb;--primary:#2563eb;--ok:#15803d;--bad:#b91c1c;--radius:16px}
+@media(prefers-color-scheme:dark){[data-tc6-page="settings"]{--bg:#0b1020;--card:#131b2d;--text:#eef2fa;--muted:#9aa8bf;--line:#2a3750;--soft:#1b2639;--primary:#3b82f6}}
+[data-tc6-page="settings"] *{box-sizing:border-box}
+[data-tc6-page="settings"],[data-tc6-page="settings"]{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+[data-tc6-page="settings"]{padding-top:env(safe-area-inset-top,0px)}
+[data-tc6-page="settings"] [hidden]{display:none!important}
+/* 頁首 */
+[data-tc6-page="settings"] .top{max-width:960px;margin:0 auto;padding:18px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+[data-tc6-page="settings"] .brand{display:flex;align-items:center;gap:12px;min-width:0}
+[data-tc6-page="settings"] .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#38bdf8,#4f46e5);color:#fff;display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+[data-tc6-page="settings"] .brand b{display:block;font-size:16px}
+[data-tc6-page="settings"] .brand .meta{font-size:12px;color:var(--muted)}
+[data-tc6-page="settings"] .top a.back{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap}
+[data-tc6-page="settings"] .top a.back:hover{border-color:var(--primary);color:var(--primary)}
+/* 說明區 */
+[data-tc6-page="settings"] .intro{max-width:960px;margin:0 auto;padding:10px 16px 0}
+[data-tc6-page="settings"] .intro h1{margin:0 0 4px;font-size:24px;letter-spacing:-.01em}
+[data-tc6-page="settings"] .intro p{margin:0;color:var(--muted);font-size:14px}
+/* 分類快速跳轉（捲動時固定在頂部） */
+[data-tc6-page="settings"] .quicknav{position:sticky;top:0;z-index:5;margin-top:14px;background:var(--bg);border-bottom:1px solid var(--line)}
+[data-tc6-page="settings"] .quicknav-inner{max-width:960px;margin:0 auto;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+[data-tc6-page="settings"] .quicknav-inner::-webkit-scrollbar{display:none}
+[data-tc6-page="settings"] .quicknav-inner a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font-size:13px;font-weight:700}
+[data-tc6-page="settings"] .quicknav-inner a:hover{border-color:var(--primary);color:var(--primary)}
+/* 主體 */
+[data-tc6-page="settings"] .settings-main#appSettingsRoot{max-width:960px;margin:0 auto;padding:4px 16px 56px}
+[data-tc6-page="settings"] .group{scroll-margin-top:64px;margin-top:24px}
+[data-tc6-page="settings"] .group:not(:has(.card:not([hidden]))){display:none}
+[data-tc6-page="settings"] .group-head{margin:0 2px 10px}
+[data-tc6-page="settings"] .group-head h2{margin:0;font-size:15px;font-weight:800}
+[data-tc6-page="settings"] .group-head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+[data-tc6-page="settings"] .cards{display:grid;gap:12px}
+@media(min-width:900px){[data-tc6-page="settings"] .cards{grid-template-columns:1fr 1fr;align-items:start}
+[data-tc6-page="settings"] .cards>.card.wide{grid-column:1/-1}}
+/* 卡片 */
+[data-tc6-page="settings"] .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04);min-width:0}
+[data-tc6-page="settings"] .card-head h3{margin:0;font-size:16px;font-weight:750}
+[data-tc6-page="settings"] .card-head p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+[data-tc6-page="settings"] .card-body{margin-top:10px}
+[data-tc6-page="settings"] .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+[data-tc6-page="settings"] .card-body>.row:first-child{border-top:0;padding-top:0}
+[data-tc6-page="settings"] .row-text{min-width:0}
+[data-tc6-page="settings"] .row-text b{display:block;font-size:14.5px;font-weight:650}
+[data-tc6-page="settings"] .row-text small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+[data-tc6-page="settings"] .row-value{font-size:14px;font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
+/* 有狀態文字的列：標題在上、內容在下靠左，長文字不會把標題擠斷 */
+[data-tc6-page="settings"] .row:has(.row-value){flex-direction:column;align-items:flex-start;gap:4px}
+[data-tc6-page="settings"] .row:has(.row-value) .row-value{text-align:left;width:100%;font-weight:500;color:var(--muted)}
+[data-tc6-page="settings"] .card-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+[data-tc6-page="settings"] .tmsg{margin-top:10px;font-size:13px;font-weight:700;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+[data-tc6-page="settings"] .tmsg:empty{display:none}
+[data-tc6-page="settings"] .tmsg.ok{color:var(--ok)}
+[data-tc6-page="settings"] .tmsg.bad{color:var(--bad)}
+[data-tc6-page="settings"] .hint-note{margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+/* 按鈕與輸入框 */
+[data-tc6-page="settings"] .tbtn,[data-tc6-page="settings"] .ghost{min-height:40px;padding:0 18px;border-radius:10px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+[data-tc6-page="settings"] .tbtn{border:0;background:var(--primary);color:#fff}
+[data-tc6-page="settings"] .tbtn:hover{filter:brightness(1.06)}
+[data-tc6-page="settings"] .tbtn:disabled{opacity:.55;cursor:default}
+[data-tc6-page="settings"] .ghost{border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:650}
+[data-tc6-page="settings"] .ghost:hover{border-color:var(--primary);color:var(--primary)}
+[data-tc6-page="settings"] .input{height:40px;width:150px;min-width:0;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;font-size:14px}
+[data-tc6-page="settings"] .input:focus{outline:2px solid color-mix(in srgb,var(--primary) 45%,transparent);outline-offset:1px}
+[data-tc6-page="settings"] textarea.input{width:100%;height:auto;padding:10px 12px;margin-top:8px;resize:vertical}
+[data-tc6-page="settings"] .chk{width:22px;height:22px;accent-color:var(--primary);flex:0 0 auto}
+/* 字體大小分段控制 */
+[data-tc6-page="settings"] .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:100%}
+[data-tc6-page="settings"] .seg button{min-width:84px;min-height:40px;border:0;background:var(--soft);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0 14px}
+[data-tc6-page="settings"] .seg button+button{border-left:1px solid var(--line)}
+[data-tc6-page="settings"] .seg button.active{background:var(--primary);color:#fff}
+/* 開關 */
+[data-tc6-page="settings"] .switch-wrap{position:relative;width:52px;height:30px;flex:0 0 auto}
+[data-tc6-page="settings"] .switch-wrap input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+[data-tc6-page="settings"] .slider{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .15s;pointer-events:none}
+[data-tc6-page="settings"] .slider::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .15s}
+[data-tc6-page="settings"] .switch-wrap input:checked+.slider{background:var(--primary)}
+[data-tc6-page="settings"] .switch-wrap input:checked+.slider::after{transform:translateX(22px)}
+[data-tc6-page="settings"] label.row{cursor:pointer}
+/* 學期快速選擇 */
+[data-tc6-page="settings"] .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+[data-tc6-page="settings"] .presets-title{width:100%;font-size:13px;font-weight:650;color:var(--muted)}
+[data-tc6-page="settings"] .presets .ghost{min-height:36px;font-size:13px}
+/* 點名節奏對照表 */
+[data-tc6-page="settings"] .tune{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px 12px;align-items:center;margin-top:6px}
+[data-tc6-page="settings"] .tune-head{font-size:12.5px;font-weight:700;color:var(--muted)}
+[data-tc6-page="settings"] .tune-mode{font-size:14.5px;font-weight:650}
+[data-tc6-page="settings"] .tune-cell{min-width:0}
+[data-tc6-page="settings"] .tune-cell .input{width:100%}
+[data-tc6-page="settings"] .tune-cell::before{display:none}
+/* 連結列 */
+[data-tc6-page="settings"] .links{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+[data-tc6-page="settings"] .links a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text);text-decoration:none;font-size:14px;font-weight:650}
+[data-tc6-page="settings"] .links a::after{content:'›';color:var(--muted);font-size:18px;line-height:1}
+[data-tc6-page="settings"] .links a:hover{border-color:var(--primary);color:var(--primary)}
+/* 說明折疊 */
+[data-tc6-page="settings"] details.more{margin-top:12px;font-size:13px;color:var(--muted)}
+[data-tc6-page="settings"] details.more summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--primary);font-weight:650}
+[data-tc6-page="settings"] details.more p{margin:4px 0 0;line-height:1.6}
+/* 深色模式：覆蓋全站按鈕規則（與 app-settings 的 data-theme 同步） */
+html[data-theme="dark"] [data-tc6-page="settings"] .tbtn{background:var(--primary)!important;color:#fff!important}
+html[data-theme="dark"] [data-tc6-page="settings"] .ghost{background:var(--soft)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-theme="dark"] [data-tc6-page="settings"] .seg button{background:var(--soft)!important;color:var(--text)!important}
+html[data-theme="dark"] [data-tc6-page="settings"] .seg button.active{background:var(--primary)!important;color:#fff!important}
+html[data-theme="dark"] [data-tc6-page="settings"] .input{background:var(--soft)!important;color:var(--text)!important}
+html[data-theme="dark"] [data-tc6-page="settings"] .links a,html[data-theme="dark"] [data-tc6-page="settings"] .quicknav-inner a,html[data-theme="dark"] [data-tc6-page="settings"] .top a.back{background:var(--card)!important;color:var(--text)!important}
+/* 手機 */
+@media(max-width:640px){[data-tc6-page="settings"] .top{padding:14px 12px 4px}
+[data-tc6-page="settings"] .intro{padding:8px 12px 0}
+[data-tc6-page="settings"] .intro h1{font-size:21px}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot{padding:4px 12px 44px}
+[data-tc6-page="settings"] .card{padding:16px 14px;border-radius:16px}
+[data-tc6-page="settings"] .row{flex-direction:column;align-items:stretch;gap:8px}
+[data-tc6-page="settings"] .row-value{text-align:left}
+[data-tc6-page="settings"] .row .input,[data-tc6-page="settings"] .row .tbtn,[data-tc6-page="settings"] .row .ghost{width:100%}
+[data-tc6-page="settings"] .card-foot{flex-direction:column-reverse;align-items:stretch}
+[data-tc6-page="settings"] .card-foot .tbtn,[data-tc6-page="settings"] .card-foot .ghost{width:100%}
+[data-tc6-page="settings"] .seg{width:100%}
+[data-tc6-page="settings"] .seg button{flex:1;min-width:0;padding:0 8px}
+[data-tc6-page="settings"] label.row{flex-direction:row;align-items:center}
+[data-tc6-page="settings"] .tune{grid-template-columns:1fr 1fr}
+[data-tc6-page="settings"] .tune-head{display:none}
+[data-tc6-page="settings"] .tune-mode{grid-column:1/-1;margin-top:4px}
+[data-tc6-page="settings"] .tune-cell::before{display:block;content:attr(data-label);font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+[data-tc6-page="settings"] .links{grid-template-columns:1fr}}
+@media(max-width:390px){[data-tc6-page="settings"] .top a.back{padding:0 12px;font-size:13px}
+[data-tc6-page="settings"] .brand .meta{font-size:11px}}
+/* SETTINGS_DEVICE_TIERS_V1：依裝置分三種版面（電腦三欄寬版／平板兩欄填滿／手機單欄）。
+     theme.css 在 821px 以上會把 .cards 強制改成 4 欄（!important），這裡用更高特異性覆蓋。 */
+@media(min-width:641px) and (max-width:1099px){[data-tc6-page="settings"] .top,[data-tc6-page="settings"] .intro,[data-tc6-page="settings"] .quicknav-inner,[data-tc6-page="settings"] .settings-main#appSettingsRoot{max-width:none}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards{grid-template-columns:repeat(2,minmax(0,1fr)) !important;align-items:start;column-gap:16px;row-gap:16px}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards>.card.wide{grid-column:1/-1}}
+@media(min-width:1100px){[data-tc6-page="settings"] .top,[data-tc6-page="settings"] .intro,[data-tc6-page="settings"] .quicknav-inner,[data-tc6-page="settings"] .settings-main#appSettingsRoot{max-width:1200px}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards{grid-template-columns:repeat(3,minmax(0,1fr)) !important;align-items:start;column-gap:16px;row-gap:16px}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards>.card.wide{grid-column:1/-1}}
+/* SETTINGS_TOPBAR_TIERS_V2：電腦版頂部列改為課表式橫列（貼齊上緣、與內容欄對齊、兩行 20px 品名）；
+     卡片依實際可見數量撐滿最後一列（data-span 由 SETTINGS_FILL_ROWS_V1 設定），避免右側留白。 */
+[data-tc6-page="settings"]{--st-e:max(0px,calc((100vw - 1200px) / 2))}
+@media(min-width:1100px){[data-tc6-page="settings"] header.top{position:sticky;top:0;z-index:20;max-width:none;margin:0;padding:14px calc(16px + var(--st-e));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line2)}
+[data-tc6-page="settings"] header.top .logo{width:44px;height:44px;border-radius:16px;font-size:20px}
+[data-tc6-page="settings"] header.top .brand b,[data-tc6-page="settings"] header.top .brand .meta{font-size:20px;font-weight:950;line-height:1.1;letter-spacing:-.03em;color:var(--text)}
+[data-tc6-page="settings"] header.top .brand .meta{margin-top:0}}
+/* 同一列的卡片等高（短卡片不再在下方留空白）；電腦／平板同列卡片之間保留 16px 間距（SETTINGS_PAIR_GAP_V1） */
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards{align-items:stretch}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards>.card[data-span="2"]{grid-column:span 2}
+[data-tc6-page="settings"] .settings-main#appSettingsRoot .cards>.card[data-span="3"]{grid-column:span 3}
+/* 手機鏡頭／瀏海安全區：viewport-fit=cover 讓頁面延伸到系統列底下，
+     把 body 頂部墊高到安全區（無劉海裝置 env()=0，外觀完全不變）。 */
+[data-tc6-page="settings"]{padding-top:env(safe-area-inset-top,0px)}
+[data-tc6-page="settings"] .device-settings,[data-tc6-page="settings"] .settings-categories{max-width:760px;margin:16px auto 26px}
+[data-tc6-page="settings"] .device-settings{padding:0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+[data-tc6-page="settings"] .device-heading,[data-tc6-page="settings"] .device-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
+[data-tc6-page="settings"] .device-heading h2,[data-tc6-page="settings"] .settings-categories h2{font-size:15px;font-weight:700;margin:0}
+[data-tc6-page="settings"] .device-heading a{color:var(--text);text-decoration:none;display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:13px}
+[data-tc6-page="settings"] .device-heading a span{color:var(--muted);font-size:20px}
+[data-tc6-page="settings"] .device-row{border-top:1px solid var(--line);font-weight:600}
+[data-tc6-page="settings"] .device-row .seg{width:auto;min-width:0;flex:0 1 180px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-tc6-page="settings"] .device-row .seg button{min-width:0;padding-inline:5px;white-space:nowrap}
+[data-tc6-page="settings"] .device-row > span:first-child{flex:none}
+[data-tc6-page="settings"] #appSettingsRoot :is(button,[data-tc6-page="settings"] input,[data-tc6-page="settings"] select,[data-tc6-page="settings"] textarea){font-family:inherit}
+[data-tc6-page="settings"] #appSettingsRoot :is(p,[data-tc6-page="settings"] small,[data-tc6-page="settings"] .hint-note){line-height:1.55}
+[data-tc6-page="settings"] .device-heading h2,[data-tc6-page="settings"] .settings-summary strong{font-size:16px;font-weight:700;line-height:1.4}
+[data-tc6-page="settings"] .device-row .seg button{min-height:44px}
+[data-tc6-page="settings"] #appSettingsRoot .device-reset{min-height:44px;border:0;background:none;box-shadow:none;padding:0;color:var(--muted);font-size:13px}
+[data-tc6-page="settings"] .settings-categories h2{padding:0 0 9px;color:var(--muted)}
+[data-tc6-page="settings"] #appSettingsRoot .group{margin:0;border-top:1px solid var(--line)}
+[data-tc6-page="settings"] #appSettingsRoot .group:last-child{border-bottom:1px solid var(--line)}
+[data-tc6-page="settings"] .settings-summary{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:8px 2px;cursor:pointer;list-style:none}
+[data-tc6-page="settings"] .settings-summary::-webkit-details-marker{display:none}
+[data-tc6-page="settings"] .settings-summary::after{content:"";width:7px;height:7px;margin-right:5px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+[data-tc6-page="settings"] .group[open]>.settings-summary::after{transform:rotate(225deg)}
+[data-tc6-page="settings"] #appSettingsRoot .group>.cards{padding-bottom:14px}
+[data-tc6-page="settings"] #appSettingsRoot .group .card{box-shadow:none}
+[data-tc6-page="settings"] .intro .campus,[data-tc6-page="settings"] .theme-summary,[data-tc6-page="settings"] .theme-dark{display:none}
+html[data-theme=dark] [data-tc6-page="settings"] .theme-light{display:none}
+html[data-theme=dark] [data-tc6-page="settings"] .theme-dark{display:inline}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) [data-tc6-page="settings"] .theme-light{display:none}
+html:not([data-theme=light]) [data-tc6-page="settings"] .theme-dark{display:inline}}
+@media(max-width:820px){[data-tc6-page="settings"] .intro{position:relative;overflow:hidden;isolation:isolate;margin:16px 16px 0;padding:21px 16px;border-radius:18px;background:linear-gradient(115deg,#172854,#334886)}
+[data-tc6-page="settings"] .intro h1{color:white;font-size:24px;font-weight:750;line-height:1.3;margin:0 0 6px}
+[data-tc6-page="settings"] .theme-summary{display:block;margin:0;color:#d7e6ff;font-size:13px}
+[data-tc6-page="settings"] .intro .campus{display:block;position:absolute;right:0;bottom:0;width:40%;max-width:175px;z-index:-1}
+[data-tc6-page="settings"] #appSettingsRoot .device-settings{padding:0;border:0;border-radius:0;background:transparent}
+[data-tc6-page="settings"] #appSettingsRoot .device-heading{min-height:52px}
+[data-tc6-page="settings"] #appSettingsRoot .device-heading a{color:var(--text);font-weight:600;padding-inline:10px;background:var(--soft);border-radius:10px}
+[data-tc6-page="settings"] #appSettingsRoot .settings-categories{padding:0 14px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+[data-tc6-page="settings"] #appSettingsRoot .settings-categories h2{padding:14px 0 8px;font-size:13px;color:var(--muted)}
+[data-tc6-page="settings"] #appSettingsRoot .group:last-child{border-bottom:0}
+[data-tc6-page="settings"] #appSettingsRoot .group>.cards{grid-template-columns:minmax(0,1fr)}
+[data-tc6-page="settings"] #appSettingsRoot .card-foot{flex-wrap:wrap;gap:10px}}
+@media(min-width:1000px){[data-tc6-page="settings"] #appSettingsRoot{display:grid;grid-template-columns:minmax(285px,1fr) minmax(0,2fr);align-items:start;gap:28px}
+[data-tc6-page="settings"] #appSettingsRoot :is(.device-settings,[data-tc6-page="settings"] .settings-categories){width:100%;max-width:none;margin:14px 0}
+[data-tc6-page="settings"] #appSettingsRoot .device-settings{position:sticky;top:20px}
+[data-tc6-page="settings"] #appSettingsRoot .settings-categories{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+[data-tc6-page="settings"] #appSettingsRoot .group:last-child{border-bottom:0}
+[data-tc6-page="settings"] #appSettingsRoot .group>.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}}
+[data-tc6-page="settings"] #settingsRail{display:none}
+@media(min-width:1000px){[data-tc6-page="settings"] .intro{margin-block:32px 22px!important}
+[data-tc6-page="settings"] #appSettingsRoot.workbench{display:grid!important;grid-template-columns:230px minmax(0,1fr)!important;gap:36px!important;align-items:start}
+[data-tc6-page="settings"] #appSettingsRoot.workbench #settingsRail{display:grid;gap:4px;position:sticky;top:100px;padding-right:20px;border-right:1px solid var(--line)}
+[data-tc6-page="settings"] #settingsRail small{font-size:13px;font-weight:600;color:var(--muted);padding:12px 14px 6px}
+[data-tc6-page="settings"] #settingsRail a{display:flex;align-items:center;gap:13px;padding:13px 14px;color:var(--text);font-size:15px;font-weight:500;border-radius:9px;text-decoration:none}
+[data-tc6-page="settings"] #settingsRail a:hover{background:var(--desk-hover)}
+[data-tc6-page="settings"] #settingsRail a[aria-current]{background:color-mix(in srgb,var(--primary) 12%,var(--card));color:var(--primary);font-weight:700}
+[data-tc6-page="settings"] #settingsRail svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+[data-tc6-page="settings"] #appSettingsRoot.workbench :is(.device-settings,[data-tc6-page="settings"] .group):not(.chosen),[data-tc6-page="settings"] #appSettingsRoot.workbench:has(#grp-ui.chosen) .settings-categories,[data-tc6-page="settings"] #appSettingsRoot.workbench #settingsCategoriesTitle,[data-tc6-page="settings"] #appSettingsRoot.workbench .settings-summary{display:none!important}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .settings-categories,[data-tc6-page="settings"] #appSettingsRoot.workbench #grp-ui{width:100%;max-width:none;margin:0!important;padding:0!important;border:none!important;background:none!important;box-shadow:none!important;position:static}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .group{border:0!important;scroll-margin-top:120px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .category-title,[data-tc6-page="settings"] #appSettingsRoot.workbench #deviceSettingsTitle{font-size:21px;font-weight:700;color:var(--text);padding:6px 0 20px;margin:0}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .cards{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:20px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench :is(.card,[data-tc6-page="settings"] #grp-ui){border-radius:16px!important;border:1px solid var(--line);background:var(--card);padding:26px 30px!important;box-shadow:var(--desk-shadow)!important}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .card-head{margin-bottom:20px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench h3{font-size:17px;color:var(--text)}
+[data-tc6-page="settings"] #appSettingsRoot.workbench :is(.card-head p,[data-tc6-page="settings"] .row-text small,[data-tc6-page="settings"] .presets-title){font-size:14px;margin-top:6px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .row,[data-tc6-page="settings"] #appSettingsRoot.workbench .device-row{padding:19px 0;gap:20px;align-items:center;flex-direction:row;justify-content:space-between}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .row-value{text-align:right;width:auto}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .row-text b{font-size:15px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .presets{gap:10px;margin-bottom:20px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .presets button{min-height:44px;flex:auto;border-radius:8px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .input{min-height:42px;border-radius:8px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .card-foot{padding-top:20px;margin-top:4px;gap:12px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .card-foot button{min-width:96px;min-height:42px;border-radius:9px}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .tmsg:empty{display:none}
+[data-tc6-page="settings"] #appSettingsRoot.workbench .more{margin-top:20px;font-size:14px}}
+@media(max-width:820px){[data-tc6-page="settings"] .top a[href^="/admin"]{display:none!important}}
+/* NAV_BOTTOM_CLEARANCE_V2：比照總覽(dashboard.html)的做法，直接在頁面自己的
+     <style> 裡寫死 main 的底部留白，不依賴 mobile-nav.js 動態注入的 <style>
+     （該注入在部分環境可能因 CSP nonce 等因素失效），確保底部導覽列不擋內容。 */
+@media(max-width:820px){[data-tc6-page="settings"] .settings-main{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}}
+/* ===== /* ===== PHASE 4.6 · DS-1.2 對齊層（單行；色票來自 workspace.css 的 --ds-*，深色由 token 自動切換） ===== */
+html body[data-tc6-page="settings"],html[data-workspace-route="settings"] [data-tc6-page="settings"]{--bad:var(--ds-bad);--bg:var(--ds-bg);--card:var(--ds-paper);--line:var(--ds-line);--line2:var(--ds-line2);--muted:var(--ds-muted);--ok:var(--ds-ok);--primary:var(--ds-brand);--radius:var(--ds-radius);--soft:var(--ds-layer);--text:var(--ds-text)}
+/* 背景光暈：沿用外殼 ambient 光暈的位置感，強度收斂 */
+html[data-workspace-route="settings"] body,[data-tc6-page="settings"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+[data-tc6-page="settings"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+}
+html[data-theme="dark"] html[data-workspace-route="settings"] body,[data-tc6-page="settings"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+
+/* 1b. 外殼 token（theme.css 的 --tc-*、workspace.css 的 --tc6-*）只在这一頁的範圍內對映到 DS-1.2 */
+html body[data-tc6-page="settings"],html[data-workspace-route="settings"],html[data-workspace-route="settings"] body,html[data-workspace-route="settings"] [data-tc6-page="settings"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+html[data-workspace-route="settings"]{ --tc6-paper:#ffffff; --tc6-ink:#22232b; --tc6-muted:#767b8a; --tc6-border:#e7e7ec; --tc6-soft:#f4f4f7; --tc6-tint:#eeecfa; --tc6-accent:#5349df; }
+html[data-workspace-route="settings"][data-theme="dark"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); --tc6-paper:#1b1e28; --tc6-ink:#eceef5; --tc6-muted:#9aa1b2; --tc6-border:#2b3040; --tc6-soft:#20242f; --tc6-tint:#2a2a44; --tc6-accent:#c3baff; }
+html[data-theme="dark"] body[data-tc6-page="settings"],html[data-theme="dark"] html[data-workspace-route="settings"] body,html[data-theme="dark"] html[data-workspace-route="settings"] [data-tc6-page="settings"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) body[data-tc6-page="settings"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+}
+
+/* 1c. 頁面底色與 ambient 光暈 */
+html[data-workspace-route="settings"],html[data-workspace-route="settings"] body,html[data-workspace-route="settings"] [data-tc6-page="settings"],[data-tc6-page="settings"]{ background-color:#f7f7fa; }
+html[data-workspace-route="settings"][data-theme="dark"],html[data-workspace-route="settings"][data-theme="dark"] body,html[data-theme="dark"] [data-tc6-page="settings"]{ background-color:#14161d; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="settings"]{ background-color:#14161d; }
+}
+/* 光暈掛在內容區，不用跟 body 的 background 簡寫搶 */
+html[data-workspace-route="settings"] [data-workspace-content],[data-tc6-page="settings"] [data-workspace-content],[data-tc6-page="settings"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+html[data-theme="dark"] [data-tc6-page="settings"] [data-workspace-content],html[data-theme="dark"] [data-tc6-page="settings"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="settings"] [data-workspace-content],html:not([data-theme="light"]) [data-tc6-page="settings"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+}
+
+/* 2. 標題層級 */
+[data-tc6-page="settings"] .tc6-page-head,[data-tc6-page="settings"] .top{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+[data-tc6-page="settings"] h1{ font-size:22px; line-height:1.25; font-weight:700; letter-spacing:-.02em; margin:0; }
+[data-tc6-page="settings"] h2{ font-size:15px; line-height:1.35; font-weight:650; letter-spacing:-.01em; margin:0; }
+[data-tc6-page="settings"] h3{ font-size:13.5px; font-weight:650; margin:0; }
+[data-tc6-page="settings"] .tc6-breadcrumb{ font-size:12px; color:var(--tc6-muted); }
+
+/* 3. 面板／卡片 */
+[data-tc6-page="settings"] .card{ border:1px solid var(--tc6-border); border-radius:14px; background:var(--tc6-paper); box-shadow:0 1px 2px rgba(20,22,29,.05); }
+[data-tc6-page="settings"] .card-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+
+/* 4. 工具列 */
+
+/* 5. 表格 */
+@media (prefers-color-scheme:dark){ html:not([data-theme="light"]) [data-tc6-page="settings"] th{ background-color:#20242f; } }
+
+/* 6. 按鈕 */
+/* 只統一尺寸與圓角，不動各頁自己的底色／文字色（避免壓平自訂按鈕） */
+[data-tc6-page="settings"] button,[data-tc6-page="settings"] .tbtn,[data-tc6-page="settings"] .ghost{ min-height:34px; padding:0 12px; border-radius:9px; font-size:12.5px; font-weight:600; }
+[data-tc6-page="settings"] .tbtn{ background:var(--tc6-accent); border-color:transparent; color:#fff; }
+html[data-theme="dark"] [data-tc6-page="settings"] .tbtn{ color:#14161d; }
+
+/* 7. 表單 */
+[data-tc6-page="settings"] label{ font-size:12px; font-weight:600; color:var(--tc6-muted); }
+[data-tc6-page="settings"] input,[data-tc6-page="settings"] textarea{ min-height:36px; padding:7px 10px; border-radius:9px; font-size:13px; border:1px solid var(--tc6-border); background:var(--tc6-paper); color:var(--tc6-ink); }
+
+/* 8. 狀態標籤 */
+@media (prefers-color-scheme:dark){
+}
+
+/* 9. 統計磚／空狀態 */
+
+/* 10. 手機 */
+@media (max-width:820px){
+[data-tc6-page="settings"] h1{ font-size:20px; }
+[data-tc6-page="settings"] .card{ border-radius:12px; }
+[data-tc6-page="settings"] button,[data-tc6-page="settings"] .tbtn{ min-height:38px; }
+[data-tc6-page="settings"] input,[data-tc6-page="settings"] textarea{ min-height:40px; font-size:16px; }
+}
+/* ===== PHASE 4.5 END ===== */
+[data-tc6-page="settings"] .settings-categories{ margin-top:4px; }

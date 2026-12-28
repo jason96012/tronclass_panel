@@ -69,6 +69,9 @@ function createAttachmentChip(attachment, onRemove) {
 
 export function createComposer(attachBtn, fileInput, dropzone, input, sendBtn, stopBtn, onSend, onStop) {
   let sending = false;
+  // AI_RUN_TOKEN_V1：每一次 send() 都有自己的 token。舊的 send 晚到的 finally
+  // 不可以把新的 send 的「生成中」狀態關掉（快速取消→再送出時的競態）。
+  let sendToken = 0;
   let pendingAttachments = [];
 
   function renderAttachments() {
@@ -216,11 +219,13 @@ export function createComposer(attachBtn, fileInput, dropzone, input, sendBtn, s
     input.value = '';
     autoGrow();
 
+    const token = ++sendToken;
     setSending(true);
     try {
       await onSend(text, attachments, attachmentNames);
     } finally {
-      setSending(false);
+      // 只有「目前這一個 send」才收尾；收尾統一走 setSending(false)。
+      if (token === sendToken) setSending(false);
     }
   }
 
@@ -287,11 +292,15 @@ export function createComposer(attachBtn, fileInput, dropzone, input, sendBtn, s
   sendBtn.addEventListener('click', send);
   stopBtn.addEventListener('click', stop);
 
+  /* PHASE4.3：初始化時樣式可能還沒套用，量到的高度會是舊值（輸入框一開始
+     就變成 160px 高）。下一帧再量一次即可回到單行高度；不影響任何送出邏輯。 */
   autoGrow();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(autoGrow);
 
   return {
     send,
     stop,
+    setSending,      // opencode.js 的 finishRun()／離頁 cleanup 用它還原 UI
     isStreaming,
     reset,
     getValue,

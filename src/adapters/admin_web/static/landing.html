@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d4ed8">
+<meta name="theme-color" content="#f8f9fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e121b" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 __VERIFICATION_META__
 <title>jasonserver｜Tronclass 作業提醒與課程自動化面板</title>
@@ -14,9 +15,10 @@ __VERIFICATION_META__
 <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <meta name="author" content="jasonserver">
 <link rel="canonical" href="__ORIGIN__/">
+<!-- 公開頁面只引用根目錄資源：/admin/* 在 robots.txt 是 Disallow，爬蟲抓不到 -->
 <link rel="icon" href="/favicon.png" type="image/png">
-<link rel="icon" type="image/png" href="/admin/pwa/icon-192.png?v=pwaicon10">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=pwaicon10">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
 
 <!-- Open Graph（社群分享預覽） -->
 <meta property="og:type" content="website">
@@ -29,12 +31,16 @@ __VERIFICATION_META__
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="jasonserver｜Tronclass 作業提醒與課程自動化面板">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:secure_url" content="__ORIGIN__/og-image.png">
+<meta property="og:updated_time" content="__LASTMOD__">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="jasonserver｜Tronclass 作業提醒與課程自動化面板">
 <meta name="twitter:description" content="作業截止提醒、iClass 教材雲端硬碟、公告 AI 摘要、課表與學分統計、即時推播通知。">
 <meta name="twitter:image" content="__ORIGIN__/og-image.png">
 
-<!-- JSON-LD 結構化資料：讓搜尋引擎知道「jasonserver」是一個網站／服務 -->
+<!-- JSON-LD 結構化資料：WebSite（站台）、Organization（營運者）、WebPage（本頁）、
+     SoftwareApplication（服務本體）、FAQPage（與下方可見問答一字不差，避免結構化資料與內容不符） -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -46,7 +52,34 @@ __VERIFICATION_META__
       "name": "jasonserver",
       "alternateName": ["Jason Server", "jasonserver Tronclass 面板"],
       "description": "Tronclass（淡江 iClass）課程自動化面板：作業與測驗截止提醒、教材雲端硬碟與線上預覽、公告 AI 摘要與翻譯、課表與學分統計。",
-      "inLanguage": "zh-Hant"
+      "inLanguage": "zh-Hant",
+      "publisher": { "@id": "__ORIGIN__/#organization" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "__ORIGIN__/#organization",
+      "name": "jasonserver",
+      "alternateName": "Jason Server",
+      "url": "__ORIGIN__/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "__ORIGIN__/og-image.png",
+        "width": 1200,
+        "height": 630
+      },
+      "description": "jasonserver 是個人自架的 Tronclass 課程自動化服務，提供作業提醒、教材雲端硬碟、公告摘要與推播通知。",
+      "areaServed": "TW"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "__ORIGIN__/#webpage",
+      "url": "__ORIGIN__/",
+      "name": "jasonserver｜Tronclass 作業提醒與課程自動化面板",
+      "description": "jasonserver 是自架的 Tronclass（淡江 iClass）課程自動化面板：作業與測驗截止提醒、教材自動匯入雲端硬碟、公告 AI 摘要與翻譯、課表與學分統計，並可透過 LINE、Discord 或瀏覽器推播通知。",
+      "isPartOf": { "@id": "__ORIGIN__/#website" },
+      "inLanguage": "zh-Hant",
+      "dateModified": "__LASTMOD__",
+      "about": { "@id": "__ORIGIN__/#app" }
     },
     {
       "@type": "SoftwareApplication",
@@ -62,54 +95,57 @@ __VERIFICATION_META__
     {
       "@type": "FAQPage",
       "@id": "__ORIGIN__/#faq",
+      "isPartOf": { "@id": "__ORIGIN__/#webpage" },
       "mainEntity": [
         {
           "@type": "Question",
           "name": "jasonserver 是什麼？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "jasonserver 是一套自架的 Tronclass（淡江 iClass）課程自動化面板。它會用你自己的 iClass 帳號持續整理課程資訊，在作業即將截止、老師發布公告或上架教材時，透過 LINE、Discord 或瀏覽器推播即時通知你。"
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "jasonserver 是一套自架的 Tronclass（淡江 iClass）課程自動化面板。它用你自己的 iClass 帳號持續整理課程資訊，在作業即將截止、老師發布公告或上架教材時，透過 LINE、Discord 或瀏覽器推播即時通知你。" }
         },
         {
           "@type": "Question",
           "name": "要怎麼登入？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "在瀏覽器打開 dashboard.jasoncloudserver.me，於登入頁輸入你在 jasonserver 設定的帳號密碼（或使用通行密鑰 Passkey）即可進入面板。面板本身需要登入才能使用，公開的只有這一頁介紹。"
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "打開面板登入頁，輸入在 jasonserver 設定的帳號密碼，或使用通行密鑰（Passkey）登入。面板本身需要登入才能使用，公開的只有這一頁介紹。" }
         },
         {
           "@type": "Question",
           "name": "支援哪些學校或平台？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "目前主要針對淡江大學的 iClass（Tronclass）站台調校，包含課程活動、作業與測驗、公告、教材、課表與學分 API。只要站台是 Tronclass 體系且有相同端點，也能透過設定 base URL 使用。"
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "目前主要針對淡江大學的 iClass（Tronclass）站台調校，包含課程活動、作業與測驗、公告、教材、課表與學分 API。只要是 Tronclass 體系且有相同端點，也能透過設定站台網址使用。" }
         },
         {
           "@type": "Question",
           "name": "通知會送到哪裡？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "可選擇 LINE、Discord、瀏覽器 Web Push 或每日摘要。作業即將截止、老師發布公告或教材上架時，通知會附上課程名稱、事件內容與時間，並提供直接前往該堂課的連結。"
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "可選擇 LINE、Discord、瀏覽器 Web Push，或只收每日摘要。作業即將截止、老師發布公告或教材上架時，通知會附上課程名稱、事件內容與時間，並提供直接前往該堂課的連結。" }
         },
         {
           "@type": "Question",
           "name": "我的資料存在哪裡？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "面板與資料庫都架在自己的伺服器上（SQLite），iClass 的登入 session 只保存在該伺服器，用來代替你查詢課程資訊。教材檔案存於伺服器上的教材雲端硬碟，可透過 WebDAV 或瀏覽器下載。"
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "面板與資料庫都架在自己的伺服器上（SQLite），iClass 的登入 session 只保存在該伺服器，用來代替你查詢課程資訊。教材檔案存於伺服器上的教材雲端硬碟，可用瀏覽器或 WebDAV 存取。" }
         },
         {
           "@type": "Question",
           "name": "手機上可以用嗎？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "有。整站支援手機瀏覽，並可安裝成 PWA（加入主畫面），公告、教材預覽與通知在手機上都是全螢幕與觸控優化版本。"
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "可以。整站支援手機瀏覽，並能安裝成 PWA 加入主畫面；公告、教材預覽與通知在手機上都是全螢幕、觸控優化的版本。" }
+        },
+        {
+          "@type": "Question",
+          "name": "需要付費嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "不需要。jasonserver 是自架服務，程式與資料都放在自己的伺服器上，唯一的成本是伺服器本身。沒有訂閱、沒有廣告，也不會把課程資料賣給第三方。" }
+        },
+        {
+          "@type": "Question",
+          "name": "它會代替我繳作業或修改學校系統的資料嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "不會。jasonserver 只讀取課程資訊（作業、公告、教材、課表、學分），不會代替你送出作業、也不會修改 iClass 上的任何資料。所有與成績、繳交有關的操作仍然要你自己在學校系統完成。" }
+        },
+        {
+          "@type": "Question",
+          "name": "通知會不會漏掉？多久檢查一次？",
+          "acceptedAnswer": { "@type": "Answer", "text": "面板會依設定的間隔輪詢 iClass（預設數十秒到數分鐘），抓到新事件就立刻推送；推送失敗會重試，並在面板的通知紀錄留下狀態。若長時間沒有收到通知，可以先看面板的系統狀態頁確認排程是否在跑。" }
+        },
+        {
+          "@type": "Question",
+          "name": "我要怎麼刪除自己的資料？",
+          "acceptedAnswer": { "@type": "Answer", "text": "在面板的帳號設定可以移除 iClass 帳號與其登入 session；教材雲端硬碟的檔案可直接在教材頁刪除；通知與稽核紀錄保存在自架伺服器的 SQLite，可由管理者依保存政策清除。" }
         }
       ]
     }
@@ -137,7 +173,7 @@ body{
   line-height:1.65;
   -webkit-text-size-adjust:100%;
 }
-a{color:var(--brand);text-decoration:none}
+a{color:var(--tc-ink);text-decoration:none}
 a:hover{text-decoration:underline}
 .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 72px}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0 28px}
@@ -158,51 +194,53 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 10px 28px rgba(79,140,255,.32)}
 .btn-primary:hover{text-decoration:none;filter:brightness(1.06)}
 .btn-ghost{border-color:var(--line);color:var(--fg);background:transparent}
-.btn-ghost:hover{text-decoration:none;background:rgba(255,255,255,.04)}
+.btn-ghost:hover{text-decoration:none;background:var(--tc-layer)}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
 .hero{padding:34px 0 8px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted);
   border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.18)}
 h1{font-size:clamp(30px,5.2vw,46px);line-height:1.25;margin:18px 0 12px;letter-spacing:-.01em}
-h1 .grad{background:linear-gradient(135deg,#9cc2ff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{font-size:clamp(16px,2.2vw,19px);color:#cfdcf6;max-width:60ch;margin:0 0 22px}
+h1 .grad{background:linear-gradient(135deg,var(--tc-brand),var(--tc-ink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(16px,2.2vw,19px);color:var(--tc-secondary);max-width:60ch;margin:0 0 22px}
 .hero-actions{margin:26px 0 10px}
-.note{font-size:13px;color:#cbd8ef;margin-top:10px}
+.note{font-size:13px;color:var(--tc-muted);margin-top:10px}
 section{margin-top:56px}
 h2{font-size:clamp(21px,3vw,27px);margin:0 0 8px;letter-spacing:-.01em}
 .section-lead{color:var(--muted);margin:0 0 22px;max-width:70ch}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
-.card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+.card{background:var(--tc-paper);
   border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px}
 .card h3{margin:10px 0 6px;font-size:16.5px}
 .card p{margin:0;color:var(--muted);font-size:14.5px}
 .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
   font-size:17px;background:rgba(79,140,255,.16);border:1px solid rgba(79,140,255,.28)}
 .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));counter-reset:s}
-.step{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:rgba(255,255,255,.02)}
+.step{border:1px solid var(--tc-line);border-radius:var(--radius);padding:18px;background:var(--tc-paper)}
 .step .n{width:28px;height:28px;border-radius:8px;background:rgba(124,92,255,.2);border:1px solid rgba(124,92,255,.35);
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
 .step h3{margin:10px 0 6px;font-size:16px}
 .step p{margin:0;color:var(--muted);font-size:14.5px}
-.faq details{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);margin-bottom:10px}
+.faq details{border:1px solid var(--tc-line);border-radius:14px;background:var(--tc-paper);margin-bottom:10px}
 .faq summary{cursor:pointer;font-weight:750;font-size:16px;padding:10px 16px;gap:10px;list-style:none}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::before{content:"▸";color:var(--brand);flex:none}
 .faq details[open] summary::before{content:"▾"}
-.faq summary::marker{color:var(--brand)}
+.faq summary::marker{color:var(--tc-ink)}
 .faq p{margin:0;padding:0 16px 14px;color:var(--muted);font-size:14.5px}
 .kv{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.chip{font-size:13px;font-weight:700;color:#dbe6ff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+.chip{font-size:13px;font-weight:700;color:var(--tc-secondary);border:1px solid var(--tc-line);border-radius:999px;padding:6px 12px;background:var(--tc-layer)}
 footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;
   align-items:center;justify-content:space-between;color:var(--muted);font-size:13.5px}
+.foot-meta{display:block;margin-top:2px;font-size:12.5px;color:var(--tc-secondary)}
+.foot-meta a,footer nav a{color:inherit}
 footer nav{display:flex;flex-wrap:wrap;gap:14px}
-footer nav a{display:inline-flex;align-items:center;min-height:44px}
+footer nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 6px}
 .faq summary{min-height:44px;display:flex;align-items:center}
 .cta{margin-top:30px;border:1px solid var(--line);border-radius:20px;padding:26px;
   background:linear-gradient(135deg,rgba(79,140,255,.16),rgba(124,92,255,.12))}
 .cta h2{margin-bottom:6px}
-.cta p{color:#cfdcf6;margin:0 0 18px}
+.cta p{color:var(--tc-secondary);margin:0 0 18px}
 @media (max-width:520px){
   .wrap{padding:18px 16px 60px}
   header.top{flex-direction:column;align-items:flex-start;gap:12px}
@@ -238,6 +276,14 @@ footer nav a{display:inline-flex;align-items:center;min-height:44px}
  --tc-shadow:0 12px 40px #0005;
 }
 }
+ /* SEO_THEME_BRIDGE_V1：舊區塊的變數改指向 DS token，
+    這樣 「深色主題語意」（--fg/--muted/--brand…）在淺色與深色模式下都會自動跟上，
+    不會再出現淺底配淺字（footer、chips、hero note 原本對比只有 1.1～2.0）。 */
+ :root{
+  --bg:var(--tc-bg);--bg2:var(--tc-layer);--card:var(--tc-paper);--line:var(--tc-line);
+  --fg:var(--tc-text);--muted:var(--tc-secondary);--brand:var(--tc-brand);
+  --brand2:var(--tc-ink);--ok:var(--tc-ok);--radius:var(--tc-card);
+ }
  html body{background:var(--tc-bg);color:var(--tc-text);font-family:var(--tc-font)}
  body .card,body .feature{border:1px solid var(--tc-line);background:var(--tc-paper);color:var(--tc-text);border-radius:var(--tc-dialog);box-shadow:none}
  body .card :is(p,small),body .lead{color:var(--tc-secondary)}
@@ -278,6 +324,33 @@ footer nav a{display:inline-flex;align-items:center;min-height:44px}
       </div>
       <p class="note">面板內容需要登入才能使用；這一頁是公開介紹。支援桌上型與手機瀏覽器，也可加入主畫面當 App 使用。</p>
     </div>
+
+    <section id="audience">
+      <h2>jasonserver 適合誰用</h2>
+      <p class="section-lead">如果你每天要開好幾個分頁確認「哪份作業快截止、老師有沒有發公告」，這套面板就是為此而寫的。</p>
+      <div class="grid">
+        <article class="card">
+          <div class="ico" aria-hidden="true">🎓</div>
+          <h3>Tronclass 課程較多的學生</h3>
+          <p>同時修六、七門課時，作業與測驗的截止時間散在各課程頁；jasonserver 把它們併成一份待辦清單並倒數提醒。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">📚</div>
+          <h3>需要長期保存教材的人</h3>
+          <p>期末要回頭找上學期的講義時，教材雲端硬碟已經依系所與課程分類好，可直接線上預覽或整包下載。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🧑‍🏫</div>
+          <h3>助教與班代</h3>
+          <p>公告需要快速彙整轉發時，AI 摘要與翻譯可以把長公告濃縮成幾行重點，附件也能直接轉給同學。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🛠️</div>
+          <h3>想自己掌握資料的人</h3>
+          <p>不想把課程資料交給第三方服務的話，jasonserver 的資料庫、教材與通知都在自己的伺服器上，可自行備份或清除。</p>
+        </article>
+      </div>
+    </section>
 
     <section id="features">
       <h2>jasonserver 的主要功能</h2>
@@ -374,6 +447,60 @@ footer nav a{display:inline-flex;align-items:center;min-height:44px}
       </div>
     </section>
 
+    <section id="scope">
+      <h2>服務範圍與限制</h2>
+      <p class="section-lead">jasonserver 是「幫你整理資訊」的工具，不是學校系統的替代品，也不會代你操作學校系統。</p>
+      <div class="grid">
+        <article class="card">
+          <div class="ico" aria-hidden="true">✅</div>
+          <h3>它會做的事</h3>
+          <p>讀取課程活動、作業與測驗、公告、教材、課表與學分；整理成待辦與摘要；把教材抓回自己的硬碟；在事件發生時推播通知。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🚫</div>
+          <h3>它不會做的事</h3>
+          <p>不會代你送出作業或測驗、不會修改 iClass 任何資料、不會代簽到、也不會把課程資料提供給其他使用者或廣告商。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🏫</div>
+          <h3>與學校的關係</h3>
+          <p>jasonserver 是個人自架專案，不是淡江大學或 Tronclass 官方服務。課程資料的著作權仍屬於授課教師與學校。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">📡</div>
+          <h3>需要你自己的帳號</h3>
+          <p>面板不會提供共用帳號，也不會代你申請 iClass。你必須使用自己的學校帳號登入，且需自行確認使用方式符合學校規範。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <h2>資料保存與刪除</h2>
+      <p class="section-lead">把所有「你會想知道、但多數服務不會明講」的資料處理方式寫在這裡。</p>
+      <div class="grid">
+        <article class="card">
+          <div class="ico" aria-hidden="true">💾</div>
+          <h3>保存哪些資料</h3>
+          <p>課程與作業快取、公告內容、教材檔案、通知紀錄與登入稽核紀錄，全部存在自架伺服器的 SQLite 與硬碟中。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🔒</div>
+          <h3>密碼怎麼處理</h3>
+          <p>面板帳號密碼以雜湊保存；iClass 的部分只保存登入後的 session（用來代你查詢），不保存明文密碼。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🗑️</div>
+          <h3>怎麼刪除</h3>
+          <p>移除 iClass 帳號會同時清掉該帳號的 session；教材檔可在教材頁刪除；其餘紀錄由管理者依保存政策清除。</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🌐</div>
+          <h3>對外只有這一頁</h3>
+          <p>公開網路上只有這一頁介紹；面板、教材與 API 全部需要登入，並以 robots.txt 與 noindex 標示為不可收錄。</p>
+        </article>
+      </div>
+    </section>
+
     <section id="faq" class="faq">
       <h2>常見問題</h2>
       <p class="section-lead">關於 jasonserver 最常被問到的幾件事。</p>
@@ -401,6 +528,22 @@ footer nav a{display:inline-flex;align-items:center;min-height:44px}
         <summary>手機上可以用嗎？</summary>
         <p>可以。整站支援手機瀏覽，並能安裝成 PWA 加入主畫面；公告、教材預覽與通知在手機上都是全螢幕、觸控優化的版本。</p>
       </details>
+      <details>
+        <summary>需要付費嗎？</summary>
+        <p>不需要。jasonserver 是自架服務，程式與資料都放在自己的伺服器上，唯一的成本是伺服器本身。沒有訂閱、沒有廣告，也不會把課程資料賣給第三方。</p>
+      </details>
+      <details>
+        <summary>它會代替我繳作業或修改學校系統的資料嗎？</summary>
+        <p>不會。jasonserver 只讀取課程資訊（作業、公告、教材、課表、學分），不會代替你送出作業、也不會修改 iClass 上的任何資料。所有與成績、繳交有關的操作仍然要你自己在學校系統完成。</p>
+      </details>
+      <details>
+        <summary>通知會不會漏掉？多久檢查一次？</summary>
+        <p>面板會依設定的間隔輪詢 iClass（預設數十秒到數分鐘），抓到新事件就立刻推送；推送失敗會重試，並在面板的通知紀錄留下狀態。若長時間沒有收到通知，可以先看面板的系統狀態頁確認排程是否在跑。</p>
+      </details>
+      <details>
+        <summary>我要怎麼刪除自己的資料？</summary>
+        <p>在面板的帳號設定可以移除 iClass 帳號與其登入 session；教材雲端硬碟的檔案可直接在教材頁刪除；通知與稽核紀錄保存在自架伺服器的 SQLite，可由管理者依保存政策清除。</p>
+      </details>
     </section>
 
     <section class="cta">
@@ -414,10 +557,16 @@ footer nav a{display:inline-flex;align-items:center;min-height:44px}
   </main>
 
   <footer>
-    <div>© jasonserver ｜ Tronclass 課程自動化面板</div>
-    <nav>
+    <div>
+      © jasonserver ｜ Tronclass 課程自動化面板
+      <span class="foot-meta">最後更新：<time datetime="__LASTMOD__">__LASTMOD__</time> ｜ <a href="/sitemap.xml">Sitemap</a></span>
+    </div>
+    <nav aria-label="頁尾導覽">
       <a href="#features">功能</a>
+      <a href="#audience">適合誰用</a>
       <a href="#how">運作方式</a>
+      <a href="#scope">服務範圍</a>
+      <a href="#privacy">資料保存</a>
       <a href="#faq">常見問題</a>
       <a href="/admin">登入</a>
     </nav>

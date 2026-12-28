@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="robots" content="noindex, follow">
+<title>找不到這個頁面｜jasonserver</title>
+<meta name="description" content="這個網址在 jasonserver 上不存在。回到公開介紹頁，或直接登入面板。">
+<style>
+:root{
+  --tc-bg:#f7f7fa; --tc-paper:#ffffff; --tc-text:#22232b; --tc-secondary:#606473;
+  --tc-line:#e7e7ec; --tc-brand:#5349df; --tc-radius:16px;
+  --tc-font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --tc-bg:#14161d; --tc-paper:#1b1e28; --tc-text:#eceef5; --tc-secondary:#9aa1b2; --tc-line:#2b3040; }
+}
+html[data-theme="light"]{
+  --tc-bg:#f7f7fa; --tc-paper:#ffffff; --tc-text:#22232b; --tc-secondary:#606473; --tc-line:#e7e7ec;
+}
+html[data-theme="dark"]{
+  --tc-bg:#14161d; --tc-paper:#1b1e28; --tc-text:#eceef5; --tc-secondary:#9aa1b2; --tc-line:#2b3040;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100dvh; display:grid; place-items:center; padding:24px;
+  background:var(--tc-bg); color:var(--tc-text); font-family:var(--tc-font);
+  line-height:1.7; -webkit-font-smoothing:antialiased;
+}
+.card{
+  width:100%; max-width:560px; background:var(--tc-paper); border:1px solid var(--tc-line);
+  border-radius:var(--tc-radius); padding:32px 28px; box-shadow:0 1px 2px rgba(20,22,29,.05);
+}
+.code{ font-size:13px; letter-spacing:.14em; color:var(--tc-secondary); font-weight:700 }
+h1{ font-size:26px; line-height:1.35; margin:8px 0 10px; letter-spacing:-.02em }
+p{ margin:0 0 14px; color:var(--tc-secondary); font-size:14.5px }
+ul{ margin:0 0 20px; padding-left:1.15em; color:var(--tc-secondary); font-size:14px }
+li{ margin:4px 0 }
+.actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:6px }
+a.btn{
+  display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:10px;
+  font-weight:600; font-size:14px; text-decoration:none; border:1px solid var(--tc-line);
+  color:var(--tc-text); background:var(--tc-paper);
+}
+a.btn-primary{ background:var(--tc-brand); border-color:transparent; color:#fff }
+a:focus-visible{ outline:3px solid #2f6fd0; outline-offset:3px }
+footer{ margin-top:22px; font-size:12.5px; color:var(--tc-secondary) }
+footer a{ color:inherit }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="code">HTTP 404</div>
+  <h1>找不到這個頁面</h1>
+  <p>這個網址在 jasonserver 上不存在，可能是連結過期、網址打錯，或這個頁面已經移除。</p>
+  <ul>
+    <li>公開介紹頁（本站唯一公開內容）在 <a href="/">首頁</a>。</li>
+    <li>面板、教材、點名與管理功能都需要登入，<a href="/admin">從這裡登入</a>。</li>
+    <li>如果你是在搜尋結果點進來，內容可能已經搬家，可回首頁重新找。</li>
+  </ul>
+  <div class="actions">
+    <a class="btn btn-primary" href="/">回到首頁</a>
+    <a class="btn" href="/admin">登入面板</a>
+  </div>
+  <footer>jasonserver ｜ Tronclass 課程自動化面板 · <a href="/sitemap.xml">Sitemap</a></footer>
+</main>
+</body>
+</html>

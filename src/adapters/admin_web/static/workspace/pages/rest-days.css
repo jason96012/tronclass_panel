@@ -1,0 +1,266 @@
+/* 休息日與寒暑假 — 由 tools/migrate_shell_page.py 從 rest_days.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="rest-days"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+[data-tc6-page="rest-days"]{
+  color-scheme:light;
+  --rd-bg:#f5f7fb;--rd-card:#ffffff;--rd-soft:#f1f5f9;--rd-soft-strong:#e8eef7;
+  --rd-text:#172033;--rd-muted:#64748b;--rd-line:#d8e0eb;--rd-line-soft:#e8edf4;
+  --rd-shadow:0 10px 30px rgba(15,23,42,.07);
+  --rd-hero-a:#eff6ff;--rd-hero-b:#e8f0ff;--rd-hero-text:#172033;
+  --c-weekend:#94a3b8;--c-holiday:#ef4444;--c-break:#3b82f6;--c-extra:#f59e0b;--c-closed:#a855f7;--c-work:#22c55e;
+}
+@media(prefers-color-scheme:dark){[data-tc6-page="rest-days"]{
+    color-scheme:dark;
+    --rd-bg:#0f141d;--rd-card:#161d29;--rd-soft:#111827;--rd-soft-strong:#1e293b;
+    --rd-text:#eef2ff;--rd-muted:#9aa4b5;--rd-line:#303948;--rd-line-soft:#252e3c;
+    --rd-shadow:0 14px 36px rgba(0,0,0,.24);
+    --rd-hero-a:#111d2d;--rd-hero-b:#13294b;--rd-hero-text:#f1f5f9;
+  }}
+html[data-theme="light"] [data-tc6-page="rest-days"]{color-scheme:light;--rd-bg:#f5f7fb;--rd-card:#fff;--rd-soft:#f1f5f9;--rd-soft-strong:#e8eef7;--rd-text:#172033;--rd-muted:#64748b;--rd-line:#d8e0eb;--rd-line-soft:#e8edf4;--rd-shadow:0 10px 30px rgba(15,23,42,.07);--rd-hero-a:#eff6ff;--rd-hero-b:#e8f0ff;--rd-hero-text:#172033}
+html[data-theme="dark"] [data-tc6-page="rest-days"]{color-scheme:dark;--rd-bg:#0f141d;--rd-card:#161d29;--rd-soft:#111827;--rd-soft-strong:#1e293b;--rd-text:#eef2ff;--rd-muted:#9aa4b5;--rd-line:#303948;--rd-line-soft:#252e3c;--rd-shadow:0 14px 36px rgba(0,0,0,.24);--rd-hero-a:#111d2d;--rd-hero-b:#13294b;--rd-hero-text:#f1f5f9}
+[data-tc6-page="rest-days"] *{box-sizing:border-box}
+[data-tc6-page="rest-days"],[data-tc6-page="rest-days"]{margin:0;min-height:100%;background:var(--rd-bg)!important;color:var(--rd-text)!important}
+[data-tc6-page="rest-days"]{font-family:Inter,"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+[data-tc6-page="rest-days"].shell{width:min(1400px,calc(100% - 64px));margin:auto;padding:32px 0 52px}
+[data-tc6-page="rest-days"] .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+[data-tc6-page="rest-days"] .brand{display:flex;align-items:center;gap:12px}
+[data-tc6-page="rest-days"] .brand b{color:var(--rd-text)}
+[data-tc6-page="rest-days"] .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#38bdf8,#4f46e5);display:grid;place-items:center;color:#fff;font-weight:900;box-shadow:0 10px 26px rgba(37,99,235,.28)}
+[data-tc6-page="rest-days"] .top a,[data-tc6-page="rest-days"] .button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;color:var(--rd-text)!important;text-decoration:none;border:1px solid var(--rd-line)!important;background:var(--rd-card)!important;padding:0 16px;border-radius:999px;font-weight:760;box-shadow:0 1px 2px rgba(15,23,42,.03);cursor:pointer;font:inherit;font-weight:760}
+[data-tc6-page="rest-days"] .top a:hover,[data-tc6-page="rest-days"] .button:hover{border-color:#60a5fa!important;color:#2563eb!important}
+[data-tc6-page="rest-days"] .button:disabled{opacity:.45;cursor:default}
+[data-tc6-page="rest-days"] .hero{padding:28px;border:1px solid var(--rd-line-soft);border-radius:24px;background:radial-gradient(circle at 92% 0,rgba(37,99,235,.15),transparent 44%),linear-gradient(135deg,var(--rd-hero-a),var(--rd-hero-b));box-shadow:var(--rd-shadow);margin-bottom:18px;color:var(--rd-hero-text);display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:center}
+[data-tc6-page="rest-days"] .eyebrow{font-size:12px;letter-spacing:.13em;color:#0284c7;font-weight:850}
+[data-tc6-page="rest-days"] .hero h1{font-size:clamp(26px,4vw,38px);margin:8px 0;color:var(--rd-hero-text)}
+[data-tc6-page="rest-days"] .hero p{margin:0;color:var(--rd-muted);line-height:1.75}
+[data-tc6-page="rest-days"] .today{border:1px solid var(--rd-line-soft);background:var(--rd-card);border-radius:20px;padding:18px 20px;box-shadow:var(--rd-shadow)}
+[data-tc6-page="rest-days"] .today .k{color:var(--rd-muted);font-size:13px;font-weight:700}
+[data-tc6-page="rest-days"] .today .v{font-size:26px;font-weight:900;margin:4px 0 2px}
+[data-tc6-page="rest-days"] .today .sub{color:var(--rd-muted);font-size:13px;line-height:1.6}
+[data-tc6-page="rest-days"] .state{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:850;background:var(--rd-soft-strong);color:var(--rd-muted)}
+[data-tc6-page="rest-days"] .state .dot{width:9px;height:9px;border-radius:50%;background:#64748b}
+[data-tc6-page="rest-days"] .state.rest{color:#b91c1c;background:rgba(239,68,68,.12)}
+[data-tc6-page="rest-days"] .state.rest .dot{background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.12)}
+[data-tc6-page="rest-days"] .state.work{color:#15803d;background:rgba(34,197,94,.13)}
+[data-tc6-page="rest-days"] .state.work .dot{background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.12)}
+[data-tc6-page="rest-days"] .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+[data-tc6-page="rest-days"] .wide{grid-column:1/-1}
+[data-tc6-page="rest-days"] .card{border:1px solid var(--rd-line-soft);border-radius:20px;background:var(--rd-card);padding:20px;box-shadow:var(--rd-shadow);color:var(--rd-text);min-width:0}
+[data-tc6-page="rest-days"] .card h2{font-size:17px;margin:0 0 6px;color:var(--rd-text)}
+[data-tc6-page="rest-days"] .card .lead{color:var(--rd-muted);font-size:13px;line-height:1.65;margin:0 0 14px}
+[data-tc6-page="rest-days"] .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+[data-tc6-page="rest-days"] .meta,[data-tc6-page="rest-days"] .hint{color:var(--rd-muted)!important;font-size:13px;line-height:1.6}
+[data-tc6-page="rest-days"] .list{display:grid;gap:10px}
+[data-tc6-page="rest-days"] .row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--rd-line-soft);border-radius:14px;background:var(--rd-soft)}
+[data-tc6-page="rest-days"] .row b{display:block;color:var(--rd-text)}
+[data-tc6-page="rest-days"] .row .meta{margin-top:2px}
+[data-tc6-page="rest-days"] .row .right{text-align:right;flex-shrink:0}
+[data-tc6-page="rest-days"] .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:850;letter-spacing:.02em;color:#fff}
+[data-tc6-page="rest-days"] .tag.break{background:var(--c-break)}
+[data-tc6-page="rest-days"] .tag.holiday{background:var(--c-holiday)}
+[data-tc6-page="rest-days"] .tag.extra{background:var(--c-extra)}
+[data-tc6-page="rest-days"] .tag.closed{background:var(--c-closed)}
+[data-tc6-page="rest-days"] .tag.work{background:var(--c-work)}
+[data-tc6-page="rest-days"] .tag.weekend{background:var(--c-weekend)}
+[data-tc6-page="rest-days"] .tag.soft{background:var(--rd-soft-strong);color:var(--rd-muted)}
+[data-tc6-page="rest-days"] .holiday-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+[data-tc6-page="rest-days"] .holiday-cols h3{font-size:14px;margin:0 0 8px;color:var(--rd-muted)}
+[data-tc6-page="rest-days"] .hlist{display:grid;gap:6px}
+[data-tc6-page="rest-days"] .hitem{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--rd-soft);font-size:13px}
+[data-tc6-page="rest-days"] .hitem .d{font-variant-numeric:tabular-nums;font-weight:800}
+[data-tc6-page="rest-days"] .hitem.past{opacity:.5}
+[data-tc6-page="rest-days"] .steps{display:grid;gap:8px;counter-reset:s}
+[data-tc6-page="rest-days"] .step{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--rd-soft);border:1px solid var(--rd-line-soft)}
+[data-tc6-page="rest-days"] .step .n{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#4f46e5);color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center;flex-shrink:0}
+[data-tc6-page="rest-days"] .step b{display:block;font-size:14px}
+[data-tc6-page="rest-days"] .step .meta{margin-top:2px}
+[data-tc6-page="rest-days"] pre.code{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:var(--rd-soft-strong);border:1px solid var(--rd-line-soft);font-size:12.5px;line-height:1.55;overflow:auto;color:var(--rd-text)}
+[data-tc6-page="rest-days"] .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin-top:10px}
+[data-tc6-page="rest-days"] .kv .k{color:var(--rd-muted);font-weight:700}
+[data-tc6-page="rest-days"] .chips{display:flex;flex-wrap:wrap;gap:6px}
+[data-tc6-page="rest-days"] .chip{padding:4px 9px;border-radius:999px;background:var(--rd-soft-strong);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+/* 月曆 */
+[data-tc6-page="rest-days"] .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+[data-tc6-page="rest-days"] .pager{display:flex;align-items:center;gap:8px}
+[data-tc6-page="rest-days"] .pager .label{font-weight:900;min-width:150px;text-align:center}
+[data-tc6-page="rest-days"] .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--rd-muted)}
+[data-tc6-page="rest-days"] .legend span{display:inline-flex;align-items:center;gap:5px}
+[data-tc6-page="rest-days"] .legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+[data-tc6-page="rest-days"] .months{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+[data-tc6-page="rest-days"] .month{border:1px solid var(--rd-line-soft);border-radius:16px;background:var(--rd-soft);padding:12px;min-width:0}
+[data-tc6-page="rest-days"] .month h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+[data-tc6-page="rest-days"] .month h3 small{color:var(--rd-muted);font-weight:700;font-size:12px}
+[data-tc6-page="rest-days"] .dow,[data-tc6-page="rest-days"] .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+[data-tc6-page="rest-days"] .dow span{text-align:center;font-size:11px;color:var(--rd-muted);font-weight:800;padding:2px 0}
+[data-tc6-page="rest-days"] .day{aspect-ratio:1/1;border-radius:9px;display:grid;place-items:center;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--rd-card);border:1px solid transparent;position:relative;min-width:0}
+[data-tc6-page="rest-days"] .day.spacer{background:transparent;border:0;box-shadow:none;padding:0;pointer-events:none}
+[data-tc6-page="rest-days"] .day.weekend{background:rgba(148,163,184,.18);background:color-mix(in srgb,var(--c-weekend) 18%,var(--rd-card));color:var(--rd-muted)}
+[data-tc6-page="rest-days"] .day.holiday{background:rgba(239,68,68,.18);background:color-mix(in srgb,var(--c-holiday) 22%,var(--rd-card));color:#b91c1c}
+[data-tc6-page="rest-days"] .day.break{background:rgba(59,130,246,.18);background:color-mix(in srgb,var(--c-break) 20%,var(--rd-card));color:#1d4ed8}
+[data-tc6-page="rest-days"] .day.extra{background:rgba(245,158,11,.22);background:color-mix(in srgb,var(--c-extra) 26%,var(--rd-card));color:#b45309}
+[data-tc6-page="rest-days"] .day.closed{background:rgba(168,85,247,.18);background:color-mix(in srgb,var(--c-closed) 22%,var(--rd-card));color:#7e22ce}
+[data-tc6-page="rest-days"] .day.work{box-shadow:inset 0 0 0 2px var(--c-work)}
+[data-tc6-page="rest-days"] .day.today{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+[data-tc6-page="rest-days"] .day.today::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:#2563eb}
+html[data-theme="dark"] [data-tc6-page="rest-days"] .day.holiday{color:#fca5a5}
+html[data-theme="dark"] [data-tc6-page="rest-days"] .day.break{color:#93c5fd}
+html[data-theme="dark"] [data-tc6-page="rest-days"] .day.extra{color:#fcd34d}
+html[data-theme="dark"] [data-tc6-page="rest-days"] .day.closed{color:#d8b4fe}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) [data-tc6-page="rest-days"] .day.holiday{color:#fca5a5}
+html:not([data-theme="light"]) [data-tc6-page="rest-days"] .day.break{color:#93c5fd}
+html:not([data-theme="light"]) [data-tc6-page="rest-days"] .day.extra{color:#fcd34d}
+html:not([data-theme="light"]) [data-tc6-page="rest-days"] .day.closed{color:#d8b4fe}}
+/* REST_DAY_EDIT_V1：點日期編輯 */
+[data-tc6-page="rest-days"] .can-edit .day:not(.spacer){cursor:pointer}
+[data-tc6-page="rest-days"] .can-edit .day:not(.spacer):hover{filter:brightness(1.08);border-color:#60a5fa}
+[data-tc6-page="rest-days"] .day.selected{outline:2px solid #2563eb;outline-offset:1px}
+[data-tc6-page="rest-days"] .edit-hint{margin-top:10px}
+/* REST_DAY_RANGE_V1：範圍選取 */
+[data-tc6-page="rest-days"] .range-bar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:14px;border:1px dashed var(--rd-line);background:var(--rd-soft);font-size:13px}
+[data-tc6-page="rest-days"] .range-bar.show{display:flex}
+[data-tc6-page="rest-days"] .range-bar .button{min-height:36px;padding:0 12px;font-size:13px}
+[data-tc6-page="rest-days"] .range-bar .button.on{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+[data-tc6-page="rest-days"] .range-bar .rng{font-weight:800}
+[data-tc6-page="rest-days"] .day.in-range{outline:2px solid rgba(37,99,235,.45);outline-offset:-1px;background:rgba(37,99,235,.12)}
+[data-tc6-page="rest-days"] .day.range-start,[data-tc6-page="rest-days"] .day.range-end{outline:2px solid #2563eb;outline-offset:1px}
+[data-tc6-page="rest-days"] .sheet-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+[data-tc6-page="rest-days"] .sheet-backdrop.open{display:flex}
+[data-tc6-page="rest-days"] .sheet{width:min(420px,100%);background:var(--rd-card);color:var(--rd-text);border:1px solid var(--rd-line);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.35);padding:18px}
+[data-tc6-page="rest-days"] .sheet h3{margin:0 0 4px;font-size:17px}
+[data-tc6-page="rest-days"] .sheet .meta{margin-bottom:12px}
+[data-tc6-page="rest-days"] .sheet .now{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}
+[data-tc6-page="rest-days"] .sheet .opts{display:grid;gap:8px}
+[data-tc6-page="rest-days"] .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--rd-line);background:var(--rd-soft);color:var(--rd-text);font:inherit;cursor:pointer}
+[data-tc6-page="rest-days"] .opt:hover{border-color:#60a5fa}
+[data-tc6-page="rest-days"] .opt:disabled{opacity:.45;cursor:default}
+[data-tc6-page="rest-days"] .opt i{width:12px;height:12px;border-radius:4px;flex-shrink:0}
+[data-tc6-page="rest-days"] .opt b{display:block;font-size:14px}
+[data-tc6-page="rest-days"] .opt small{color:var(--rd-muted);font-size:12px}
+[data-tc6-page="rest-days"] .sheet .foot{display:flex;justify-content:flex-end;margin-top:12px}
+[data-tc6-page="rest-days"] .sheet .msg{min-height:20px;margin-top:8px;font-size:13px}
+@media(max-width:820px){[data-tc6-page="rest-days"] .sheet-backdrop{align-items:flex-end;padding:0}
+[data-tc6-page="rest-days"] .sheet{width:100%;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+[data-tc6-page="rest-days"] .opt{min-height:56px}}
+[data-tc6-page="rest-days"] .empty-box{padding:22px;text-align:center;color:var(--rd-muted);border:1px dashed var(--rd-line);border-radius:14px;background:var(--rd-soft)}
+[data-tc6-page="rest-days"] .message{min-height:22px;margin-top:10px;font-size:14px}
+[data-tc6-page="rest-days"] .bad{color:#dc2626}
+[data-tc6-page="rest-days"] .good{color:#16a34a}
+[data-tc6-page="rest-days"] .calendar-card{margin-bottom:18px}
+/* 平板 */
+@media(max-width:1100px){[data-tc6-page="rest-days"] .months{grid-template-columns:repeat(2,1fr)}}
+/* 手機 */
+@media(max-width:820px){[data-tc6-page="rest-days"].shell{width:min(100%,calc(100% - 24px));padding:calc(14px + env(safe-area-inset-top,0px)) 0 calc(132px + env(safe-area-inset-bottom))}
+/* MOBILE_SAFE_TOP_V1: 預留 PWA black-translucent 狀態列高度 */
+[data-tc6-page="rest-days"] .top{margin-bottom:14px}
+[data-tc6-page="rest-days"] .top a{min-height:40px;padding:0 13px;font-size:13px}
+[data-tc6-page="rest-days"] .hero{grid-template-columns:1fr;padding:20px 17px;border-radius:19px;margin-bottom:12px;gap:14px}
+[data-tc6-page="rest-days"] .hero h1{font-size:26px}
+[data-tc6-page="rest-days"] .hero p{font-size:14px;line-height:1.65}
+[data-tc6-page="rest-days"] .today{padding:14px 16px}
+[data-tc6-page="rest-days"] .today .v{font-size:22px}
+[data-tc6-page="rest-days"] .grid{grid-template-columns:1fr;gap:12px}
+[data-tc6-page="rest-days"] .wide{grid-column:auto}
+[data-tc6-page="rest-days"] .card{padding:16px;border-radius:17px;box-shadow:0 5px 18px rgba(15,23,42,.06)}
+[data-tc6-page="rest-days"] .holiday-cols{grid-template-columns:1fr}
+[data-tc6-page="rest-days"] .row{flex-direction:column;align-items:flex-start;gap:6px}
+[data-tc6-page="rest-days"] .row .right{text-align:left}
+[data-tc6-page="rest-days"] .months{grid-template-columns:1fr}
+[data-tc6-page="rest-days"] .cal-head{flex-direction:column;align-items:stretch}
+[data-tc6-page="rest-days"] .pager{justify-content:space-between}
+[data-tc6-page="rest-days"] .pager .label{flex:1}
+[data-tc6-page="rest-days"] .day{font-size:13px;border-radius:10px}
+[data-tc6-page="rest-days"] .kv{grid-template-columns:1fr}
+[data-tc6-page="rest-days"] .kv .k{margin-top:4px}
+/* REST_DAY_CAL_FIRST_V1：手機版只顯示月曆，其餘資訊卡與 hero 說明文字隱藏 */
+[data-tc6-page="rest-days"] .info-grid{display:none!important}
+[data-tc6-page="rest-days"] .hero>div:first-child p{display:none}
+[data-tc6-page="rest-days"] .hero{padding:16px 15px}
+[data-tc6-page="rest-days"] .calendar-card{margin-bottom:0}}
+@media(max-width:390px){[data-tc6-page="rest-days"] .brand{gap:9px}
+[data-tc6-page="rest-days"] .logo{width:40px;height:40px}
+[data-tc6-page="rest-days"] .brand b{font-size:16px}
+[data-tc6-page="rest-days"] .brand .meta{font-size:11px}}
+/* CSP_STYLE_ATTR_STAGED_V1：原 inline style 屬性改為 class（消除 style-src-attr 回報） */
+[data-tc6-page="rest-days"] .sw-weekend{background:var(--c-weekend)}
+[data-tc6-page="rest-days"] .sw-holiday{background:var(--c-holiday)}
+[data-tc6-page="rest-days"] .sw-break{background:var(--c-break)}
+[data-tc6-page="rest-days"] .sw-extra{background:var(--c-extra)}
+[data-tc6-page="rest-days"] .sw-closed{background:var(--c-closed)}
+[data-tc6-page="rest-days"] .sw-work{background:var(--c-work)}
+[data-tc6-page="rest-days"] .sw-work-outline{background:transparent;box-shadow:inset 0 0 0 2px var(--c-work)}
+[data-tc6-page="rest-days"] .mt8{margin-top:8px}
+@media(max-width:820px){[data-tc6-page="rest-days"] #backDashboard{display:none!important}}/* HOST_HEADING_OVERRIDE_V1：宿主的 theme.css 會把 h2 放大到 18px／字重 780，
+   掛載後卡片標題（例如「自訂覆寫 config/holidays.json」）在 390px 會撐出 51px 的
+   水平溢出。這裡把卡片標題釘回頁面原本的 17px／700，並允許長字串換行。 */
+[data-tc6-page="rest-days"] .card h2{font-size:17px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+[data-tc6-page="rest-days"] .toolbar{flex-wrap:wrap}
+[data-tc6-page="rest-days"] .kv{overflow-wrap:anywhere}
+/* ===== /* ===== PHASE 4.6 · DS-1.2 對齊層（單行；色票來自 workspace.css 的 --ds-*，深色由 token 自動切換） ===== */
+html body [data-tc6-page="rest-days"],html[data-workspace-route="rest-days"] body [data-tc6-page="rest-days"],html[data-workspace-route="rest-days"] [data-tc6-page="rest-days"]{--rd-bg:var(--ds-bg);--rd-card:var(--ds-paper);--rd-hero-a:var(--ds-bg);--rd-hero-b:var(--ds-hero-b);--rd-hero-text:var(--ds-text);--rd-line:var(--ds-line);--rd-line-soft:var(--ds-line2);--rd-muted:var(--ds-muted);--rd-shadow:var(--ds-shadow);--rd-soft:var(--ds-layer);--rd-soft-strong:var(--ds-soft2);--rd-text:var(--ds-text)}
+/* 背景光暈：沿用外殼 ambient 光暈的位置感，強度收斂 */
+html[data-workspace-route="rest-days"] body,[data-tc6-page="rest-days"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+[data-tc6-page="rest-days"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+}
+html[data-theme="dark"] html[data-workspace-route="rest-days"] body,[data-tc6-page="rest-days"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+
+/* 1b. 外殼 token（theme.css 的 --tc-*、workspace.css 的 --tc6-*）只在这一頁的範圍內對映到 DS-1.2 */
+html body [data-tc6-page="rest-days"],html[data-workspace-route="rest-days"],html[data-workspace-route="rest-days"] body,html[data-workspace-route="rest-days"] body [data-tc6-page="rest-days"],html[data-workspace-route="rest-days"] [data-tc6-page="rest-days"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+html[data-workspace-route="rest-days"]{ --tc6-paper:#ffffff; --tc6-ink:#22232b; --tc6-muted:#767b8a; --tc6-border:#e7e7ec; --tc6-soft:#f4f4f7; --tc6-tint:#eeecfa; --tc6-accent:#5349df; }
+html[data-workspace-route="rest-days"][data-theme="dark"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); --tc6-paper:#1b1e28; --tc6-ink:#eceef5; --tc6-muted:#9aa1b2; --tc6-border:#2b3040; --tc6-soft:#20242f; --tc6-tint:#2a2a44; --tc6-accent:#c3baff; }
+html[data-theme="dark"] body [data-tc6-page="rest-days"],html[data-theme="dark"] html[data-workspace-route="rest-days"] body,html[data-theme="dark"] html[data-workspace-route="rest-days"] body [data-tc6-page="rest-days"],html[data-theme="dark"] html[data-workspace-route="rest-days"] [data-tc6-page="rest-days"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) body [data-tc6-page="rest-days"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+}
+
+/* 1c. 頁面底色與 ambient 光暈 */
+html[data-workspace-route="rest-days"],html[data-workspace-route="rest-days"] body,html[data-workspace-route="rest-days"] body [data-tc6-page="rest-days"],html[data-workspace-route="rest-days"] [data-tc6-page="rest-days"],[data-tc6-page="rest-days"]{ background-color:#f7f7fa; }
+html[data-workspace-route="rest-days"][data-theme="dark"],html[data-workspace-route="rest-days"][data-theme="dark"] body,html[data-workspace-route="rest-days"][data-theme="dark"] body [data-tc6-page="rest-days"],html[data-theme="dark"] [data-tc6-page="rest-days"]{ background-color:#14161d; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="rest-days"]{ background-color:#14161d; }
+}
+/* 光暈掛在內容區，不用跟 body 的 background 簡寫搶 */
+html[data-workspace-route="rest-days"] [data-workspace-content],[data-tc6-page="rest-days"] [data-workspace-content],[data-tc6-page="rest-days"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+html[data-theme="dark"] [data-tc6-page="rest-days"] [data-workspace-content],html[data-theme="dark"] [data-tc6-page="rest-days"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="rest-days"] [data-workspace-content],html:not([data-theme="light"]) [data-tc6-page="rest-days"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+}
+
+/* 2. 標題層級 */
+[data-tc6-page="rest-days"] .top{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+[data-tc6-page="rest-days"] h1{ font-size:22px; line-height:1.25; font-weight:700; letter-spacing:-.02em; margin:0; }
+[data-tc6-page="rest-days"] h2{ font-size:15px; line-height:1.35; font-weight:650; letter-spacing:-.01em; margin:0; }
+[data-tc6-page="rest-days"] h3{ font-size:13.5px; font-weight:650; margin:0; }
+[data-tc6-page="rest-days"] .sub,[data-tc6-page="rest-days"] .hint{ font-size:12.5px; line-height:1.6; color:var(--tc6-muted); }
+
+/* 3. 面板／卡片 */
+[data-tc6-page="rest-days"] .card{ border:1px solid var(--tc6-border); border-radius:14px; background:var(--tc6-paper); box-shadow:0 1px 2px rgba(20,22,29,.05); }
+
+/* 4. 工具列 */
+[data-tc6-page="rest-days"] .toolbar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
+
+/* 5. 表格 */
+@media (prefers-color-scheme:dark){ html:not([data-theme="light"]) [data-tc6-page="rest-days"] th{ background-color:#20242f; } }
+
+/* 6. 按鈕 */
+/* 只統一尺寸與圓角，不動各頁自己的底色／文字色（避免壓平自訂按鈕） */
+[data-tc6-page="rest-days"] button,[data-tc6-page="rest-days"] .button{ min-height:34px; padding:0 12px; border-radius:9px; font-size:12.5px; font-weight:600; }
+[data-tc6-page="rest-days"] button:disabled{ opacity:.55; cursor:not-allowed; }
+
+/* 7. 表單 */
+
+/* 8. 狀態標籤 */
+[data-tc6-page="rest-days"] .tag,[data-tc6-page="rest-days"] .state{ display:inline-flex; align-items:center; gap:5px; min-height:22px; padding:0 9px; border-radius:999px; font-size:11.5px; font-weight:600; border:1px solid var(--tc6-border); background:var(--tc6-soft); color:var(--tc6-muted); }
+@media (prefers-color-scheme:dark){
+}
+
+/* 9. 統計磚／空狀態 */
+
+/* 10. 手機 */
+@media (max-width:820px){
+[data-tc6-page="rest-days"] h1{ font-size:20px; }
+[data-tc6-page="rest-days"] .card{ border-radius:12px; }
+[data-tc6-page="rest-days"] .toolbar{ width:100%; }
+[data-tc6-page="rest-days"] button,[data-tc6-page="rest-days"] .button{ min-height:38px; }
+}
+/* ===== PHASE 4.5 END ===== */

@@ -2,23 +2,16 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark light">
 <title>AI 對話</title>
 <link rel="stylesheet" href="/admin/static/ai/opencode.css?v=3">
 <link rel="stylesheet" href="/admin/static/mobile-navigation.css">
-<style>
-@media(max-width:700px){
-  body[data-section="ai"] .chat-panel .chat-header{box-sizing:border-box;flex:none;height:auto;min-height:calc(52px + env(safe-area-inset-top,0px));padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px;align-items:center;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-  .chat-header-left,.chat-title,.model-picker{min-width:0}
-  #currentModelName{display:block;max-width:20vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #composerWrap{border-radius:18px;padding:6px;gap:4px}
-  #composerInput{min-width:0;font-size:16px}
-  #attachBtn,#sendBtn,#stopBtn{min-width:44px;min-height:44px}
-}
-</style></head>
-<body data-section="ai">
+<link rel="stylesheet" href="/admin/static/workspace/pages/ai.css">
+</head>
+<body data-tc6-page="ai" data-section="ai">
 <!-- 版面規格：static/ai-interface-layout.md（v1.0）。樣式在 opencode.css，行為在 js/opencode.js。 -->
+<div data-workspace-content>
 <div class="app">
   <div class="app-body">
 
@@ -134,7 +127,7 @@
     <div class="resize-handle resize-handle-v" id="resizeLeft" data-resize="left" role="separator" aria-orientation="vertical" aria-label="調整左側面板寬度"></div>
 
     <!-- 中央聊天區（flex: 1） -->
-    <main class="chat-panel" id="chatPanel">
+    <div class="chat-panel" id="chatPanel">
       <header class="chat-header">
         <div class="chat-header-left">
           <button class="icon-btn mobile-menu-btn" id="menuBtn" type="button" aria-label="開啟選單">
@@ -157,7 +150,7 @@
         </div>
       </header>
 
-      <div class="timeline" id="timeline" role="log" aria-live="polite" aria-label="對話訊息">
+      <div class="timeline" id="aiTimeline" role="log" aria-live="polite" aria-label="對話訊息">
         <div class="empty-state" id="emptyState">
           <div class="empty-state-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
           <div class="empty-state-title">開始新對話</div>
@@ -180,7 +173,7 @@
         <input type="file" id="fileInput" multiple class="hidden" aria-hidden="true" tabindex="-1"
                accept="image/*,text/*,.md,.txt,.json,.js,.ts,.py,.rs,.java,.cpp,.c,.h,.css,.html,.xml,.yaml,.yml,.toml,.ini,.cfg,.csv,.log">
       </div>
-    </main>
+    </div>
 
     <div class="resize-handle resize-handle-v" id="resizeRight" data-resize="right" role="separator" aria-orientation="vertical" aria-label="調整右側面板寬度"></div>
 
@@ -250,5 +243,9 @@
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
 <script type="module" src="/admin/static/ai/js/opencode.js?v=2"></script>
+</div>
+<script defer src="/admin/static/workspace/pages/ai.js"></script>
+
+</div>
 </body>
 </html>

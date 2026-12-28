@@ -253,12 +253,25 @@ const WORKSPACE_SHELL_ASSETS: &str = concat!(
     r#"<script defer src="/admin/static/workspace/navigation.js"></script>"#,
 );
 
+/// SHELL_LEGACY_TT_OFF_V1：**插在 `<head>` 最前面**的同步 script。
+///
+/// dashboard.html 的課表 legacy handler（`DASHBOARD_TIMETABLE_STANDALONE_REDIRECT_MOBILE_FIX_V1`）
+/// 在 `<head>` 內（約第 1001 行，早於 `<body>`），所以「插在 `</head>` 前」仍會排在它後面。
+/// 這一支必須是 head 的第一個 script，才能在它之前把旗標設好——這是檔案位置保證的順序，
+/// 不是時間競賽（defer／setTimeout 的順序都不是保證）。
+const WORKSPACE_SHELL_BOOT: &str =
+    r#"<script src="/admin/static/workspace/navigation-boot.js"></script>"#;
+
 /// 冪等：已經有 workspace.css 的頁面（例如 decorate 先注入過）不重複插入。
 fn workspace_shell_assets(html: &str) -> String {
-    if html.contains("/admin/static/workspace/workspace.css") {
-        return html.to_string();
+    let mut out = html.to_string();
+    if !out.contains("/admin/static/workspace/navigation-boot.js") {
+        out = out.replacen("<head>", &format!("<head>{WORKSPACE_SHELL_BOOT}"), 1);
     }
-    html.replacen(
+    if out.contains("/admin/static/workspace/workspace.css") {
+        return out;
+    }
+    out.replacen(
         "</head>",
         &(WORKSPACE_SHELL_ASSETS.to_string() + "</head>"),
         1,
@@ -1005,6 +1018,7 @@ fn login_page_response(headers: &HeaderMap) -> Response {
                 // SHELL_ASSETS_GLOBAL_V1：登入頁沒有 `data-tc6-shell`／`data-auth="ok"`，
                 // 共用外殼的 CSS/JS 在此處只會是多餘請求，一併剝掉（公開頁面維持原樣）。
                 "/admin/static/workspace/workspace.css",
+                "/admin/static/workspace/navigation-boot.js",
                 "/admin/static/workspace/navigation.js",
             ],
         )

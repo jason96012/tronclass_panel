@@ -1,0 +1,167 @@
+/* 更新時間 — 由 tools/migrate_shell_page.py 從 update_times.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="update-times"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+[data-tc6-page="update-times"]{
+  color-scheme:light;
+  --ut-bg:#f5f7fb;--ut-card:#ffffff;--ut-soft:#f1f5f9;--ut-text:#172033;--ut-muted:#64748b;--ut-line:#d8e0eb;--ut-line-soft:#e8edf4;
+  --ut-shadow:0 10px 30px rgba(15,23,42,.07);--ut-hero-a:#eff6ff;--ut-hero-b:#e8f0ff;
+  --ut-ok:#16a34a;--ut-ok-bg:rgba(22,163,74,.12);--ut-warn:#b45309;--ut-warn-bg:rgba(245,158,11,.16);--ut-bad:#dc2626;--ut-bad-bg:rgba(220,38,38,.12);--ut-idle:#64748b;--ut-idle-bg:rgba(100,116,139,.14);
+}
+@media(prefers-color-scheme:dark){[data-tc6-page="update-times"]{color-scheme:dark;--ut-bg:#0f141d;--ut-card:#161d29;--ut-soft:#111827;--ut-text:#eef2ff;--ut-muted:#9aa4b5;--ut-line:#303948;--ut-line-soft:#252e3c;--ut-shadow:0 14px 36px rgba(0,0,0,.24);--ut-hero-a:#111d2d;--ut-hero-b:#13294b;--ut-ok:#4ade80;--ut-warn:#fbbf24;--ut-bad:#f87171;--ut-idle:#9aa4b5}}
+html[data-theme="light"] [data-tc6-page="update-times"]{color-scheme:light;--ut-bg:#f5f7fb;--ut-card:#fff;--ut-soft:#f1f5f9;--ut-text:#172033;--ut-muted:#64748b;--ut-line:#d8e0eb;--ut-line-soft:#e8edf4;--ut-shadow:0 10px 30px rgba(15,23,42,.07);--ut-hero-a:#eff6ff;--ut-hero-b:#e8f0ff;--ut-ok:#16a34a;--ut-warn:#b45309;--ut-bad:#dc2626;--ut-idle:#64748b}
+html[data-theme="dark"] [data-tc6-page="update-times"]{color-scheme:dark;--ut-bg:#0f141d;--ut-card:#161d29;--ut-soft:#111827;--ut-text:#eef2ff;--ut-muted:#9aa4b5;--ut-line:#303948;--ut-line-soft:#252e3c;--ut-shadow:0 14px 36px rgba(0,0,0,.24);--ut-hero-a:#111d2d;--ut-hero-b:#13294b;--ut-ok:#4ade80;--ut-warn:#fbbf24;--ut-bad:#f87171;--ut-idle:#9aa4b5}
+[data-tc6-page="update-times"] *{box-sizing:border-box}
+[data-tc6-page="update-times"],[data-tc6-page="update-times"]{margin:0;min-height:100%;background:var(--ut-bg)!important;color:var(--ut-text)!important}
+[data-tc6-page="update-times"]{font-family:Inter,"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+[data-tc6-page="update-times"].shell{width:min(1180px,calc(100% - 64px));margin:auto;padding:32px 0 52px}
+[data-tc6-page="update-times"] .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+[data-tc6-page="update-times"] .brand{display:flex;align-items:center;gap:12px}
+[data-tc6-page="update-times"] .brand b{color:var(--ut-text)}
+[data-tc6-page="update-times"] .brand .meta{font-size:12px;color:var(--ut-muted)}
+[data-tc6-page="update-times"] .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#38bdf8,#4f46e5);display:grid;place-items:center;color:#fff;font-weight:900;box-shadow:0 10px 26px rgba(37,99,235,.28)}
+[data-tc6-page="update-times"] .top a,[data-tc6-page="update-times"] .button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;color:var(--ut-text)!important;text-decoration:none;border:1px solid var(--ut-line)!important;background:var(--ut-card)!important;border-radius:12px;padding:0 16px;font-weight:700;font:inherit;cursor:pointer}
+[data-tc6-page="update-times"] .top a:hover,[data-tc6-page="update-times"] .button:hover{border-color:#60a5fa!important;color:#2563eb!important}
+[data-tc6-page="update-times"] .button:disabled{opacity:.45;cursor:default}
+[data-tc6-page="update-times"] .hero{padding:28px;border:1px solid var(--ut-line-soft);border-radius:24px;background:radial-gradient(circle at 92% 0,rgba(37,99,235,.15),transparent 44%),linear-gradient(135deg,var(--ut-hero-a),var(--ut-hero-b));box-shadow:var(--ut-shadow);margin-bottom:18px;display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:center}
+[data-tc6-page="update-times"] .eyebrow{font-size:12px;letter-spacing:.13em;color:#0284c7;font-weight:850}
+[data-tc6-page="update-times"] .hero h1{font-size:clamp(26px,4vw,38px);margin:8px 0;color:var(--ut-text)}
+[data-tc6-page="update-times"] .hero p{margin:0;color:var(--ut-muted);line-height:1.7}
+[data-tc6-page="update-times"] .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+[data-tc6-page="update-times"] .stat{padding:16px 18px;border-radius:18px;background:var(--ut-card);border:1px solid var(--ut-line-soft)}
+[data-tc6-page="update-times"] .stat .k{font-size:12px;color:var(--ut-muted)}
+[data-tc6-page="update-times"] .stat .v{font-size:22px;font-weight:900;margin-top:4px;line-height:1.2}
+[data-tc6-page="update-times"] .stat .sub{font-size:12px;color:var(--ut-muted);margin-top:4px}
+[data-tc6-page="update-times"] .card{padding:22px;border:1px solid var(--ut-line-soft);border-radius:20px;background:var(--ut-card);box-shadow:var(--ut-shadow);margin-bottom:18px}
+[data-tc6-page="update-times"] .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+[data-tc6-page="update-times"] .toolbar h2{margin:0;font-size:18px}
+[data-tc6-page="update-times"] .toolbar .sub{font-size:13px;color:var(--ut-muted);margin-top:3px}
+[data-tc6-page="update-times"] .legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ut-muted)}
+[data-tc6-page="update-times"] .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+[data-tc6-page="update-times"] .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+[data-tc6-page="update-times"] .pill.ok{background:var(--ut-ok-bg);color:var(--ut-ok)}
+[data-tc6-page="update-times"] .pill.warn{background:var(--ut-warn-bg);color:var(--ut-warn)}
+[data-tc6-page="update-times"] .pill.bad{background:var(--ut-bad-bg);color:var(--ut-bad)}
+[data-tc6-page="update-times"] .pill.idle,[data-tc6-page="update-times"] .pill.pause,[data-tc6-page="update-times"] .pill.off{background:var(--ut-idle-bg);color:var(--ut-idle)}
+[data-tc6-page="update-times"] .err{display:block;margin-top:4px;font-size:12px;color:var(--ut-bad);line-height:1.5;word-break:break-all}
+[data-tc6-page="update-times"] .detail{display:block;font-size:12px;color:var(--ut-muted);margin-top:2px}
+[data-tc6-page="update-times"] .abs{display:block;font-size:12px;color:var(--ut-muted);margin-top:2px;font-variant-numeric:tabular-nums}
+[data-tc6-page="update-times"] .empty{padding:22px;text-align:center;color:var(--ut-muted);border:1px dashed var(--ut-line);border-radius:14px;background:var(--ut-soft)}
+[data-tc6-page="update-times"] .message{min-height:22px;margin-top:12px;font-size:14px}
+[data-tc6-page="update-times"] .message.bad{color:var(--ut-bad)}
+[data-tc6-page="update-times"] .note{margin-top:14px;font-size:13px;color:var(--ut-muted);line-height:1.7}
+/* ── 電腦版：表格 ── */
+[data-tc6-page="update-times"] .tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+[data-tc6-page="update-times"] .tbl th{position:sticky;top:0;text-align:left;font-size:12px;letter-spacing:.04em;color:var(--ds-muted);font-weight:800;padding:10px 12px;border-bottom:1px solid var(--ds-line);background:var(--ds-layer);white-space:nowrap}
+[data-tc6-page="update-times"] .tbl td{padding:12px;border-bottom:1px solid var(--ut-line-soft);vertical-align:top;line-height:1.45}
+[data-tc6-page="update-times"] .tbl tr:last-child td{border-bottom:0}
+[data-tc6-page="update-times"] .tbl td.name b{display:block;font-size:14px}
+[data-tc6-page="update-times"] .tbl td.name i{display:block;font-style:normal;font-size:12px;color:var(--ut-muted);margin-top:2px;line-height:1.5}
+[data-tc6-page="update-times"] .tbl .ago{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-tc6-page="update-times"] .tbl.acc td{min-width:130px}
+[data-tc6-page="update-times"] .tbl.acc td.name{min-width:170px}
+[data-tc6-page="update-times"] .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* ── 手機版：卡片 ── */
+[data-tc6-page="update-times"] .cards{display:none}
+[data-tc6-page="update-times"] .mcard{border:1px solid var(--ut-line);border-radius:16px;background:var(--ut-soft);padding:14px;margin-bottom:10px}
+[data-tc6-page="update-times"] .mcard .head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+[data-tc6-page="update-times"] .mcard .head b{font-size:15px;display:block}
+[data-tc6-page="update-times"] .mcard .head i{font-style:normal;font-size:12px;color:var(--ut-muted);display:block;margin-top:2px;line-height:1.5}
+[data-tc6-page="update-times"] .mrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--ut-line-soft)}
+[data-tc6-page="update-times"] .mrow .k{font-size:13px;color:var(--ut-muted);flex:0 0 auto;padding-top:2px}
+[data-tc6-page="update-times"] .mrow .v{text-align:right;font-size:13px;min-width:0}
+[data-tc6-page="update-times"] .mrow .v .ago{font-weight:800;font-variant-numeric:tabular-nums}
+[data-tc6-page="update-times"] .mrow .v .abs,[data-tc6-page="update-times"] .mrow .v .detail,[data-tc6-page="update-times"] .mrow .v .err{text-align:right}
+@media(max-width:820px){[data-tc6-page="update-times"].shell{width:min(100%,calc(100% - 24px));padding:calc(14px + env(safe-area-inset-top,0px)) 0 calc(132px + env(safe-area-inset-bottom))}
+/* MOBILE_SAFE_TOP_V1: 預留 PWA black-translucent 狀態列高度 */
+[data-tc6-page="update-times"] .hero{grid-template-columns:1fr;padding:20px 17px;border-radius:19px}
+[data-tc6-page="update-times"] .hero h1{font-size:26px}
+[data-tc6-page="update-times"] .card{padding:16px;border-radius:17px}
+[data-tc6-page="update-times"] .tbl-wrap{display:none}
+[data-tc6-page="update-times"] .cards{display:block}
+[data-tc6-page="update-times"] .toolbar h2{font-size:17px}}
+/* CSP_STYLE_ATTR_STAGED_V1：原 inline style 屬性改為 class（消除 style-src-attr 回報） */
+[data-tc6-page="update-times"] .row-gap{display:flex;gap:8px}
+@media(max-width:820px){[data-tc6-page="update-times"] #backSettings{display:none!important}}
+/* ===== /* ===== PHASE 4.6 · DS-1.2 對齊層（單行；色票來自 workspace.css 的 --ds-*，深色由 token 自動切換） ===== */
+html body [data-tc6-page="update-times"],html[data-workspace-route="update-times"] body [data-tc6-page="update-times"],html[data-workspace-route="update-times"] [data-tc6-page="update-times"]{--ut-bad:var(--ds-bad);--ut-bg:var(--ds-bg);--ut-card:var(--ds-paper);--ut-hero-a:var(--ds-bg);--ut-hero-b:var(--ds-hero-b);--ut-idle:var(--ds-muted);--ut-line:var(--ds-line);--ut-line-soft:var(--ds-line2);--ut-muted:var(--ds-muted);--ut-ok:var(--ds-ok);--ut-shadow:var(--ds-shadow);--ut-soft:var(--ds-layer);--ut-text:var(--ds-text);--ut-warn:var(--ds-warn)}
+/* 背景光暈：沿用外殼 ambient 光暈的位置感，強度收斂 */
+html[data-workspace-route="update-times"] body,[data-tc6-page="update-times"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+[data-tc6-page="update-times"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+}
+html[data-theme="dark"] html[data-workspace-route="update-times"] body,[data-tc6-page="update-times"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+
+/* 1b. 外殼 token（theme.css 的 --tc-*、workspace.css 的 --tc6-*）只在这一頁的範圍內對映到 DS-1.2 */
+html body [data-tc6-page="update-times"],html[data-workspace-route="update-times"],html[data-workspace-route="update-times"] body,html[data-workspace-route="update-times"] body [data-tc6-page="update-times"],html[data-workspace-route="update-times"] [data-tc6-page="update-times"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+html[data-workspace-route="update-times"]{ --tc6-paper:#ffffff; --tc6-ink:#22232b; --tc6-muted:#767b8a; --tc6-border:#e7e7ec; --tc6-soft:#f4f4f7; --tc6-tint:#eeecfa; --tc6-accent:#5349df; }
+html[data-workspace-route="update-times"][data-theme="dark"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); --tc6-paper:#1b1e28; --tc6-ink:#eceef5; --tc6-muted:#9aa1b2; --tc6-border:#2b3040; --tc6-soft:#20242f; --tc6-tint:#2a2a44; --tc6-accent:#c3baff; }
+html[data-theme="dark"] body [data-tc6-page="update-times"],html[data-theme="dark"] html[data-workspace-route="update-times"] body,html[data-theme="dark"] html[data-workspace-route="update-times"] body [data-tc6-page="update-times"],html[data-theme="dark"] html[data-workspace-route="update-times"] [data-tc6-page="update-times"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) body [data-tc6-page="update-times"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+}
+
+/* 1c. 頁面底色與 ambient 光暈 */
+html[data-workspace-route="update-times"],html[data-workspace-route="update-times"] body,html[data-workspace-route="update-times"] body [data-tc6-page="update-times"],html[data-workspace-route="update-times"] [data-tc6-page="update-times"],[data-tc6-page="update-times"]{ background-color:#f7f7fa; }
+html[data-workspace-route="update-times"][data-theme="dark"],html[data-workspace-route="update-times"][data-theme="dark"] body,html[data-workspace-route="update-times"][data-theme="dark"] body [data-tc6-page="update-times"],html[data-theme="dark"] [data-tc6-page="update-times"]{ background-color:#14161d; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="update-times"]{ background-color:#14161d; }
+}
+/* 光暈掛在內容區，不用跟 body 的 background 簡寫搶 */
+html[data-workspace-route="update-times"] [data-workspace-content],[data-tc6-page="update-times"] [data-workspace-content],[data-tc6-page="update-times"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+html[data-theme="dark"] [data-tc6-page="update-times"] [data-workspace-content],html[data-theme="dark"] [data-tc6-page="update-times"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="update-times"] [data-workspace-content],html:not([data-theme="light"]) [data-tc6-page="update-times"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+}
+
+/* 2. 標題層級 */
+[data-tc6-page="update-times"] .top{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+[data-tc6-page="update-times"] h1{ font-size:22px; line-height:1.25; font-weight:700; letter-spacing:-.02em; margin:0; }
+[data-tc6-page="update-times"] h2{ font-size:15px; line-height:1.35; font-weight:650; letter-spacing:-.01em; margin:0; }
+[data-tc6-page="update-times"] .sub{ font-size:12.5px; line-height:1.6; color:var(--tc6-muted); }
+
+/* 3. 面板／卡片 */
+[data-tc6-page="update-times"] .card{ border:1px solid var(--tc6-border); border-radius:14px; background:var(--tc6-paper); box-shadow:0 1px 2px rgba(20,22,29,.05); }
+
+/* 4. 工具列 */
+[data-tc6-page="update-times"] .toolbar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
+
+/* 5. 表格 */
+[data-tc6-page="update-times"] .tbl-wrap{ overflow-x:auto; border:1px solid var(--tc6-border); border-radius:12px; background:var(--tc6-paper); }
+[data-tc6-page="update-times"] table{ width:100%; border-collapse:collapse; }
+[data-tc6-page="update-times"] th{ font-size:11.5px; font-weight:600; color:var(--ds-muted); text-align:left; padding:9px 12px; background:var(--ds-layer); border-bottom:1px solid var(--ds-line); white-space:nowrap; }
+[data-tc6-page="update-times"] td{ font-size:12.5px; line-height:1.55; padding:9px 12px; border-bottom:1px solid var(--tc6-border); vertical-align:top; }
+[data-tc6-page="update-times"] tr:last-child td{ border-bottom:0; }
+
+/* 6. 按鈕 */
+/* 只統一尺寸與圓角，不動各頁自己的底色／文字色（避免壓平自訂按鈕） */
+[data-tc6-page="update-times"] button,[data-tc6-page="update-times"] .button{ min-height:34px; padding:0 12px; border-radius:9px; font-size:12.5px; font-weight:600; }
+
+/* 7. 表單 */
+
+/* 8. 狀態標籤 */
+[data-tc6-page="update-times"] .pill{ display:inline-flex; align-items:center; gap:5px; min-height:22px; padding:0 9px; border-radius:999px; font-size:11.5px; font-weight:600; border:1px solid var(--tc6-border); background:var(--tc6-soft); color:var(--tc6-muted); }
+[data-tc6-page="update-times"] .pill.ok{ color:#12795a; background:rgba(18,121,90,.10); border-color:rgba(18,121,90,.18); }
+[data-tc6-page="update-times"] .pill.bad{ color:#c0322a; background:rgba(192,50,42,.10); border-color:rgba(192,50,42,.18); }
+[data-tc6-page="update-times"] .pill.warn{ color:#9a6708; background:rgba(154,103,8,.10); border-color:rgba(154,103,8,.18); }
+html[data-theme="dark"] [data-tc6-page="update-times"] .pill.ok{ color:#5fd6a8; background:rgba(95,214,168,.14); border-color:rgba(95,214,168,.26); }
+html[data-theme="dark"] [data-tc6-page="update-times"] .pill.bad{ color:#ff9b93; background:rgba(255,155,147,.14); border-color:rgba(255,155,147,.26); }
+html[data-theme="dark"] [data-tc6-page="update-times"] .pill.warn{ color:#e0b45f; background:rgba(224,180,95,.14); border-color:rgba(224,180,95,.26); }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="update-times"] .pill.ok{ color:#5fd6a8; background:rgba(95,214,168,.14); border-color:rgba(95,214,168,.26); }
+html:not([data-theme="light"]) [data-tc6-page="update-times"] .pill.bad{ color:#ff9b93; background:rgba(255,155,147,.14); border-color:rgba(255,155,147,.26); }
+html:not([data-theme="light"]) [data-tc6-page="update-times"] .pill.warn{ color:#e0b45f; background:rgba(224,180,95,.14); border-color:rgba(224,180,95,.26); }
+}
+
+/* 9. 統計磚／空狀態 */
+[data-tc6-page="update-times"] .stat{ border:1px solid var(--tc6-border); border-radius:12px; background:var(--tc6-paper); padding:10px 12px; }
+[data-tc6-page="update-times"] .stat .k{ font-size:11.5px; color:var(--tc6-muted); font-weight:500; }
+[data-tc6-page="update-times"] .stat .v{ font-size:20px; font-weight:700; line-height:1.15; color:var(--tc6-ink); }
+
+/* 10. 手機 */
+@media (max-width:820px){
+[data-tc6-page="update-times"] h1{ font-size:20px; }
+[data-tc6-page="update-times"] .card{ border-radius:12px; }
+[data-tc6-page="update-times"] .toolbar{ width:100%; }
+[data-tc6-page="update-times"] button,[data-tc6-page="update-times"] .button{ min-height:38px; }
+}
+/* ===== PHASE 4.5 END ===== */

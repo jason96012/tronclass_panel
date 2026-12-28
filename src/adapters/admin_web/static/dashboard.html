@@ -192,12 +192,12 @@
   .un-btn{cursor:pointer!important;touch-action:manipulation!important;user-select:none!important;-webkit-user-select:none!important;border:1px solid var(--line2,#cbd5e1)!important;background:var(--surface2,#f1f5f9)!important;color:var(--text,#0f172a)!important;font-weight:750!important}
   .un-btn:active{transform:scale(0.96)!important;opacity:0.85!important}
   /* 已登入 / 確認中：main 絕不能用登入卡置中（那會變成手機寬） */
-  html.tron-auth-ok body main,
-  html.dash-auth-ok body main,
-  html.tron-auth-pending body main,
-  body.logged-in main,
-  body.auth-ok main,
-  body.dash-auth-ok main{
+  html.tron-auth-ok body > main,
+  html.dash-auth-ok body > main,
+  html.tron-auth-pending body > main,
+  body.logged-in > main,
+  body.auth-ok > main,
+  body.dash-auth-ok > main{
     display:block!important;
     align-items:stretch!important;
     justify-content:flex-start!important;
@@ -285,7 +285,7 @@
       visibility:visible!important;
       opacity:1!important;
     }
-    main,.content,#app main{
+    body > main,.content,#app main{
       width:min(1400px,100%)!important;
       max-width:1400px!important;
       margin-left:auto!important;
@@ -956,7 +956,7 @@
     backdrop-filter:blur(18px)!important;
     border-bottom-color:rgba(219,227,239,.62)!important;
   }
-  body.dashboard-login-bg-active main,
+  body.dashboard-login-bg-active > main,
   body.dashboard-login-bg-active .page,
   body.dashboard-login-bg-active .content,
   body.dashboard-login-bg-active .layout{
@@ -998,7 +998,7 @@
 
 <!-- DASHBOARD_TIMETABLE_STANDALONE_REDIRECT_MOBILE_FIX_V1_START -->
 <script id="dashboardTimetableStandaloneRedirectMobileFixV1">
-(function(){'use strict';if(window.DASHBOARD_TIMETABLE_STANDALONE_REDIRECT_MOBILE_FIX_V1)return;window.DASHBOARD_TIMETABLE_STANDALONE_REDIRECT_MOBILE_FIX_V1=true;function tok(){return''}function go(edit){var u=new URL('/admin/timetable',location.origin); if(edit)u.searchParams.set('edit','1'); location.href=u.pathname+u.search;}if((location.pathname==='/admin'||location.pathname==='/admin/'||location.pathname==='/admin/dashboard')&&location.hash==='#timetable'){setTimeout(function(){go(false)},80)}document.addEventListener('click',function(ev){var n=ev.target&&ev.target.closest&&ev.target.closest('[data-view="timetable"],[data-switch="timetable"],a[href$="#timetable"],button,a,[role="button"]');if(!n)return;var txt=(n.textContent||'').replace(/\s+/g,'').trim();if((n.dataset&&(n.dataset.view==='timetable'||n.dataset.switch==='timetable'))||txt==='課表'||txt.indexOf('編輯課表')>=0){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();go(txt.indexOf('編輯課表')>=0)}},true);})();
+(function(){'use strict';if(window.DASHBOARD_TIMETABLE_STANDALONE_REDIRECT_MOBILE_FIX_V1)return;window.DASHBOARD_TIMETABLE_STANDALONE_REDIRECT_MOBILE_FIX_V1=true;function tok(){return''}function go(edit){var u=new URL('/admin/timetable',location.origin); if(edit)u.searchParams.set('edit','1'); location.href=u.pathname+u.search;}if((location.pathname==='/admin'||location.pathname==='/admin/'||location.pathname==='/admin/dashboard')&&location.hash==='#timetable'){setTimeout(function(){go(false)},80)}document.addEventListener('click',function(ev){var n=ev.target&&ev.target.closest&&ev.target.closest('[data-view="timetable"],[data-switch="timetable"],a[href$="#timetable"],button,a,[role="button"]');if(!n)return;var txt=(n.textContent||'').replace(/\s+/g,'').trim();if((n.dataset&&(n.dataset.view==='timetable'||n.dataset.switch==='timetable'))||txt==='課表'||txt.indexOf('編輯課表')>=0){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();/* SHELL_OWNED_V1：課表分頁其實是整頁導向，但「要不要離開、要不要問未儲存變更」只有一個主人——控制器。問得到 canNavigate 就交給它（它會照 routes.json 的 nativeRedirect 送出同一個網址），問不到才自己 go()。這樣結果不再取決於兩個 capture listener 誰先註冊。 */var sh=window.TronclassWorkspace;if(sh&&typeof sh.canNavigate==='function'&&typeof sh.navigate==='function'&&sh.canNavigate('/admin#timetable')){sh.navigate('/admin#timetable');return;}go(txt.indexOf('編輯課表')>=0)}},true);})();
 </script>
 <!-- DASHBOARD_TIMETABLE_STANDALONE_REDIRECT_MOBILE_FIX_V1_END -->
 
@@ -1131,7 +1131,7 @@ body.logged-in .topbar {
 }
 body.logged-in .mark { border-radius: 11px !important; background: #5856d6 !important; box-shadow: none !important; }
 body.logged-in .title { letter-spacing: -.035em; font-size: 17px; }
-body.logged-in main { width: auto !important; max-width: none !important; margin: 0 !important; padding: 26px 34px 44px 282px !important; }
+body.logged-in > main { width: auto !important; max-width: none !important; margin: 0 !important; padding: 26px 34px 44px 282px !important; }
 body.logged-in main > .protected { max-width: 1500px; margin: 0 auto; }
 body.logged-in .tabs {
   position: fixed; z-index: 45; left: 0; top: 72px; bottom: 0; width: 248px;
@@ -1185,7 +1185,7 @@ body.logged-in .item { border-radius: 10px; box-shadow: none; }
 }
 @media (max-width: 820px) {
   body.logged-in .topbar { min-height: 62px; padding: 9px 14px !important; }
-  body.logged-in main { padding: 18px 14px calc(100px + var(--safe)) !important; }
+  body.logged-in > main { padding: 18px 14px calc(100px + var(--safe)) !important; }
   body.logged-in .tabs {
     position: static; width: auto; height: auto; display: flex !important;
     flex-direction: row; gap: 6px; overflow-x: auto; overflow-y: hidden;
@@ -1789,6 +1789,20 @@ body.logged-in .item { border-radius: 10px; box-shadow: none; }
   function enhance(){
     // MORE_SHEET_SETTINGS_V1: 不再補通行密鑰/變更密碼按鈕，改為確保「設定」存在。
     document.querySelectorAll('#mobileMoreFinalV2 .more-grid,.more-grid').forEach(function(grid){
+      // MOBILE_MORE_ENTRIES_V1：手機「更多」面板補上管理頁入口（連結管理／系統日誌／
+      // 系統健康）。這三頁原本在面板裡沒有任何入口，程式導覽才到得了。只有管理員
+      // （<html data-admin="1">）看得到；既有入口的順序與行為完全不動。
+      if(document.documentElement.getAttribute('data-admin')==='1'){
+        [['moreSharesFinalV2','/admin/shares','連結管理'],
+         ['moreLogsFinalV2','/admin/logs','系統日誌'],
+         ['moreHealthFinalV2','/admin/health','系統健康']].forEach(function(entry){
+          if(document.getElementById(entry[0])) return;
+          var link=document.createElement('a');
+          link.id=entry[0]; link.className='button secondary';
+          link.href=entry[1]; link.textContent=entry[2];
+          grid.appendChild(link);
+        });
+      }
       if(document.getElementById('moreSettingsFinalV2')) return;
       var a=document.createElement('a');
       a.id='moreSettingsFinalV2'; a.className='button secondary'; a.href='/admin/settings';
@@ -1920,7 +1934,7 @@ body.logged-in .item { border-radius: 10px; box-shadow: none; }
 </style>
 <style>
 @media(min-width:821px){
- body.logged-in main{max-width:1520px;width:100%;margin-inline:auto;padding-inline:clamp(20px,3vw,52px)}
+ body.logged-in > main{max-width:1520px;width:100%;margin-inline:auto;padding-inline:clamp(20px,3vw,52px)}
  body.logged-in .protected>.hero{padding:22px 0;margin:0;background:transparent!important;border:0;box-shadow:none}
  #deskTitle{font-size:clamp(26px,2.4vw,36px);line-height:1.2;letter-spacing:-.025em}
  body.logged-in .protected>.tabs .tab{min-height:42px;border-radius:9px}
@@ -2372,7 +2386,7 @@ function renderAttendance(){
     }else if(uniqueNames.length<=2&&targetList.length<=2){
       var badges=targetList.map(function(u){
         var n=(u.label||u.user_name||u.account_id||'');
-        return '<span class="pill bad" style="margin-right:4px;cursor:pointer;" data-view-unattended="'+cNameEsc+'" onclick="window.openUnattendedModal&&window.openUnattendedModal(\''+cNameArg+'\');return false;">'+esc(n)+'</span>';
+        return '<span class="pill bad" style="margin-right:4px;cursor:pointer;" data-view-unattended="'+cNameEsc+'">'+esc(n)+'</span>';
       }).join('');
       unHtml=badges;
     }else{
@@ -2384,8 +2398,8 @@ function renderAttendance(){
       }else{
         summaryText=esc(uniqueNames[0])+'、'+esc(uniqueNames[1])+' 等 '+targetList.length+' 人';
       }
-      unHtml='<span class="pill bad" style="margin-right:6px;cursor:pointer;" data-view-unattended="'+cNameEsc+'" onclick="window.openUnattendedModal&&window.openUnattendedModal(\''+cNameArg+'\');return false;">'+summaryText+'</span>'+
-        '<button type="button" class="button secondary btn-compact un-btn" style="min-height:30px;padding:0 12px;font-size:12px;cursor:pointer;border-radius:999px;margin-top:4px;" data-view-unattended="'+cNameEsc+'" onclick="window.openUnattendedModal&&window.openUnattendedModal(\''+cNameArg+'\');return false;">查看名單</button>';
+      unHtml='<span class="pill bad" style="margin-right:6px;cursor:pointer;" data-view-unattended="'+cNameEsc+'">'+summaryText+'</span>'+
+        '<button type="button" class="button secondary btn-compact un-btn" style="min-height:30px;padding:0 12px;font-size:12px;cursor:pointer;border-radius:999px;margin-top:4px;" data-view-unattended="'+cNameEsc+'">查看名單</button>';
     }
 
     var ls=c.latest_session;
@@ -2816,7 +2830,14 @@ async function doAction(action,account){if(action==='set_password'){openSetPassw
   catch(e){box.textContent=e.message||'讀取失敗'}
 }function switchView(v){view=v;
 q('deskTitle').textContent=({accounts:'帳號管理',rollcall:'點名監控',maintenance:'系統維護',timetable:'課表'})[v]||'管理總覽';
-if(v==='materials'){location.href=withToken('/admin/files');return}document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));history.replaceState(null,'','#'+v);if(v==='maintenance')loadHealth();if(v==='timetable')loadTimetable();/* STATUS_SLIM_V1：進點名分頁時若只有部分歷史，補抓完整 30 筆 */if(v==='rollcall'&&status&&!status.__fullHistory){loadStatus(true)}/* ROLLCALL_ATTENDANCE_V1（fix66）：進點名分頁就更新出席統計與送出紀錄 */if(v==='rollcall'){refreshAttendance()}document.querySelectorAll('.mobile-nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}qb('logoutBtn').onclick=function(){if(window.tronAuth&&window.tronAuth.logout)window.tronAuth.logout()};qb('refreshAll').onclick=loadStatus;qb('forceAll').onclick=()=>doAction('force');qb('reauthAll').onclick=()=>doAction('reauth');qb('startAll').onclick=()=>doAction('start');qb('forceAllRollcall').onclick=()=>{doAction('force').then(()=>setTimeout(()=>refreshAttendance(true),4000))};if(q('resetRollcalls')){if(document.documentElement.getAttribute('data-admin')==='1')q('resetRollcalls').style.display='';q('resetRollcalls').onclick=resetAllRollcalls};qb('attReload').onclick=()=>refreshAttendance(true);if(q('attRange'))q('attRange').onchange=()=>{attCoursesShown=ATT_COURSES_PAGE;refreshAttendance(true)};if(q('historyAccountFilter'))q('historyAccountFilter').onchange=()=>{historyShown=historyStep();renderRollcall()};qb('stopAll').onclick=()=>doAction('stop');q('accountSearch').oninput=renderAccounts;
+if(v==='materials'){location.href=withToken('/admin/files');return}document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));history.replaceState(null,'','#'+v);if(v==='maintenance')loadHealth();if(v==='timetable')loadTimetable();/* STATUS_SLIM_V1：進點名分頁時若只有部分歷史，補抓完整 30 筆 */if(v==='rollcall'&&status&&!status.__fullHistory){loadStatus(true)}/* ROLLCALL_ATTENDANCE_V1（fix66）：進點名分頁就更新出席統計與送出紀錄 */if(v==='rollcall'){refreshAttendance()}document.querySelectorAll('.mobile-nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}/* PHASE51_HASH_NAV_V1：hash 是儀表板檢視的唯一識別（#overview／#accounts／#rollcall／#maintenance）。
+   原本只有啟動時讀一次，使用者改網址、按上一頁／下一頁、或別的頁面用 `/admin#accounts` 回到這裡時，
+   hash 變了但畫面不會跟著切（快速切頁後也會出現 hash 與 .view.active 不一致）。
+   `#timetable`／`#materials` 的既定行為是整頁導向（由各自的模組處理），這裡不接手。 */
+(function(){var VIEWS={overview:1,accounts:1,rollcall:1,maintenance:1};
+  window.addEventListener('hashchange',function(){var v=(location.hash||'').replace(/^#/,'');
+    if(!VIEWS[v])return; if(location.pathname!=='/admin'&&location.pathname!=='/admin/'&&location.pathname!=='/admin/dashboard')return;
+    if(typeof switchView==='function')switchView(v)});})();qb('logoutBtn').onclick=function(){if(window.tronAuth&&window.tronAuth.logout)window.tronAuth.logout()};qb('refreshAll').onclick=loadStatus;qb('forceAll').onclick=()=>doAction('force');qb('reauthAll').onclick=()=>doAction('reauth');qb('startAll').onclick=()=>doAction('start');qb('forceAllRollcall').onclick=()=>{doAction('force').then(()=>setTimeout(()=>refreshAttendance(true),4000))};if(q('resetRollcalls')){if(document.documentElement.getAttribute('data-admin')==='1')q('resetRollcalls').style.display='';q('resetRollcalls').onclick=resetAllRollcalls};qb('attReload').onclick=()=>refreshAttendance(true);if(q('attRange'))q('attRange').onchange=()=>{attCoursesShown=ATT_COURSES_PAGE;refreshAttendance(true)};if(q('historyAccountFilter'))q('historyAccountFilter').onchange=()=>{historyShown=historyStep();renderRollcall()};qb('stopAll').onclick=()=>doAction('stop');q('accountSearch').oninput=renderAccounts;
 if(q('quickPromoteAdminBtn')){
     qb('quickPromoteAdminBtn').onclick = async function(){
       var id = prompt('請輸入要設為管理員的帳號 ID：');
@@ -3419,6 +3440,22 @@ window.setTimeout(function(){
     tab.title=label;
     tab.append(svg,text);
   }
+  // SHELL_TAB_ENTRY_V1：桌面膠囊列一律走同一個入口。
+  // 舊寫法是每個分頁自己綁 location.assign('/admin/xxx')；遷移後那條路徑會
+  // 與 App Shell 打架（而且誰先註冊誰贏，得靠 stopImmediatePropagation 硬壓）。
+  // 現在改成：先問 router 願不願意接管，願意就走 shell，不願意才整頁。
+  // 這樣「事件註冊順序」不再是正確性的一部分，未來哪個分頁被遷移也不需要改這裡。
+  function openTab(ev, url){
+    ev.preventDefault();
+    ev.stopPropagation();
+    var shell=window.TronclassWorkspace;
+    /* SHELL_OWNED_V1：canNavigate 為真就代表「這個網址歸 shell」，導覽結果（掛載、
+       回宿主，或被使用者按『取消』）全部由 shell 決定。舊寫法把 navigate() 的
+       false 當成「shell 不接手」而再 location.assign() 一次，於是使用者明明按了
+       取消，還是被整頁帶走（未儲存變更因此遺失）。 */
+    if(shell&&typeof shell.canNavigate==='function'&&shell.canNavigate(url)){shell.navigate(url,{push:true});return;}
+    location.assign(url);
+  }
   function ensure(){
     var tabs=document.querySelector('.tabs');
     if(!tabs)return;
@@ -3429,7 +3466,7 @@ window.setTimeout(function(){
       link.href='/admin/detection-schedule';
       setTabLabel(link,'點名排程','M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7M12 13V17H15');
       link.setAttribute('aria-label','前往點名偵測排程');
-      link.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/detection-schedule');});
+      link.addEventListener('click',function(ev){openTab(ev,'/admin/detection-schedule');});
       // NOTIFICATIONS_STANDALONE_PAGE_V1: 通知分頁已移除，改錨定在「維護」分頁前。
       var ref=tabs.querySelector('.tab[data-view="maintenance"]');
       if(ref)tabs.insertBefore(link,ref); else tabs.appendChild(link);
@@ -3442,7 +3479,7 @@ window.setTimeout(function(){
       hw.href='/admin/homework';
       setTabLabel(hw,'作業截止','M5 3H15L19 7V21H5ZM14 3V8H19M8 12H16M8 16H16');
       hw.setAttribute('aria-label','前往作業提醒（作業截止追蹤）');
-      hw.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/homework');});
+      hw.addEventListener('click',function(ev){openTab(ev,'/admin/homework');});
       var tt=tabs.querySelector('.tab[data-view="timetable"]');
       if(tt)tt.insertAdjacentElement('afterend',hw); else tabs.appendChild(hw);
     }
@@ -3454,7 +3491,7 @@ window.setTimeout(function(){
       bl.href='/admin/bulletins';
       setTabLabel(bl,'學校公告','M3 9H8L19 5V17L8 13H3ZM8 13L10 20H7L5 13');
       bl.setAttribute('aria-label','前往課程公告');
-      bl.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/bulletins');});
+      bl.addEventListener('click',function(ev){openTab(ev,'/admin/bulletins');});
       var mt=tabs.querySelector('.tab[data-view="materials"]');
       if(mt)mt.insertAdjacentElement('afterend',bl); else tabs.appendChild(bl);
     }
@@ -3466,7 +3503,7 @@ window.setTimeout(function(){
       ai.href='/admin/ai';
       setTabLabel(ai,'AI 對話','M3 5H21V17H9L3 21ZM7 10H17M7 13H14');
       ai.setAttribute('aria-label','前往 AI 對話');
-      ai.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/ai');});
+      ai.addEventListener('click',function(ev){openTab(ev,'/admin/ai');});
       var bt=document.getElementById('bulletinsTab');
       if(bt)bt.insertAdjacentElement('afterend',ai); else tabs.appendChild(ai);
     }
@@ -3478,7 +3515,7 @@ window.setTimeout(function(){
       cr.href='/admin/credits';
       setTabLabel(cr,'學分狀態','M2 9L12 4L22 9L12 14ZM6 11V17Q12 21 18 17V11M22 9V16');
       cr.setAttribute('aria-label','前往學分狀態');
-      cr.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/credits');});
+      cr.addEventListener('click',function(ev){openTab(ev,'/admin/credits');});
       var bt0=document.getElementById('bulletinsTab');
       if(bt0)bt0.insertAdjacentElement('afterend',cr); else tabs.appendChild(cr);
     }
@@ -3491,7 +3528,7 @@ window.setTimeout(function(){
       setTabLabel(rd,'雷達點名','M12 3A9 9 0 1 0 21 12M12 7A5 5 0 1 0 17 12M12 12L20 4');
       rd.setAttribute('aria-label','前往雷達點名設定與紀錄');
       rd.setAttribute('data-admin-only','1');
-      rd.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();location.assign('/admin/radar');});
+      rd.addEventListener('click',function(ev){openTab(ev,'/admin/radar');});
       var rdRef=tabs.querySelector('.tab[data-view="rollcall"]');
       if(rdRef)rdRef.insertAdjacentElement('afterend',rd); else tabs.appendChild(rd);
     }
@@ -3528,8 +3565,8 @@ window.setTimeout(function(){
      捲到底最後一行字剛好不被導覽列擋住。 */
   @media(max-width:820px){
     html{scroll-padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
-    main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}
-    main :target{scroll-margin-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+    body > main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}
+    body > main :target{scroll-margin-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
   }
 </style>
 <style id="MANUAL_DARK_MIRROR_V1">
@@ -3879,5 +3916,6 @@ html[data-theme="dark"] .maint-final-bar{background:#1E293B!important}</style>
 .agenda-next-heading strong{overflow-wrap:anywhere}
 .agenda-next-meta{font-variant-numeric:tabular-nums}
 </style>
+
 </body>
 </html>

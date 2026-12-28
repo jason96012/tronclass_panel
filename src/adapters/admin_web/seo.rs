@@ -154,11 +154,16 @@ pub(super) fn submit_origin() -> String {
     default_public_origin()
 }
 
-/// 組出要送出的介紹頁：換掉 origin 與驗證 meta 兩個佔位符。
+/// 組出要送出的介紹頁：換掉 origin、驗證 meta 與「最後更新日」三個佔位符。
+///
+/// `__LASTMOD__`（SEO_SITEMAP_LASTMOD，fix140）同時出現在頁尾與 JSON-LD 的
+/// `dateModified`／`og:updated_time`，來源與 sitemap 的 `<lastmod>` 相同，
+/// 三處永遠一致；取不到日期時填空字串，不會出現假日期。
 fn landing_html(headers: &HeaderMap) -> String {
     LANDING_HTML
         .replace("__ORIGIN__", &request_origin(headers))
         .replace("__VERIFICATION_META__", verification_meta_tags())
+        .replace("__LASTMOD__", &sitemap_lastmod().unwrap_or_default())
 }
 
 /// `GET /`：公開介紹頁。
@@ -179,83 +184,71 @@ pub(super) fn landing_page_response(headers: &HeaderMap) -> Response {
     response
 }
 
+/// 公開／私人路由的**單一事實來源**（SEO_ROBOTS_V2，fix140）。
+///
+/// 為什麼要集中：舊版 robots.txt 與 `X-Robots-Tag` 是兩份手寫清單，還額外允許
+/// `/admin/radar`、`/admin/bulletins`、`/admin/settings`、`/admin/blacklist` 被收錄，
+/// 但這四頁對未登入的爬蟲一律回 403 —— 結果就是 Search Console 上一整排
+/// 「已檢索但未建立索引」與「遭到封鎖 (403)」。現在兩份輸出都由此清單產生，
+/// 不可能再出現「一邊封鎖、一邊允許」的矛盾。
+///
+/// 判定方式：只要路徑以清單中的任一前綴開頭就算私人（`/admin` 一併涵蓋 `/admin/...`）。
+/// 只有 `/`、`/robots.txt`、`/sitemap.xml`、根目錄圖示與 IndexNow 金鑰檔是公開的。
+pub(super) const PRIVATE_PATH_PREFIXES: &[&str] = &[
+    "/admin",
+    "/api/",
+    "/pub/",
+    "/tc/",
+    "/course/",
+    "/uploads/",
+    "/static/",
+    "/bulletin-list",
+    "/homework",
+    "/scanner",
+    "/number",
+    "/radar",
+    "/healthz",
+    "/csp-report",
+    "/manifest.webmanifest",
+    "/service-worker.js",
+    "/.well-known/",
+];
+
+/// 這條路徑是否不該被搜尋引擎收錄（robots.txt 封鎖 ＋ `X-Robots-Tag: noindex`）。
+pub(super) fn path_is_private_for_search(path: &str) -> bool {
+    let path = path.split(['?', '#']).next().unwrap_or(path);
+    PRIVATE_PATH_PREFIXES
+        .iter()
+        .any(|prefix| path.starts_with(prefix))
+}
+
 /// `GET /robots.txt`
 ///
-/// 策略：明確允許首頁與公開圖示，並為 Bingbot 與一般搜尋引擎單獨建立完整 Allow/Disallow 規則，
-/// 避免使用不相容的 `/$` 結尾符號，確保 Bing 爬蟲能 100% 暢通無阻地抓取首頁。
+/// 策略（SEO_ROBOTS_V2）：公開的只有介紹頁，其餘一律 `Disallow`。
+///
+/// 為什麼不再逐條 `Allow` 後台頁面：Google 對「同一個路徑同時出現在 Allow 與 Disallow」
+/// 只取最長相符者，寫得越細越容易自相矛盾；而且後台頁面對爬蟲只會回 403／登入頁，
+/// 讓它爬進來只會製造「已檢索但未建立索引」與 4xx 記錄。私人區域需要的是
+/// **兩件事分開做**：robots.txt 擋爬取（省預算、避免 4xx 噪音）、`X-Robots-Tag: noindex`
+/// 擋收錄（應付已經知道網址的情況）。兩份輸出現在都由 [`PRIVATE_PATH_PREFIXES`] 產生。
 fn robots_txt(headers: &HeaderMap) -> String {
     let origin = request_origin(headers);
-    format!(
-        r#"# jasonserver — 公開頁面允許檢索；後台與敏感 API 需登入（見 X-Robots-Tag）。
-User-agent: Bingbot
-Allow: /
-Allow: /favicon.ico
-Allow: /favicon.png
-Allow: /apple-touch-icon.png
-Allow: /og-image.png
-Allow: {indexnow_key_path}
-Allow: /admin/radar
-Allow: /admin/bulletins
-Allow: /admin/settings
-Allow: /admin/blacklist
-Disallow: /admin/api/
-Disallow: /admin/logs
-Disallow: /admin/notifications
-Disallow: /admin/password
-Disallow: /admin/passkey
-Disallow: /admin/oidc
-Disallow: /pub/
-Disallow: /api/
-Disallow: /tc/
-Disallow: /static/
-Disallow: /course/
-Disallow: /uploads/
-Disallow: /bulletin-list
-Disallow: /homework
-Disallow: /scanner
-Disallow: /number
-Disallow: /healthz
-Disallow: /manifest.webmanifest
-Disallow: /service-worker.js
-Disallow: /.well-known/
-
-User-agent: *
-Allow: /
-Allow: /favicon.ico
-Allow: /favicon.png
-Allow: /apple-touch-icon.png
-Allow: /og-image.png
-Allow: {indexnow_key_path}
-Allow: /admin/radar
-Allow: /admin/bulletins
-Allow: /admin/settings
-Allow: /admin/blacklist
-Disallow: /admin/api/
-Disallow: /admin/logs
-Disallow: /admin/notifications
-Disallow: /admin/password
-Disallow: /admin/passkey
-Disallow: /admin/oidc
-Disallow: /pub/
-Disallow: /api/
-Disallow: /tc/
-Disallow: /static/
-Disallow: /course/
-Disallow: /uploads/
-Disallow: /bulletin-list
-Disallow: /homework
-Disallow: /scanner
-Disallow: /number
-Disallow: /healthz
-Disallow: /manifest.webmanifest
-Disallow: /service-worker.js
-Disallow: /.well-known/
-
-Sitemap: {origin}/sitemap.xml
-"#,
-        // INDEXNOW_V1：金鑰檔（Bing 驗證所有權時會來抓它）不能被 robots 擋住。
-        indexnow_key_path = super::indexnow::key_path(),
-    )
+    let mut out = String::with_capacity(640);
+    out.push_str("# jasonserver — 公開介紹頁允許檢索；後台、API、教材與代理路徑不允許爬取。\n");
+    out.push_str("# 私人路徑同時以 X-Robots-Tag: noindex 標示：robots.txt 只擋爬取，\n");
+    out.push_str("# noindex 才是要求「不要收錄」，兩件事分開做才不會互相抵銷。\n");
+    out.push_str("User-agent: *\n");
+    out.push_str("Allow: /\n");
+    for prefix in PRIVATE_PATH_PREFIXES {
+        out.push_str("Disallow: ");
+        out.push_str(prefix);
+        out.push('\n');
+    }
+    out.push('\n');
+    out.push_str("Sitemap: ");
+    out.push_str(&origin);
+    out.push_str("/sitemap.xml\n");
+    out
 }
 
 pub(super) async fn robots_txt_handler(headers: HeaderMap) -> Response {
@@ -304,18 +297,57 @@ pub(super) fn seo_status(headers: &HeaderMap) -> SeoStatus {
     }
 }
 
+/// sitemap 的 `<lastmod>`（SEO_SITEMAP_LASTMOD，fix140）。
+///
+/// 誠實原則：不寫推測日期。取值順序
+///   1. 環境變數 `SEO_LASTMOD=YYYY-MM-DD`（部署腳本可指定「內容實際更新日」）；
+///   2. 執行檔的 mtime —— 本站是單一執行檔部署，內容更新必然跟著重新部署，mtime 就是
+///      最接近「內容實際變更時間」的可用訊號；
+///   3. 都取不到就整段省略（寧可沒有 lastmod，也不要寫一個假日期）。
+fn sitemap_lastmod() -> Option<String> {
+    if let Ok(raw) = std::env::var("SEO_LASTMOD") {
+        let value = raw.trim().to_string();
+        if is_iso_date(&value) {
+            return Some(value);
+        }
+        tracing::warn!(
+            value = %raw,
+            "SEO_LASTMOD 不是 YYYY-MM-DD，改用執行檔時間"
+        );
+    }
+    let exe = std::env::current_exe().ok()?;
+    let modified = std::fs::metadata(exe).ok()?.modified().ok()?;
+    let dt: chrono::DateTime<chrono::Utc> = modified.into();
+    Some(dt.format("%Y-%m-%d").to_string())
+}
+
+/// 只接受 `YYYY-MM-DD`（避免環境變數把任意字串寫進 XML）。
+fn is_iso_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    bytes.len() == 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(i, b)| matches!(i, 4 | 7) || b.is_ascii_digit())
+}
+
 /// `GET /sitemap.xml`
 ///
-/// 本站只有一個公開網址（介紹頁），其餘都在登入牆後。
-/// 未追蹤內容實際修改時間，因此不提供推測性的 lastmod。
+/// 本站只有一個公開網址（介紹頁），其餘都在登入牆後 —— 不對外列出任何私人網址。
 fn sitemap_xml(headers: &HeaderMap) -> String {
     let origin = request_origin(headers);
+    let lastmod = match sitemap_lastmod() {
+        Some(date) => format!("    <lastmod>{date}</lastmod>\n"),
+        None => String::new(),
+    };
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>{origin}/</loc>
-  </url>
+{lastmod}  </url>
 </urlset>
 "#
     )
@@ -330,6 +362,39 @@ pub(super) async fn sitemap_xml_handler(headers: HeaderMap) -> Response {
     response.headers_mut().insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("public, max-age=3600"),
+    );
+    response
+}
+
+/// 自訂 404 頁（SEO_404_PAGE，fix140）。
+///
+/// 舊版對未知路徑回的是「空 body 的 404」：狀態碼正確，但沒有任何導覽，
+/// 對使用者與搜尋引擎都不友善（品質訊號也差）。這裡改成靜態 HTML 404 頁，
+/// 並帶 `noindex` 與 `Cache-Control: no-store`；API／代理前綴維持純文字 404，
+/// 避免前端既有的錯誤處理（依 status code 判斷）拿到 HTML。
+const NOT_FOUND_HTML: &str = include_str!("static/404.html");
+
+pub(super) async fn not_found_handler(
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+) -> Response {
+    let path = uri.path();
+    if path.starts_with("/api/")
+        || path.starts_with("/admin/api/")
+        || path.starts_with("/tc/")
+        || path.starts_with("/pub/")
+    {
+        return (StatusCode::NOT_FOUND, "Not Found").into_response();
+    }
+    let mut response = html_page_response(&headers, NOT_FOUND_HTML.to_string());
+    *response.status_mut() = StatusCode::NOT_FOUND;
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-store"),
+    );
+    response.headers_mut().insert(
+        HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex, nofollow"),
     );
     response
 }

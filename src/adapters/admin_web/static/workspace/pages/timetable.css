@@ -1,0 +1,1008 @@
+/* 課表 — 由 tools/migrate_shell_page.py 從 timetable.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="timetable"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+[data-tc6-page="timetable"]{visibility:hidden!important}
+html.tron-auth-ok [data-tc6-page="timetable"],html.dash-auth-ok [data-tc6-page="timetable"],body.logged-in [data-tc6-page="timetable"],body.auth-ok [data-tc6-page="timetable"],body.dash-auth-ok [data-tc6-page="timetable"]{visibility:visible!important}
+html.tron-auth-logged-out [data-tc6-page="timetable"]{visibility:visible!important}
+[data-tc6-page="timetable"] #loginCard .login-grid,[data-tc6-page="timetable"] #loginCard > div[style*="font-weight"],[data-tc6-page="timetable"] #loginCard > .small,[data-tc6-page="timetable"] #loginCard > .remember,[data-tc6-page="timetable"] .login-card > .login-grid,[data-tc6-page="timetable"] .login-card > div[style*="font-weight"]{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+[data-tc6-page="timetable"] #loginCard:not(:has(.animated-login-card-inner)),[data-tc6-page="timetable"] .login-card:not(:has(.animated-login-card-inner)){display:none!important}
+html.tron-auth-ok [data-tc6-page="timetable"] #loginCard,html.tron-auth-pending [data-tc6-page="timetable"] #loginCard,html:not(.tron-auth-logged-out) [data-tc6-page="timetable"] #loginCard{display:none!important}
+html.tron-auth-logged-out [data-tc6-page="timetable"] #loginCard:has(.animated-login-card-inner){display:block!important}
+/* TOPBAR_LOGOUT_ONLY_V1: 頂欄僅顯示原生按鈕（回控制台/我的頁面/登出），隱藏任何腳本注入的按鈕 */
+[data-tc6-page="timetable"] .top .top-actions>*:not(#logoutBtn):not(#backDashboard):not(#meLink){display:none!important}
+/* LOGOUT_NEUTRAL_V1: 登出鈕改中性膠囊，跟隨深淺色主題，與其他頂欄按鈕一致 */
+[data-tc6-page="timetable"] header .top .top-actions #logoutBtn{background:var(--card,#fff)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgba(15,23,42,.03)!important}
+[data-tc6-page="timetable"] header .top .top-actions #logoutBtn:hover{border-color:#7c72f0!important;color:#2563eb!important}
+/* CSP_STYLE_ATTR_STAGED_V1：原 inline style 改為 class／data 屬性（消除 style-src-attr 回報） */
+[data-tc6-page="timetable"] .hidden-init{display:none}
+[data-tc6-page="timetable"] .tt-poster-corner{grid-column:1;grid-row:1}
+/* mobile 週列二態：specificity (0,3,0) 維持原 inline 覆寫行為（蓋過基礎與 .is-today:not(.is-active)） */
+[data-tc6-page="timetable"] .tt-mobile-days .tt-mobile-day:not(.is-active){background:#4b5563;color:#e5e7eb;border:0;box-shadow:none}
+[data-tc6-page="timetable"] .tt-mobile-days .tt-mobile-day.is-active{background:#2563eb;color:#fff;border:0;box-shadow:0 8px 18px rgba(37,99,235,.4)}
+html.tron-auth-pending [data-tc6-page="timetable"] .timetable-main > :not(#loginCard):not(#authCard),html.tron-auth-logged-out [data-tc6-page="timetable"] .timetable-main > :not(#loginCard):not(#authCard),html.tron-auth-pending [data-tc6-page="timetable"] .protected,html.tron-auth-logged-out [data-tc6-page="timetable"] .protected,html.tron-auth-pending [data-tc6-page="timetable"] .tabs,html.tron-auth-logged-out [data-tc6-page="timetable"] .tabs,html.tron-auth-pending [data-tc6-page="timetable"] .view,html.tron-auth-logged-out [data-tc6-page="timetable"] .view,html.tron-auth-pending [data-tc6-page="timetable"] .hero,html.tron-auth-logged-out [data-tc6-page="timetable"] .hero{
+    display:none !important;
+  }
+html.tron-auth-ok [data-tc6-page="timetable"] #loginCard,html.tron-auth-ok [data-tc6-page="timetable"] #authCard,html.tron-auth-ok [data-tc6-page="timetable"] #loginPanel{
+    display:none !important;
+  }
+html.tron-auth-logged-out [data-tc6-page="timetable"] #brandSub,html.tron-auth-pending [data-tc6-page="timetable"] #brandSub{
+    color:transparent !important;
+    position:relative;
+  }
+html.tron-auth-logged-out [data-tc6-page="timetable"] #brandSub::after,html.tron-auth-pending [data-tc6-page="timetable"] #brandSub::after{
+    content:'請先登入';
+    color:var(--muted,#64748b);
+    position:absolute;
+    left:0;
+    top:0;
+    white-space:nowrap;
+  }
+html.tron-auth-pending [data-tc6-page="timetable"] #brandSub::after{ content:'登入狀態確認中…'; }
+[data-tc6-page="timetable"]{color-scheme:light dark;--bg:var(--ds-bg);--card:var(--ds-paper);--soft:var(--ds-layer);--soft2:var(--ds-soft2);--text:var(--ds-text);--muted:var(--ds-muted);--line:var(--ds-line);--primary:var(--ds-brand);--ok:var(--ds-ok);--bad:var(--ds-bad);--shadow:0 18px 42px rgba(15,23,42,.08)}
+/* PHASE 4.6.1：深色色票刪除（已由 --ds-* 切換） */
+[data-tc6-page="timetable"] *{box-sizing:border-box}
+[data-tc6-page="timetable"],[data-tc6-page="timetable"]{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-anchor:none;-webkit-text-size-adjust:100%}
+html.tron-auth-ok [data-tc6-page="timetable"],html.dash-auth-ok [data-tc6-page="timetable"],html.tron-auth-pending [data-tc6-page="timetable"],body.auth-ok [data-tc6-page="timetable"],body.dash-auth-ok [data-tc6-page="timetable"],body.logged-in [data-tc6-page="timetable"]{visibility:visible!important}
+[data-tc6-page="timetable"] button,[data-tc6-page="timetable"] .button{min-height:44px;border:1px solid var(--line);border-radius:16px;background:var(--soft);color:var(--text);font-weight:950;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;white-space:nowrap}
+[data-tc6-page="timetable"] button.primary,[data-tc6-page="timetable"] .button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+[data-tc6-page="timetable"] button.danger{background:#fff;color:#dc2626;border-color:#fecaca}
+[data-tc6-page="timetable"] button:disabled{opacity:.62;cursor:not-allowed}
+[data-tc6-page="timetable"] input,[data-tc6-page="timetable"] select{min-height:44px;border:1px solid var(--line);border-radius:16px;background:var(--card)!important;color:var(--text)!important;font:inherit;padding:0 14px;min-width:0}
+[data-tc6-page="timetable"] .small{font-size:13px;color:var(--muted);line-height:1.45}
+[data-tc6-page="timetable"] .ok{color:var(--ok)!important;font-weight:950}
+[data-tc6-page="timetable"] .bad{color:var(--bad)!important;font-weight:950}
+[data-tc6-page="timetable"] header{position:sticky;top:0;z-index:30;background:rgba(246,248,252,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+@media(prefers-color-scheme:dark){[data-tc6-page="timetable"] header{background:rgba(20,22,29,.94)}}
+[data-tc6-page="timetable"] .top{max-width:1240px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+[data-tc6-page="timetable"] .brand{display:flex;align-items:center;gap:12px;min-width:0}
+[data-tc6-page="timetable"] .logo{width:44px;height:44px;border-radius:16px;background:#dfe8ff;color:#2563eb;display:grid;place-items:center;font-size:20px;font-weight:950}
+[data-tc6-page="timetable"] .brand-title{font-size:20px;font-weight:950;line-height:1.1;letter-spacing:-.03em}
+[data-tc6-page="timetable"] .brand-sub{font-size:13px;color:var(--muted);margin-top:3px}
+[data-tc6-page="timetable"] .top-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+[data-tc6-page="timetable"] .page{max-width:1240px;margin:0 auto;padding:22px 18px 80px}
+[data-tc6-page="timetable"] .panel{border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--shadow);padding:18px;min-height:70vh}
+[data-tc6-page="timetable"] .head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+[data-tc6-page="timetable"] .title h1{margin:0;font-size:30px;font-weight:950;letter-spacing:-.04em}
+[data-tc6-page="timetable"] .actions,[data-tc6-page="timetable"] .template-bar,[data-tc6-page="timetable"] .edit-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+[data-tc6-page="timetable"] .actions{justify-content:flex-end}
+[data-tc6-page="timetable"] .actions select{min-width:250px;max-width:420px}
+[data-tc6-page="timetable"] .template-bar{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:10px;margin:12px 0}
+[data-tc6-page="timetable"] .template-bar select{flex:1 1 260px}
+[data-tc6-page="timetable"] .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px;min-height:240px;background:var(--card)}
+[data-tc6-page="timetable"] .view-table{width:100%;min-width:860px;border-collapse:separate;border-spacing:0}
+[data-tc6-page="timetable"] .view-table th{position:sticky;top:0;background:var(--soft);color:var(--muted);font-size:13px;text-align:left;font-weight:950;padding:13px;z-index:1}
+[data-tc6-page="timetable"] .view-table td{padding:13px;border-top:1px solid var(--line);background:var(--card)}
+[data-tc6-page="timetable"] .view-table b{font-weight:950}
+[data-tc6-page="timetable"] .empty{border:1px dashed var(--line);border-radius:18px;background:var(--soft2);min-height:220px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
+[data-tc6-page="timetable"] .editor{display:none}
+[data-tc6-page="timetable"] .mode-edit .viewer{display:none}
+[data-tc6-page="timetable"] .mode-edit .editor{display:block}
+[data-tc6-page="timetable"] .edit-actions{margin:12px 0}
+[data-tc6-page="timetable"] .row{display:grid;grid-template-columns:112px 88px 88px minmax(180px,1.35fr) minmax(150px,1fr) minmax(150px,1fr) 140px 78px;gap:10px;align-items:center;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--soft)}
+[data-tc6-page="timetable"] .row input,[data-tc6-page="timetable"] .row select{width:100%;min-height:42px;border-radius:14px}
+[data-tc6-page="timetable"] .time{font-weight:950;color:var(--muted);text-align:center;white-space:nowrap;font-size:14px}
+[data-tc6-page="timetable"] .msg{min-height:22px;margin-top:10px;font-size:13px;color:var(--muted);font-weight:800}
+[data-tc6-page="timetable"] .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:999;background:#172033;color:#fff;border-radius:999px;padding:12px 16px;font-weight:950;box-shadow:0 18px 42px rgba(15,23,42,.25);transition:.18s}
+[data-tc6-page="timetable"] .toast.visible{opacity:1;transform:translateX(-50%)}
+[data-tc6-page="timetable"] .toast:empty,[data-tc6-page="timetable"] .toast.visible:empty{display:none!important}
+/* 隱藏課表頁面的點名彈出視窗與懸浮提醒按鈕 */
+[data-tc6-page="timetable"] #rollcallAlertV2,[data-tc6-page="timetable"] #rollcallAlertV2Fab,[data-tc6-page="timetable"] .rollcall-alert-v2-backdrop,[data-tc6-page="timetable"] .rollcall-alert-v2-fab,[data-tc6-page="timetable"] #rollcallAlert{
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+@media(max-width:820px){[data-tc6-page="timetable"] .top{padding:12px 10px}
+[data-tc6-page="timetable"] .brand-title{font-size:17px}
+[data-tc6-page="timetable"] .logo{width:42px;height:42px;border-radius:14px}
+[data-tc6-page="timetable"] .top-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+[data-tc6-page="timetable"] .top-actions>*{width:100%}
+[data-tc6-page="timetable"] .page{padding:14px 10px 80px}
+[data-tc6-page="timetable"] .panel{padding:12px;border-radius:20px}
+[data-tc6-page="timetable"] .head{display:grid;gap:10px}
+[data-tc6-page="timetable"] .title h1{font-size:28px}
+[data-tc6-page="timetable"] .actions,[data-tc6-page="timetable"] .template-bar,[data-tc6-page="timetable"] .edit-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+[data-tc6-page="timetable"] .actions select,[data-tc6-page="timetable"] .template-bar select{grid-column:1/-1;width:100%;min-width:0;max-width:none}
+[data-tc6-page="timetable"] .actions button,[data-tc6-page="timetable"] .template-bar button,[data-tc6-page="timetable"] .edit-actions button{width:100%;min-width:0;padding:0 10px}
+[data-tc6-page="timetable"] .row{grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+[data-tc6-page="timetable"] .course,[data-tc6-page="timetable"] .room,[data-tc6-page="timetable"] .teacher,[data-tc6-page="timetable"] .time,[data-tc6-page="timetable"] .del{grid-column:1/-1}
+[data-tc6-page="timetable"] .del{width:100%}
+[data-tc6-page="timetable"] .view-table{min-width:720px}}
+/* 手機版課表卡片美化：徹底移除課程名稱下方深藍色線條與左側厚藍條 */
+@media(max-width: 820px){[data-tc6-page="timetable"] .view-table tbody tr,[data-tc6-page="timetable"] .tt-stable-table tbody tr,[data-tc6-page="timetable"] .tt-table tbody tr,[data-tc6-page="timetable"] table.view-table tbody tr{
+      border: 1px solid var(--line, #e2e8f0) !important;
+      border-left: 1px solid var(--line, #e2e8f0) !important;
+      border-radius: 16px !important;
+      background: var(--card, #ffffff) !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+      padding: 14px 16px !important;
+    }
+@media (prefers-color-scheme: dark){[data-tc6-page="timetable"] .view-table tbody tr,[data-tc6-page="timetable"] .tt-stable-table tbody tr,[data-tc6-page="timetable"] .tt-table tbody tr,[data-tc6-page="timetable"] table.view-table tbody tr{
+        border-color: var(--line, #20242f) !important;
+        background: var(--card, #1b1e28) !important;
+      }}
+/* 課程名稱標題：移除下方深色/深藍色底線與分隔線 */
+[data-tc6-page="timetable"] .view-table td:last-child,[data-tc6-page="timetable"] .tt-stable-table td:nth-child(6),[data-tc6-page="timetable"] .tt-table td:nth-child(6),[data-tc6-page="timetable"] .view-table td.course,[data-tc6-page="timetable"] .tt-table td b{
+      border: none !important;
+      border-bottom: none !important;
+      border-top: none !important;
+      box-shadow: none !important;
+      padding-bottom: 2px !important;
+      margin-bottom: 2px !important;
+      font-size: 17px !important;
+      font-weight: 850 !important;
+      color: var(--text, #0f172a) !important;
+    }
+[data-tc6-page="timetable"] .view-table td,[data-tc6-page="timetable"] .tt-stable-table td,[data-tc6-page="timetable"] .tt-table td{
+      border-bottom: none !important;
+      border-top: none !important;
+    }}
+/* 電腦版課表 Header 正常顯示 */
+@media (min-width: 821px){[data-tc6-page="timetable"] header,[data-tc6-page="timetable"] .topbar,[data-tc6-page="timetable"] .app-header{
+      display: block !important;
+      visibility: visible !important;
+      height: auto !important;
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 50 !important;
+      background: rgba(246, 248, 252, 0.92) !important;
+      backdrop-filter: blur(16px) !important;
+      -webkit-backdrop-filter: blur(16px) !important;
+      border-bottom: 1px solid var(--line, #dbe3ef) !important;
+    }
+@media (prefers-color-scheme: dark){[data-tc6-page="timetable"] header,[data-tc6-page="timetable"] .topbar,[data-tc6-page="timetable"] .app-header{
+        background: rgba(20, 22, 29, 0.94) !important;
+        border-bottom-color: var(--line, #20242f) !important;
+      }}
+/* 電腦版嚴格隱藏所有手機版底部導覽列 */
+[data-tc6-page="timetable"] #mobileNav,[data-tc6-page="timetable"] .mobile-nav,[data-tc6-page="timetable"] .mobilebar,[data-tc6-page="timetable"] #mobileSheet,[data-tc6-page="timetable"] .mobile-sheet{
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      height: 0 !important;
+      overflow: hidden !important;
+    }
+[data-tc6-page="timetable"] .page{
+      max-width: 1280px !important;
+      padding: 22px 18px 80px !important;
+      margin: 0 auto !important;
+    }}
+@media (max-width:820px){[data-tc6-page="timetable"] .top-actions{display:flex!important;grid-template-columns:none!important;justify-content:flex-end!important;flex-wrap:nowrap!important}
+[data-tc6-page="timetable"] .top-actions > *:not(#backDashboard){display:none!important}
+[data-tc6-page="timetable"] #backDashboard{display:inline-flex!important;width:auto!important;min-height:36px!important;padding:0 14px!important;font-size:13px!important;font-weight:800!important}
+[data-tc6-page="timetable"] #ttPanelBackDashboard,[data-tc6-page="timetable"] #changePasswordBtn,[data-tc6-page="timetable"] #passkeyRegisterBtn,[data-tc6-page="timetable"] #logoutBtn,[data-tc6-page="timetable"] #meLink{display:none!important}
+[data-tc6-page="timetable"] .actions a[href="/admin"],[data-tc6-page="timetable"] .actions a[href^="/admin?"]{display:none!important}}
+[data-tc6-page="timetable"] #ttPanelBackDashboard{display:none!important}
+/* Weekly timetable grid — matches dashboard tokens, readable type. */
+[data-tc6-page="timetable"] .tt-poster-wrap{
+  background:var(--soft,#eef3fb);
+  border:1px solid var(--line,#dbe3ef);
+  border-radius:28px;
+  padding:26px 20px 28px;
+  overflow:auto;
+}
+[data-tc6-page="timetable"] .tt-poster-title{
+  margin:0 0 16px;
+  text-align:center;
+  font-size:32px;
+  font-weight:850;
+  letter-spacing:.04em;
+  color:var(--text,#172033);
+}
+[data-tc6-page="timetable"] .tt-poster{
+  display:grid;
+  min-width:680px;
+  min-height:680px;
+  gap:10px;
+  grid-template-rows:48px repeat(10,minmax(68px,1fr));
+}
+[data-tc6-page="timetable"] .tt-poster-corner{min-height:1px}
+[data-tc6-page="timetable"] .tt-poster-day{
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  padding-bottom:6px;
+  font-size:16px;
+  font-weight:850;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--text,#172033);
+}
+[data-tc6-page="timetable"] .tt-poster-period{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  background:var(--muted,#64748b);
+  color:#fff;
+  border-radius:16px;
+  padding:8px 6px;
+  min-height:68px;
+}
+[data-tc6-page="timetable"] .tt-poster-period .n{
+  font-size:22px;
+  font-weight:900;
+  line-height:1;
+  color:#fff;
+}
+[data-tc6-page="timetable"] .tt-poster-period .t{
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:0;
+  opacity:1;
+  white-space:nowrap;
+  color:#fff;
+}
+[data-tc6-page="timetable"] .tt-poster-empty,[data-tc6-page="timetable"] .tt-poster-course{
+  background:var(--card,#fff);
+  border-radius:16px;
+  min-height:68px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+  border:1px solid var(--line2,#e7ebf1);
+}
+[data-tc6-page="timetable"] .tt-poster-course{
+  appearance:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:10px 12px;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  cursor:pointer;
+  color:var(--text,#172033);
+  text-align:center;
+  overflow:hidden;
+}
+[data-tc6-page="timetable"] .tt-poster-course:hover{
+  border-color:var(--primary,#2563eb);
+  box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+[data-tc6-page="timetable"] .tt-poster-name{
+  writing-mode:horizontal-tb;
+  text-orientation:mixed;
+  font-family:inherit;
+  font-size:17px;
+  font-weight:850;
+  letter-spacing:.01em;
+  line-height:1.35;
+  color:var(--text,#172033);
+}
+[data-tc6-page="timetable"] .tt-poster .tt-poster-name{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  max-width:100%;
+}
+[data-tc6-page="timetable"] .tt-poster-meta{
+  position:static;
+  right:auto;
+  top:auto;
+  transform:none;
+  writing-mode:horizontal-tb;
+  max-height:none;
+  overflow:hidden;
+  font-size:13px;
+  font-weight:750;
+  letter-spacing:0;
+  line-height:1.3;
+  color:var(--muted,#64748b);
+  pointer-events:none;
+}
+[data-tc6-page="timetable"] .tt-poster .tt-poster-meta{
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  max-width:100%;
+}
+[data-tc6-page="timetable"] .tt-poster-empty-msg{
+  border:1px dashed var(--line,#dbe3ef);
+  border-radius:18px;
+  min-height:220px;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  color:var(--muted,#64748b);
+  background:var(--soft2,#f8fafc);
+  padding:20px;
+  font-size:16px;
+}
+[data-tc6-page="timetable"] .tt-mobile-week{display:none}
+@media(max-width:820px){[data-tc6-page="timetable"] #pageSub,[data-tc6-page="timetable"] .tt-stable-sub,[data-tc6-page="timetable"] .tt-poster-title{display:none!important}
+[data-tc6-page="timetable"] #pageTitle,[data-tc6-page="timetable"] .tt-stable-title h2{font-size:22px!important;letter-spacing:-.02em}
+[data-tc6-page="timetable"] .tt-poster-wrap{
+    background:transparent;
+    border:0;
+    border-radius:0;
+    padding:0;
+    overflow:visible;
+  }
+[data-tc6-page="timetable"] .tt-poster{display:none!important}
+[data-tc6-page="timetable"] .tt-mobile-week{display:block}
+[data-tc6-page="timetable"] .tt-mobile-days{
+    display:grid;
+    gap:8px;
+    margin:0 0 14px;
+    position:sticky;
+    top:0;
+    z-index:8;
+    padding:4px 0 12px;
+    background:var(--card,#fff);
+  }
+[data-tc6-page="timetable"] .tt-mobile-day{
+    appearance:none;
+    min-height:46px;
+    border-radius:14px;
+    border:1.5px solid rgba(148,163,184,.38);
+    background:transparent;
+    color:var(--muted,#64748b);
+    font-size:16px;
+    font-weight:750;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    padding:0 6px;
+    cursor:pointer;
+  }
+[data-tc6-page="timetable"] .tt-mobile-day .now{
+    font-size:10px;
+    font-weight:900;
+    letter-spacing:.04em;
+    padding:2px 5px;
+    border-radius:999px;
+    background:rgba(37,99,235,.14);
+    color:var(--primary,#2563eb);
+  }
+[data-tc6-page="timetable"] .tt-mobile-day.is-today:not(.is-active){
+    color:var(--text,#172033);
+    border-color:rgba(37,99,235,.4);
+  }
+[data-tc6-page="timetable"] .tt-mobile-day.is-active{
+    background:var(--primary,#2563eb);
+    border-color:var(--primary,#2563eb);
+    color:#fff;
+    font-weight:900;
+    box-shadow:0 8px 18px rgba(37,99,235,.38);
+  }
+[data-tc6-page="timetable"] .tt-mobile-day.is-active .now{
+    background:rgba(255,255,255,.22);
+    color:#fff;
+  }
+[data-tc6-page="timetable"] .tt-mobile-panel{display:none}
+[data-tc6-page="timetable"] .tt-mobile-panel.is-active{display:block}
+[data-tc6-page="timetable"] .tt-mobile-slot{
+    display:grid;
+    grid-template-columns:78px minmax(0,1fr);
+    gap:10px;
+    margin:0 0 10px;
+    align-items:stretch;
+  }
+[data-tc6-page="timetable"] .tt-mobile-period{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    background:#64748b;
+    color:#fff;
+    border-radius:16px;
+    padding:10px 4px;
+    min-height:76px;
+    text-align:center;
+  }
+[data-tc6-page="timetable"] .tt-mobile-period .n{
+    font-size:20px;
+    font-weight:900;
+    line-height:1.1;
+    color:#fff;
+  }
+[data-tc6-page="timetable"] .tt-mobile-period .t{
+    font-size:11px;
+    font-weight:750;
+    line-height:1.25;
+    letter-spacing:0;
+    white-space:normal;
+    color:#fff;
+    opacity:.95;
+  }
+[data-tc6-page="timetable"] .tt-mobile-course.tt-poster-course{
+    align-items:flex-start;
+    justify-content:center;
+    text-align:left;
+    gap:6px;
+    padding:14px 16px;
+    min-height:76px;
+    border-radius:18px;
+    overflow:visible;
+    box-shadow:0 8px 22px rgba(15,23,42,.08);
+  }
+[data-tc6-page="timetable"] .tt-mobile-course .tt-poster-name{
+    display:block;
+    -webkit-line-clamp:unset;
+    overflow:visible;
+    font-size:18px;
+    font-weight:850;
+    line-height:1.45;
+    letter-spacing:.01em;
+    word-break:break-word;
+    overflow-wrap:anywhere;
+    max-width:100%;
+  }
+[data-tc6-page="timetable"] .tt-mobile-course .tt-poster-meta{
+    display:block;
+    font-size:14px;
+    font-weight:750;
+    line-height:1.35;
+    white-space:normal;
+    overflow:visible;
+    color:var(--muted,#64748b);
+  }
+[data-tc6-page="timetable"] .tt-mobile-empty{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:48px;
+    border-radius:16px;
+    border:1px dashed var(--line,#dbe3ef);
+    background:transparent;
+    color:var(--muted,#64748b);
+    font-size:13px;
+    font-weight:750;
+  }
+[data-tc6-page="timetable"] .tt-mobile-slot.is-empty{
+    opacity:.72;
+  }
+[data-tc6-page="timetable"] .tt-mobile-slot.is-empty .tt-mobile-period{
+    min-height:48px;
+    padding:8px 4px;
+  }
+[data-tc6-page="timetable"] .tt-mobile-slot.is-empty .tt-mobile-period .n{font-size:16px}
+[data-tc6-page="timetable"] .tt-mobile-empty-day{
+    border:1px dashed var(--line,#dbe3ef);
+    border-radius:18px;
+    min-height:140px;
+    display:grid;
+    place-items:center;
+    color:var(--muted,#64748b);
+    font-size:16px;
+    font-weight:750;
+    padding:20px;
+  }
+@media(prefers-color-scheme:dark){[data-tc6-page="timetable"] .tt-mobile-days{background:var(--card,#1b1e28)}
+[data-tc6-page="timetable"] .tt-mobile-day:not(.is-active){background:transparent;border-color:#2b3040;color:#9aa1b2}
+[data-tc6-page="timetable"] .tt-mobile-day.is-active{background:#5349df;border-color:#7c72f0;color:#fff}
+[data-tc6-page="timetable"] .tt-mobile-period{background:#20242f}
+[data-tc6-page="timetable"] .tt-mobile-course.tt-poster-course{box-shadow:0 10px 24px rgba(0,0,0,.28)}}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-days{background:var(--card,#1b1e28)}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-day:not(.is-active){background:transparent;border-color:#2b3040;color:#9aa1b2}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-day.is-active{background:#5349df;border-color:#7c72f0;color:#fff}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-period{background:#20242f}}
+@media(prefers-color-scheme:dark){[data-tc6-page="timetable"] .tt-poster-period{background:#20242f;color:#eceef5}
+[data-tc6-page="timetable"] .tt-poster-period .n,[data-tc6-page="timetable"] .tt-poster-period .t{color:#eceef5}
+[data-tc6-page="timetable"] .tt-poster-empty,[data-tc6-page="timetable"] .tt-poster-course{
+    background:var(--card,#1b1e28);
+    border-color:var(--line,#20242f);
+  }}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period{background:#20242f}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period .n,html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period .t{color:#eceef5}
+/* TT_MOBILE_CHROME_V1 */
+@media (max-width:820px){[data-tc6-page="timetable"] .panel > .head,[data-tc6-page="timetable"] .tt-stable-head{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    align-items:center !important;
+    justify-content:stretch !important;
+    text-align:left !important;
+    gap:10px 8px !important;
+  }
+[data-tc6-page="timetable"] .panel > .head .title,[data-tc6-page="timetable"] .tt-stable-title{
+    grid-column:1;
+    grid-row:1;
+    width:auto !important;
+    text-align:left !important;
+    min-width:0;
+  }
+[data-tc6-page="timetable"] .panel > .head .title h1,[data-tc6-page="timetable"] .tt-stable-title h2,[data-tc6-page="timetable"] #pageTitle{
+    text-align:left !important;
+    margin:0 !important;
+    font-size:24px !important;
+    font-weight:900 !important;
+    letter-spacing:-.03em;
+  }
+[data-tc6-page="timetable"] .panel > .head .actions,[data-tc6-page="timetable"] .tt-stable-actions{
+    display:contents !important;
+  }
+[data-tc6-page="timetable"] .panel > .head .actions select,[data-tc6-page="timetable"] .tt-stable-actions select{
+    grid-column:2;
+    grid-row:1;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    margin:0 !important;
+    justify-self:stretch;
+    text-align:center;
+    font-weight:800;
+  }
+[data-tc6-page="timetable"] .panel > .head .actions #reloadBtn,[data-tc6-page="timetable"] .tt-stable-actions #ttStableReload{
+    grid-column:1;
+    grid-row:2;
+    width:100% !important;
+    min-width:0 !important;
+  }
+[data-tc6-page="timetable"] .panel > .head .actions #editBtn,[data-tc6-page="timetable"] .tt-stable-actions #ttStableEdit{
+    grid-column:2;
+    grid-row:2;
+    width:100% !important;
+    min-width:0 !important;
+  }
+[data-tc6-page="timetable"] .panel > .head .actions button,[data-tc6-page="timetable"] .tt-stable-actions button{
+    width:100% !important;
+    min-width:0 !important;
+    flex:none !important;
+  }
+[data-tc6-page="timetable"] button.tt-mobile-day,[data-tc6-page="timetable"] .tt-mobile-day{
+    -webkit-appearance:none !important;
+    appearance:none !important;
+    background:#6b7280 !important;
+    border:0 !important;
+    color:#f3f4f6 !important;
+    box-shadow:none !important;
+    font-weight:800 !important;
+    opacity:1 !important;
+  }
+[data-tc6-page="timetable"] button.tt-mobile-day.is-today:not(.is-active),[data-tc6-page="timetable"] .tt-mobile-day.is-today:not(.is-active){
+    background:#6b7280 !important;
+    color:#f3f4f6 !important;
+  }
+[data-tc6-page="timetable"] button.tt-mobile-day.is-active,[data-tc6-page="timetable"] .tt-mobile-day.is-active{
+    background:#2563eb !important;
+    border:0 !important;
+    color:#fff !important;
+    font-weight:900 !important;
+    box-shadow:0 8px 18px rgba(37,99,235,.42) !important;
+  }
+[data-tc6-page="timetable"] button.tt-mobile-day.is-active .now,[data-tc6-page="timetable"] .tt-mobile-day.is-active .now{
+    background:rgba(255,255,255,.22) !important;
+    color:#fff !important;
+  }
+html[data-theme="dark"] [data-tc6-page="timetable"] button.tt-mobile-day:not(.is-active),html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-day:not(.is-active){
+    background:#4b5563 !important;
+    color:#e5e7eb !important;
+    border:0 !important;
+  }
+html[data-theme="dark"] [data-tc6-page="timetable"] button.tt-mobile-day.is-active,html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-day.is-active{
+    background:#2563eb !important;
+    color:#fff !important;
+    border:0 !important;
+  }
+html[data-theme="light"] [data-tc6-page="timetable"] button.tt-mobile-day:not(.is-active),html[data-theme="light"] [data-tc6-page="timetable"] .tt-mobile-day:not(.is-active){
+    background:#d1d5db !important;
+    color:#374151 !important;
+  }
+html[data-theme="light"] [data-tc6-page="timetable"] button.tt-mobile-day.is-active,html[data-theme="light"] [data-tc6-page="timetable"] .tt-mobile-day.is-active{
+    background:#2563eb !important;
+    color:#fff !important;
+  }}
+[data-tc6-page="timetable"] .sync-bar{border:1px solid var(--line);border-radius:18px;background:var(--soft);padding:12px 14px;margin:0 0 14px}
+[data-tc6-page="timetable"] .sync-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+[data-tc6-page="timetable"] .sync-info{min-width:0;flex:1 1 320px}
+[data-tc6-page="timetable"] .sync-title{font-weight:950;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+[data-tc6-page="timetable"] .sync-badge{font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px;background:#e2e8f0;color:#475569}
+[data-tc6-page="timetable"] .sync-badge.on{background:#dcfce7;color:#15803d}
+[data-tc6-page="timetable"] .sync-badge.err{background:#fee2e2;color:#b91c1c}
+[data-tc6-page="timetable"] .sync-detail{font-size:13px;color:var(--muted);margin-top:4px;font-weight:700;word-break:break-word}
+[data-tc6-page="timetable"] .sync-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+[data-tc6-page="timetable"] .sync-toggle{display:flex;align-items:center;gap:7px;font-weight:900;font-size:14px;cursor:pointer;white-space:nowrap}
+[data-tc6-page="timetable"] .sync-toggle input{width:18px;height:18px;cursor:pointer}
+[data-tc6-page="timetable"] .sync-bar.busy{opacity:.6;pointer-events:none}
+/* SYNC_TARGET_VISIBLE_V1 目標不是自己時，按鈕轉為警示色，避免誤觸同步到別人 */
+[data-tc6-page="timetable"] #ttSyncNowBtn.other-account{border-color:#f59e0b;background:#fffbeb;color:#b45309;font-weight:800}
+[data-tc6-page="timetable"] #ttSyncNowBtn.other-account::before{content:"⚠ "}
+@media(max-width:820px){[data-tc6-page="timetable"] .sync-row{display:grid}
+[data-tc6-page="timetable"] .sync-actions{display:grid;grid-template-columns:auto 1fr;gap:8px}
+[data-tc6-page="timetable"] .sync-actions button{width:100%}}
+@media(prefers-color-scheme:dark){[data-tc6-page="timetable"] .sync-badge{background:#1e293b;color:#9aa1b2}
+[data-tc6-page="timetable"] .sync-badge.on{background:#14532d;color:#86efac}
+[data-tc6-page="timetable"] .sync-badge.err{background:#7f1d1d;color:#fca5a5}
+[data-tc6-page="timetable"] #ttSyncNowBtn.other-account{border-color:#b45309;background:#422006;color:#fbbf24}}
+/* 頁首原本 max-width:1240px 置中，寬螢幕下左右留白過多。
+     改為貼齊視窗兩側，只保留舒適的內距。內容區 .page 維持置中，
+     因為表格若拉到超寬反而不易閱讀。 */
+[data-tc6-page="timetable"] header .top{
+    max-width:none;
+    width:100%;
+    padding-left:clamp(16px, 3vw, 40px);
+    padding-right:clamp(16px, 3vw, 40px);
+  }
+@media(max-width:820px){[data-tc6-page="timetable"] header .top{
+      padding-left:12px;
+      padding-right:12px;
+    }}
+/* 手機鏡頭／瀏海安全區：viewport-fit=cover 讓頁面延伸到系統列底下，
+     用透明邊框把頂欄內容推回安全區（無劉海裝置 env()=0，外觀完全不變）。
+     課表頁 sticky 的全寬元素是 header（背景在 header 上），邊框加在 header。 */
+[data-tc6-page="timetable"] header{
+    border-top:env(safe-area-inset-top,0px) solid transparent;
+    border-left:env(safe-area-inset-left,0px) solid transparent;
+    border-right:env(safe-area-inset-right,0px) solid transparent;
+  }
+[data-tc6-page="timetable"] .tt-course-history-link{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:0;
+    background:transparent;
+    color:var(--primary,#2563eb);
+    font:inherit;
+    font-weight:950;
+    padding:0;
+    min-height:0;
+    border-radius:0;
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+[data-tc6-page="timetable"] .tt-course-history-link:hover{filter:brightness(.9)}
+[data-tc6-page="timetable"] .tt-course-history-link::after{content:'點名紀錄';font-size:11px;font-weight:900;color:var(--muted,#64748b);text-decoration:none;border:1px solid var(--line,#dbe3ef);border-radius:999px;padding:2px 6px;background:var(--soft,#eef3fb)}
+[data-tc6-page="timetable"] .tt-history-modal-backdrop{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.42);padding:18px;backdrop-filter:blur(4px)}
+[data-tc6-page="timetable"] .tt-history-modal-backdrop.visible{display:flex}
+[data-tc6-page="timetable"] .tt-history-modal{width:min(720px,100%);max-height:min(82vh,720px);overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#dbe3ef);border-radius:24px;box-shadow:0 24px 80px rgba(15,23,42,.28);padding:18px;color:var(--text,#0f172a)}
+[data-tc6-page="timetable"] .tt-history-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+[data-tc6-page="timetable"] .tt-history-modal h2{margin:0;font-size:22px;font-weight:950;letter-spacing:-.02em}
+[data-tc6-page="timetable"] .tt-history-close{min-height:38px;border-radius:999px;border:1px solid var(--line,#dbe3ef);background:var(--soft,#eef3fb);color:var(--text,#0f172a);font-weight:950;padding:0 12px;cursor:pointer}
+[data-tc6-page="timetable"] .tt-history-meta{font-size:13px;color:var(--muted,#64748b);line-height:1.5;margin-top:4px}
+[data-tc6-page="timetable"] .tt-history-list{display:grid;gap:10px;margin-top:12px}
+[data-tc6-page="timetable"] .tt-history-item{border:1px solid var(--line,#dbe3ef);border-radius:16px;background:var(--soft2,#f8fafc);padding:12px}
+[data-tc6-page="timetable"] .tt-history-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-weight:950}
+[data-tc6-page="timetable"] .tt-history-pill{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:950;background:var(--soft,#eef3fb);color:var(--muted,#64748b);white-space:nowrap}
+[data-tc6-page="timetable"] .tt-history-pill.ok{background:#dcfce7;color:#166534}
+[data-tc6-page="timetable"] .tt-history-pill.bad{background:#fee2e2;color:#991b1b}
+[data-tc6-page="timetable"] .tt-history-detail{font-size:13px;color:var(--muted,#64748b);line-height:1.55;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+[data-tc6-page="timetable"] .tt-history-empty{border:1px dashed var(--line,#dbe3ef);border-radius:16px;background:var(--soft2,#f8fafc);padding:16px;text-align:center;color:var(--muted,#64748b);line-height:1.55}
+[data-tc6-page="timetable"] .tt-history-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+[data-tc6-page="timetable"] .tt-history-actions a,[data-tc6-page="timetable"] .tt-history-actions button{min-height:40px;border-radius:14px;border:1px solid var(--line,#dbe3ef);background:var(--soft,#eef3fb);color:var(--text,#0f172a);font-weight:950;padding:0 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+@media(max-width:760px){[data-tc6-page="timetable"] .tt-course-history-link{display:inline;line-height:1.45}
+[data-tc6-page="timetable"] .tt-course-history-link::after{display:inline-flex;margin-left:6px}
+[data-tc6-page="timetable"] .tt-history-modal-backdrop{align-items:flex-end;padding:10px 10px max(10px,env(safe-area-inset-bottom))}
+[data-tc6-page="timetable"] .tt-history-modal{border-radius:24px 24px 18px 18px;max-height:86vh;padding:16px}
+[data-tc6-page="timetable"] .tt-history-modal h2{font-size:20px}
+[data-tc6-page="timetable"] .tt-history-actions{display:grid;grid-template-columns:1fr}
+[data-tc6-page="timetable"] .tt-history-actions a,[data-tc6-page="timetable"] .tt-history-actions button{width:100%}}
+/* DARK_MIRROR_V1: 自動鏡像 prefers-color-scheme:dark → html[data-theme="dark"]；手動深色與系統深色同調色盤 */
+/* PHASE 4.6.1：原本這裡是 8 條深色 !important 硬寫值，已由 --ds-* 取代 */
+html[data-theme="dark"] [data-tc6-page="timetable"] header{background:rgba(20,22,29,.94) !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .view-table tbody tr,html[data-theme="dark"] [data-tc6-page="timetable"] .tt-stable-table tbody tr,html[data-theme="dark"] [data-tc6-page="timetable"] .tt-table tbody tr,html[data-theme="dark"] [data-tc6-page="timetable"] table.view-table tbody tr{border-color: var(--line, #20242f) !important;background: var(--card, #1b1e28) !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] header,html[data-theme="dark"] [data-tc6-page="timetable"] .topbar,html[data-theme="dark"] [data-tc6-page="timetable"] .app-header{background: rgba(20, 22, 29, 0.94) !important;border-bottom-color: var(--line, #20242f) !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-days{background:var(--card,#1b1e28) !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-day:not(.is-active){background:transparent !important;border-color:#2b3040 !important;color:#9aa1b2 !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-day.is-active{background:#5349df !important;border-color:#7c72f0 !important;color:#fff !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-period{background:#20242f !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-mobile-course.tt-poster-course{box-shadow:0 10px 24px rgba(0,0,0,.28) !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period{background:#20242f !important;color:#eceef5 !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period .n,html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period .t{color:#eceef5 !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-empty,html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-course{background:var(--card,#1b1e28) !important;border-color:var(--line,#20242f) !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .sync-badge{background:#1e293b !important;color:#9aa1b2 !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .sync-badge.on{background:#14532d !important;color:#86efac !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] .sync-badge.err{background:#7f1d1d !important;color:#fca5a5 !important;}
+html[data-theme="dark"] [data-tc6-page="timetable"] #ttSyncNowBtn.other-account{border-color:#b45309 !important;background:#422006 !important;color:#fbbf24 !important;}
+/* Prevent content showing through a sticky header while scrolling. */
+[data-tc6-page="timetable"] header{background:#f6f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-theme="dark"] [data-tc6-page="timetable"] header,html.dark-mode [data-tc6-page="timetable"] header{background:#14161d!important}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) [data-tc6-page="timetable"] header{background:#14161d!important}}
+/* NAV_BOTTOM_CLEARANCE_V2：比照總覽(dashboard.html)的做法，直接在頁面自己的
+     <style> 裡寫死 main 的底部留白，不依賴 mobile-nav.js 動態注入的 <style>
+     （該注入在部分環境可能因 CSP nonce 等因素失效），確保底部導覽列不擋內容。 */
+@media(max-width:820px){[data-tc6-page="timetable"] .timetable-main{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}}
+[data-tc6-page="timetable"] #weekBanner,[data-tc6-page="timetable"] #weekDays,[data-tc6-page="timetable"] #weekAgenda,[data-tc6-page="timetable"] #weekMore,[data-tc6-page="timetable"] #fileTools{display:none!important}
+@media(max-width:820px){[data-tc6-page="timetable"],[data-tc6-page="timetable"] .timetable-main.page,[data-tc6-page="timetable"] #panel{--ink:var(--ds-text);--sub:var(--ds-muted);--paper:var(--ds-paper);--wash:var(--ds-layer);--accent:var(--ds-brand);--edge:var(--ds-line);background-color:var(--bg)!important;color:var(--ink)!important}
+/* PHASE 4.6.1：深色手機色票刪除（--ds-* 已處理） */
+[data-tc6-page="timetable"] .timetable-main.page{padding:14px 18px calc(130px + env(safe-area-inset-bottom))!important}
+[data-tc6-page="timetable"] #panel,[data-tc6-page="timetable"] #panel .head,[data-tc6-page="timetable"] #panel .title,[data-tc6-page="timetable"] #viewer{padding:0!important;margin:0!important;background-color:var(--ds-paper)!important;border:0!important;box-shadow:none!important;overflow:visible!important;width:100%!important}
+[data-tc6-page="timetable"] #panel .head,[data-tc6-page="timetable"] #panel .title{display:block!important}
+[data-tc6-page="timetable"] #pageTitle,[data-tc6-page="timetable"] #pageSub,[data-tc6-page="timetable"] #viewer .tt-poster-wrap,[data-tc6-page="timetable"] #viewer .tt-poster-empty-msg,[data-tc6-page="timetable"] #msg:empty,[data-tc6-page="timetable"] #panel>#ttSyncBar,[data-tc6-page="timetable"] #panel .head .actions :is(#reloadBtn,[data-tc6-page="timetable"] #wallpaperBtn),[data-tc6-page="timetable"] #panel.mode-edit .head .actions,[data-tc6-page="timetable"] #panel:not(.filesOpen) .template-bar{display:none!important}
+[data-tc6-page="timetable"] #panel #weekBanner{display:flex!important;flex-direction:column;gap:6px;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:linear-gradient(115deg,#172854,#334886)!important;padding:22px 16px;color:white!important}
+[data-tc6-page="timetable"] #weekHeadline{font-size:24px;font-weight:750;color:white!important}
+[data-tc6-page="timetable"] #weekCaption{font-size:14px;color:#d7e6ff!important;max-width:54%;overflow-wrap:anywhere}
+[data-tc6-page="timetable"] #weekBanner svg{position:absolute;right:0;bottom:0;width:47%;max-width:190px;z-index:-1}
+[data-tc6-page="timetable"] #panel:not(.mode-edit) .head .actions{display:grid!important;grid-template-columns:minmax(0,1fr) auto 44px!important;gap:10px!important;margin:14px 0!important;width:100%!important}
+[data-tc6-page="timetable"] #panel .actions>*{width:100%!important;min-width:0!important;height:44px!important;border:none!important;box-shadow:none!important;border-radius:12px!important;background:var(--wash)!important;color:var(--ink)!important;padding:0 10px!important;font-size:15px!important}
+[data-tc6-page="timetable"] #panel .actions #editBtn{grid-area:1/2;background:none!important;color:var(--accent)!important;padding:0!important}
+[data-tc6-page="timetable"] #panel .actions #weekMore{display:block!important;grid-area:1/3}
+[data-tc6-page="timetable"] #panel .actions #wallpaperBtn{grid-column:2/4}
+[data-tc6-page="timetable"] #weekAgenda,[data-tc6-page="timetable"] #panel.mode-edit #fileTools{display:block!important}
+[data-tc6-page="timetable"] .dayHeading{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:750;margin:20px 0 6px}
+[data-tc6-page="timetable"] #weekAgenda small,[data-tc6-page="timetable"] .dayOff{font-size:13px;font-weight:450;color:var(--sub)!important;display:block}
+[data-tc6-page="timetable"] #weekAgenda .lesson{display:grid!important;grid-template-columns:64px minmax(0,1fr) 10px!important;align-items:start!important;gap:6px;width:100%!important;text-align:left!important;position:relative;border:0!important;box-shadow:none!important;background:none!important;color:var(--ink)!important;padding:16px 0!important;white-space:normal!important;line-height:1.5!important}
+[data-tc6-page="timetable"] .lesson:after{content:"";height:7px;width:7px;border:solid var(--sub);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);align-self:center}
+[data-tc6-page="timetable"] .lessonBody{position:relative;padding-left:16px;font-size:17px;overflow-wrap:anywhere}
+[data-tc6-page="timetable"] .lessonTime{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+[data-tc6-page="timetable"] #weekAgenda .lesson small{margin-top:4px}
+[data-tc6-page="timetable"] .lessonBody:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sub);position:absolute;left:-4px;top:8px}
+[data-tc6-page="timetable"] .lesson:not(:last-child):before{content:"";position:absolute;left:70px;top:39px;bottom:-18px;width:1px;background:var(--edge)}
+[data-tc6-page="timetable"] #weekAgenda .focusLesson :is(.lessonTime,[data-tc6-page="timetable"] strong,[data-tc6-page="timetable"] em){color:var(--accent)!important}
+[data-tc6-page="timetable"] .focusLesson em{font-style:normal;font-weight:700;margin-left:8px}
+[data-tc6-page="timetable"] .focusLesson .lessonBody:before{background:var(--accent);box-shadow:0 0 0 4px var(--wash)}
+[data-tc6-page="timetable"] #panel.mode-edit #fileTools{margin:14px 0;background:none!important;color:var(--accent)!important;box-shadow:none!important;border:none!important}
+[data-tc6-page="timetable"] #panel .edit-actions,[data-tc6-page="timetable"] #panel.filesOpen .template-bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+[data-tc6-page="timetable"] #panel #templateSelect{grid-column:1/-1}
+[data-tc6-page="timetable"] #panel #editor :is(button,[data-tc6-page="timetable"] input,[data-tc6-page="timetable"] select){min-height:44px!important;min-width:0!important;font-size:16px!important;width:100%!important;box-shadow:none!important}
+[data-tc6-page="timetable"] #panel #editor #saveBtn{background:#4f46e5!important;color:white!important}}
+[data-tc6-page="timetable"] .fieldName{display:none}
+@media(max-width:820px){[data-tc6-page="timetable"] #panel .head .actions #accountSelect{grid-area:1/1!important;max-width:100%!important;font-size:16px!important}
+[data-tc6-page="timetable"] #panel .head .actions #reloadBtn{grid-area:2/1!important}
+[data-tc6-page="timetable"] #panel .head .actions #wallpaperBtn{grid-area:2/2/3/4!important}
+[data-tc6-page="timetable"] #panel .head .actions #editBtn{grid-area:1/2!important}
+[data-tc6-page="timetable"] #panel .head .actions #weekMore{grid-area:1/3!important}
+[data-tc6-page="timetable"] header .top .brand-title{line-height:1.3!important;font-size:14px!important;font-weight:700!important}
+[data-tc6-page="timetable"] header .top .logo{background:#4f46e5!important;color:white!important}
+[data-tc6-page="timetable"] header .top #backDashboard{background:none!important;box-shadow:none!important;border:none!important;color:var(--accent)!important}
+[data-tc6-page="timetable"] #weekAgenda .lesson strong{font-weight:650!important}
+[data-tc6-page="timetable"] #panel #rows .row{display:grid!important;grid-template-columns:1.4fr 1fr 1fr!important;gap:7px!important;padding:14px 0!important;background:none!important;border:0!important;border-radius:0!important;border-top:1px solid var(--edge)!important;box-shadow:none!important}
+[data-tc6-page="timetable"] #panel #rows .row>*{grid-column:auto!important;min-width:0!important}
+[data-tc6-page="timetable"] #panel #rows .row .fieldName{display:block;font-size:13px;color:var(--sub)}
+[data-tc6-page="timetable"] #panel #rows .row :is(.course,[data-tc6-page="timetable"] .room,[data-tc6-page="timetable"] .teacher){grid-column:1/-1!important}
+[data-tc6-page="timetable"] #panel #rows .row .time{grid-column:1/3!important;align-self:center;text-align:left!important}
+[data-tc6-page="timetable"] #panel #rows .row .del{border:none!important;background:none!important;font-size:14px!important}
+[data-tc6-page="timetable"] #panel #rows .row :is(input,[data-tc6-page="timetable"] select){padding:0 8px!important;background:var(--wash)!important;border:none!important;color:var(--ink)!important;border-radius:10px!important}
+[data-tc6-page="timetable"] #panel #editor .edit-actions button{background:var(--wash)!important;color:var(--ink)!important;font-weight:600!important;border:0!important}
+[data-tc6-page="timetable"] #panel #editor .edit-actions #saveBtn{color:white!important;background:#4f46e5!important}
+[data-tc6-page="timetable"] #panel #editor .edit-actions #backViewBtn{background:none!important;color:var(--accent)!important;grid-column:1/-1}
+[data-tc6-page="timetable"] #panel:not(.filesOpen) #reloadEditBtn{display:none!important}
+[data-tc6-page="timetable"] #panel.filesOpen #editor .edit-actions #backViewBtn{grid-column:auto}
+[data-tc6-page="timetable"] #panel #editor #fileTools{color:var(--accent)!important;font-size:14px!important;font-weight:600!important}}
+@media(max-width:820px){[data-tc6-page="timetable"] #mobileNavFinalV2 button[data-go$="#timetable"]{background:var(--wash)!important;color:var(--accent)!important}
+[data-tc6-page="timetable"] #weekAgenda .lessonTime{font-size:15px}
+[data-tc6-page="timetable"] #weekAgenda .lesson small{line-height:1.5}
+[data-tc6-page="timetable"] #panel #editor #rows .row :is(.time,[data-tc6-page="timetable"] .del){font-weight:600!important}
+[data-tc6-page="timetable"] #panel #editor .edit-actions button{padding:0 5px!important}
+[data-tc6-page="timetable"] #panel #editor .template-bar button{font-size:14px!important;padding:0 4px!important}}
+[data-tc6-page="timetable"] #agendaDay{display:none!important}
+@media(max-width:820px){[data-tc6-page="timetable"] #panel:not(.mode-edit) #weekBanner{padding:20px;gap:9px}
+[data-tc6-page="timetable"] #nextLabel{font-size:14px;color:#dbe7ff;line-height:1.5;font-weight:600}
+[data-tc6-page="timetable"] #nextLabel:empty,[data-tc6-page="timetable"] #weekCaption:empty{display:none}
+[data-tc6-page="timetable"] #panel #weekHeadline{font-size:clamp(22px,6vw,27px);line-height:1.35;overflow-wrap:anywhere;max-width:79%}
+[data-tc6-page="timetable"] #panel #weekCaption{font-size:18px;font-weight:650;color:#fff!important;max-width:68%;line-height:1.45}
+[data-tc6-page="timetable"] #weekBanner svg{width:34%;max-width:145px}
+[data-tc6-page="timetable"] #panel:not(.mode-edit) .head .actions{grid-template-columns:minmax(0,1fr) auto!important;margin:18px 0 6px!important;gap:12px!important}
+[data-tc6-page="timetable"] #panel .head .actions #agendaDay{display:block!important;grid-area:1/1!important;background:none!important;font-size:17px!important;font-weight:700;text-align:left!important;padding:0!important;width:fit-content!important;max-width:100%}
+[data-tc6-page="timetable"] #panel .head .actions #weekMore{grid-area:1/2!important;font-size:14px!important;color:var(--accent)!important;font-weight:600;padding:0 14px!important}
+[data-tc6-page="timetable"] #panel .head .actions #weekMore[aria-expanded=true]{background:#4f46e5!important;color:white!important}
+[data-tc6-page="timetable"] #panel .head .actions :is(#accountSelect,[data-tc6-page="timetable"] #editBtn){display:none!important}
+[data-tc6-page="timetable"] #panel .head .actions #accountSelect{grid-area:2/1/3/-1!important}
+[data-tc6-page="timetable"] #panel .head .actions #editBtn{grid-area:3/1/4/-1!important;color:white!important;background:#4f46e5!important}
+[data-tc6-page="timetable"] #panel .head .actions #reloadBtn{grid-area:4/1/5/-1!important}
+[data-tc6-page="timetable"] #panel .head .actions #wallpaperBtn{grid-area:5/1/6/-1!important}
+[data-tc6-page="timetable"] #panel .head .actions button{font-weight:600!important}
+[data-tc6-page="timetable"] #viewer .dayHeading{font-size:14px;color:var(--sub);font-weight:500;margin:0 0 6px;padding-bottom:14px;border-bottom:1px solid var(--edge);gap:10px}
+[data-tc6-page="timetable"] #weekOwner{min-width:0;overflow-wrap:anywhere}
+[data-tc6-page="timetable"] #viewer .dayHeading small{font-size:12px;flex:none;color:var(--sub)}
+[data-tc6-page="timetable"] #weekAgenda .lesson{padding:19px 0!important}
+[data-tc6-page="timetable"] #weekAgenda .lesson:not(:last-child):before{top:42px;bottom:-21px}
+[data-tc6-page="timetable"] #weekAgenda .lessonBody strong{font-size:17px;font-weight:650}
+[data-tc6-page="timetable"] #weekAgenda .lessonBody small{font-size:14px;line-height:1.5}
+[data-tc6-page="timetable"] #weekAgenda .lessonBody small:last-child{font-size:12px}}
+@media(max-width:820px){[data-tc6-page="timetable"] #panel .sync-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important}
+[data-tc6-page="timetable"] #panel .sync-toggle{min-height:44px;justify-content:flex-start}
+[data-tc6-page="timetable"] #panel #ttSyncNowBtn{width:100%!important;min-height:46px}
+[data-tc6-page="timetable"] #viewer .dayHeading{display:none}
+[data-tc6-page="timetable"] #panel:not(.mode-edit) #viewer .dayHeading{display:flex}}
+[data-tc6-page="timetable"] #scheduleSheet:not([open]){display:none!important}
+@media(max-width:820px){html:has(#scheduleSheet[open]) [data-tc6-page="timetable"]{overflow:hidden}
+[data-tc6-page="timetable"] #panel .head .actions #weekMore{width:44px!important;height:44px!important;padding:0!important;letter-spacing:2px;color:var(--accent)!important;background:var(--wash)!important;border-radius:50%!important}
+[data-tc6-page="timetable"] #panel:not(.mode-edit) .head .actions{margin:10px 0 4px!important}
+[data-tc6-page="timetable"] #scheduleSheet{
+  position:fixed;inset:auto 0 0;width:100%;max-width:540px;margin:0 auto;
+  max-height:80vh;max-height:80dvh;overflow:auto;overscroll-behavior:contain;
+  background:var(--paper);color:var(--ink);border:none;border-radius:24px 24px 0 0;
+  padding:10px 22px calc(22px + env(safe-area-inset-bottom,0px));
+ }
+[data-tc6-page="timetable"] #scheduleSheet::backdrop{background:rgba(11,21,43,.38)}
+@media(prefers-reduced-motion:no-preference){[data-tc6-page="timetable"] #scheduleSheet[open]{animation:openTools .18s ease-out}
+@keyframes openTools{from{transform:translateY(40px);opacity:.3}}}
+[data-tc6-page="timetable"] #scheduleSheet .sheetTop{display:flex;align-items:center;justify-content:space-between;font-size:19px;margin-bottom:10px}
+[data-tc6-page="timetable"] #scheduleSheet :is(#sheetDone,[data-tc6-page="timetable"] #editBtn,[data-tc6-page="timetable"] #reloadBtn,[data-tc6-page="timetable"] #wallpaperBtn),[data-tc6-page="timetable"] #syncOptions summary{
+  display:flex!important;align-items:center;justify-content:space-between;width:100%!important;min-height:50px!important;
+  padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+  font-size:16px!important;font-weight:500!important;color:var(--ink)!important;cursor:pointer
+ }
+[data-tc6-page="timetable"] #scheduleSheet #sheetDone{width:auto!important;min-width:44px!important;justify-content:flex-end;color:var(--accent)!important}
+[data-tc6-page="timetable"] #scheduleSheet #accountSelect{width:100%;margin-bottom:8px;background:var(--wash)!important;color:var(--ink)!important;border:none!important;padding:10px 12px;min-height:46px;font-size:16px}
+[data-tc6-page="timetable"] #scheduleSheet #scheduleCommands button{border-bottom:1px solid var(--edge)!important}
+[data-tc6-page="timetable"] #scheduleSheet #scheduleCommands button::after,[data-tc6-page="timetable"] #syncOptions summary::after{content:'›';color:var(--sub);font-size:21px}
+[data-tc6-page="timetable"] #syncOptions summary::-webkit-details-marker{display:none}
+[data-tc6-page="timetable"] #syncOptions summary::after{transform:rotate(90deg)}
+[data-tc6-page="timetable"] #syncOptions[open] summary::after{transform:rotate(-90deg)}
+[data-tc6-page="timetable"] #syncOptions:not(:has(#ttSyncBar:not([hidden]))){display:none}
+[data-tc6-page="timetable"] #scheduleSheet #ttSyncBar{margin:0!important}}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Phase 4.4 — DS-1.2 對齊層（`/admin/timetable`）
+   這一頁是舊版 migration（大量 !important），因此不重寫既有規則，只做兩件事：
+   ① 把頁面自己的變數指到 DS-1.2 值（顏色／深淺色自動一致）；
+   ② 用沒有被 !important 佔住的屬性做版面收斂（重複標題、格子裝飾、間距）。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ① 變數對映（淺色） */
+[data-tc6-page="timetable"]{
+  --bg:var(--ds-bg); --card:var(--ds-paper); --soft:var(--ds-layer); --soft2:var(--ds-soft2);
+  --text:var(--ds-text); --muted:var(--ds-muted); --line:var(--ds-line);
+  --primary:var(--ds-brand); --ok:var(--ds-ok); --bad:var(--ds-bad);
+  --shadow:0 1px 2px rgba(23,26,38,.04);
+  /* migration 期間共用的舊名 */
+  --ink:var(--ds-text); --sub:var(--ds-muted); --paper:var(--ds-paper); --wash:var(--ds-layer);
+  --accent:var(--ds-brand); --edge:var(--ds-line);
+}
+/* PHASE 4.6.1：對齊層的深色色票刪除（--ds-* 已處理） */
+/* 深色變數直接在原規則裡換成 DS-1.2（見上方 676 行），因此不再重複覆寫。 */
+
+/* ② 重複標題：h1 已經寫「課表」，表格上方不用再寫一次 */
+[data-tc6-page="timetable"] .tt-poster-title{ display:none; }
+
+/* ③ 外框與頁首：一張卡就夠，陰影收到最低 */
+[data-tc6-page="timetable"] main.page{ padding-top:6px; }
+[data-tc6-page="timetable"] .panel{
+  border-radius:14px;
+  border-color:var(--line,#e7e7ec);
+  box-shadow:var(--shadow);
+  background:var(--card,#fff);
+}
+[data-tc6-page="timetable"] .panel .head{ padding-bottom:12px; border-bottom:1px solid var(--line,#e7e7ec); }
+[data-tc6-page="timetable"] .panel .head h1{ font-size:20px; letter-spacing:-.01em; font-weight:650; }
+[data-tc6-page="timetable"] .panel .head .small{ font-size:12.5px; color:var(--muted,#767b8a); }
+
+/* ④ 週表格：格線淡、空格不畫框，只有課堂是卡片 */
+[data-tc6-page="timetable"] .tt-poster-wrap{ margin-top:0; }
+[data-tc6-page="timetable"] .tt-poster{
+  border:0;
+  background:transparent;
+  gap:6px;
+}
+[data-tc6-page="timetable"] .tt-poster-empty{
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  border-radius:10px;
+}
+[data-tc6-page="timetable"] .tt-poster-empty:hover{ background:var(--soft,#f4f4f7); }
+[data-tc6-page="timetable"] .tt-poster-day,
+[data-tc6-page="timetable"] .tt-poster-corner{
+  background:transparent;
+  color:var(--muted,#767b8a);
+  font-size:11.5px;
+  font-weight:650;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  border:0;
+}
+[data-tc6-page="timetable"] .tt-poster-period{
+  /* 深色主題這條被舊規則以 !important 固定成 #20242f，淺色也給同樣的「節次籤」造型，
+     兩邊視覺一致（不新增 !important）。 */
+  background:var(--soft,#f4f4f7);
+  color:var(--muted,#767b8a);
+  border:0;
+  border-radius:10px;
+  font-size:11.5px;
+}
+[data-tc6-page="timetable"] .tt-poster-course{
+  border-radius:10px;
+  border:1px solid color-mix(in srgb, var(--accent,#5349df) 26%, transparent);
+  background:color-mix(in srgb, var(--accent,#5349df) 10%, transparent);
+  color:var(--text,#22232b);
+}
+[data-tc6-page="timetable"] .tt-poster-course :is(.tt-poster-name,strong){
+  font-weight:650;
+  letter-spacing:-.005em;
+}
+[data-tc6-page="timetable"] .tt-poster-course :is(.tt-poster-meta,small){
+  color:var(--sub,#606473);
+  font-size:11.5px;
+}
+
+/* ⑤ 手機：今天課表的標題區改成淡底卡片（原本是深藍大色塊），週列按鈕縮小 */
+@media (max-width:820px){
+  [data-tc6-page="timetable"] main.page{ padding-left:12px; padding-right:12px; }
+  [data-tc6-page="timetable"] .panel{ border-radius:12px; }
+  [data-tc6-page="timetable"] .panel .head{ padding:12px 12px 10px; gap:10px; }
+  [data-tc6-page="timetable"] div:has(> #weekHeadline){
+    background:color-mix(in srgb, var(--accent,#5349df) 8%, transparent);
+    color:var(--text,#22232b);
+    border:1px solid color-mix(in srgb, var(--accent,#5349df) 22%, transparent);
+    border-radius:12px;
+    padding:12px 14px;
+  }
+  [data-tc6-page="timetable"] #weekHeadline{ color:var(--text,#22232b); font-size:16px; font-weight:650; }
+  [data-tc6-page="timetable"] #weekCaption{ color:var(--sub,#606473); font-size:12px; }
+  [data-tc6-page="timetable"] .tt-mobile-days .tt-mobile-day:not(.is-active){
+    background:var(--soft,#f4f4f7);
+    color:var(--sub,#606473);
+    border:1px solid var(--line,#e7e7ec);
+  }
+  [data-tc6-page="timetable"] .tt-mobile-days .tt-mobile-day.is-active{
+    background:var(--accent,#5349df);
+    color:#fff;
+    border:1px solid transparent;
+    box-shadow:none;
+  }
+}
+
+/* Phase 4.4 追加：表格區底色與密度 */
+[data-tc6-page="timetable"] .tt-poster-wrap{ background:transparent; }
+[data-tc6-page="timetable"] .tt-poster-period{
+  color:var(--sub,#606473);
+  font-weight:600;
+  letter-spacing:.01em;
+}
+[data-tc6-page="timetable"] .tt-poster-day{ padding-block:2px; }
+[data-tc6-page="timetable"] .tt-poster-course{
+  padding:8px 9px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+  overflow:hidden;
+}
+[data-tc6-page="timetable"] .tt-poster-course :is(.tt-poster-name,strong){
+  font-size:12.5px;
+  line-height:1.35;
+  white-space:normal;
+  word-break:break-word;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+/* Phase 4.4 追加：節次欄。舊版把 `.n/.t` 寫成白字（給深色節次欄用），淺色下等於看不見。
+   這裡以同樣特異度、較晚出現的規則改回 DS-1.2 的文字色。 */
+[data-tc6-page="timetable"] .tt-poster-period .n{
+  color:var(--text,#22232b);
+  font-size:12.5px;
+  font-weight:650;
+  line-height:1.2;
+}
+[data-tc6-page="timetable"] .tt-poster-period .t{
+  color:var(--muted,#767b8a);
+  font-size:11px;
+  line-height:1.3;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) [data-tc6-page="timetable"] .tt-poster-period .n{ color:#eceef5; }
+  html:not([data-theme="light"]) [data-tc6-page="timetable"] .tt-poster-period .t{ color:#9aa1b2; }
+}
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period .n{ color:#eceef5; }
+html[data-theme="dark"] [data-tc6-page="timetable"] .tt-poster-period .t{ color:#9aa1b2; }
+
+/* 外殼已印頁名（左上「課表」），頁內 h1 不再重複一次；獨立開啟仍保留。 */
+html[data-tc6-shell] [data-tc6-page="timetable"] .panel .head h1{ display:none; }
+html[data-tc6-shell] [data-tc6-page="timetable"] .panel .head{ padding-top:14px; }
+
+/* 宿主對 main 內的 .panel／.card 以 `background:var(--tc-paper)!important` 上底，
+   把 `--tc-paper` 指到 DS-1.2 的卡片色，深淺色就一起統一（不覆寫宿主的 !important）。 */
+/* PHASE 4.6.1：改指 --ds-paper（原本三處硬寫，深淺色各一份） */
+[data-tc6-page="timetable"]{ --tc-paper:var(--ds-paper); }
+
+/* ===== PHASE 4.6.1 · DS 統一層（顏色／光暈／表頭；不動版型、元件造型、動畫與互動） =====
+   這一頁的色票已改指全站 workspace.css 的 --ds-*；背景光暈與其他頁同一個漸層，
+   掛在內容區／頁面根節點，不去跟 theme.css 對 body 的全域 !important 背景搶。 */
+html:has([data-tc6-page="timetable"]) :is([data-workspace-content]),
+html :is([data-tc6-page="timetable"]):is([data-workspace-content]),
+html :is([data-tc6-page="timetable"]) :is([data-workspace-content]),
+html :is([data-tc6-page="timetable"]) .wrap{
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%);
+  background-repeat:no-repeat;background-attachment:fixed}
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]):has([data-tc6-page="timetable"]) :is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-tc6-page="timetable"]):is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-tc6-page="timetable"]) :is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-tc6-page="timetable"]) .wrap{
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}
+}
+html[data-theme="dark"]:has([data-tc6-page="timetable"]) :is([data-workspace-content]),
+html[data-theme="dark"] :is([data-tc6-page="timetable"]):is([data-workspace-content]),
+html[data-theme="dark"] :is([data-tc6-page="timetable"]) :is([data-workspace-content]),
+html[data-theme="dark"] :is([data-tc6-page="timetable"]) .wrap{
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}

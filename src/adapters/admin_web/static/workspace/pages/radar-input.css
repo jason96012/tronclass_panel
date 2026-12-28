@@ -1,0 +1,199 @@
+/* 雷達設定 — 由 tools/migrate_shell_page.py 從 radar_input.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="radar-input"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+/* PHASE 4.6.1：外殼通用變數（theme.css 讀 --bg 決定 body 底色；在 auth class 尚未掛上的第一幀也要有顏色） */
+[data-tc6-page="radar-input"]{--bg:var(--ds-bg);--card:var(--ds-paper);--soft:var(--ds-layer);--line:var(--ds-line);--text:var(--ds-text);--muted:var(--ds-muted);background-color:var(--ds-bg);color:var(--ds-text)}
+[data-tc6-page="radar-input"]{
+  color-scheme:light dark;
+  --rd-bg:var(--ds-bg);--rd-card:var(--ds-paper);--rd-soft:var(--ds-layer);--rd-soft-2:var(--ds-soft2);
+  --rd-text:var(--ds-text);--rd-muted:var(--ds-muted);--rd-line:var(--ds-line);--rd-input:var(--ds-input);
+  --rd-shadow:var(--ds-shadow);
+  --rd-hero-a:var(--ds-bg);--rd-hero-b:var(--ds-hero-b);
+  --rd-ok:var(--ds-ok);--rd-ok-soft:color-mix(in srgb,var(--ds-ok) 12%,transparent);--rd-bad:var(--ds-bad);--rd-bad-soft:color-mix(in srgb,var(--ds-bad) 12%,transparent);
+  --rd-warn:var(--ds-warn);--rd-warn-soft:color-mix(in srgb,var(--ds-warn) 14%,transparent);--rd-accent:var(--ds-brand);--rd-accent-soft:color-mix(in srgb,var(--ds-brand) 12%,transparent);
+  --rd-info:var(--ds-info);--rd-info-soft:color-mix(in srgb,var(--ds-info) 12%,transparent);--rd-on-accent:var(--ds-on-brand);
+  --rd-font:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --rd-r-card:14px;--rd-r-tile:12px;--rd-r-ctl:10px;
+}
+@media(prefers-color-scheme:dark){[data-tc6-page="radar-input"]{color-scheme:dark}}
+html[data-theme="light"] [data-tc6-page="radar-input"]{color-scheme:light}
+html[data-theme="dark"] [data-tc6-page="radar-input"]{color-scheme:dark}
+[data-tc6-page="radar-input"] *{box-sizing:border-box}
+[data-tc6-page="radar-input"],[data-tc6-page="radar-input"]{margin:0;padding:0}
+[data-tc6-page="radar-input"]{
+  font:14.5px/1.6 var(--rd-font);
+  color:var(--rd-text);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+[data-tc6-page="radar-input"] a{color:var(--rd-accent)}
+[data-tc6-page="radar-input"] .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 48px}
+[data-tc6-page="radar-input"] .tc6-content-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+[data-tc6-page="radar-input"] .head{
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  background:var(--rd-card);
+  border:1px solid var(--rd-line);border-radius:var(--rd-r-card);padding:18px 20px;box-shadow:var(--rd-shadow);
+}
+[data-tc6-page="radar-input"] .head h1{margin:0;font-size:20px;font-weight:650;letter-spacing:-.02em}
+[data-tc6-page="radar-input"] .head .sub{color:var(--rd-muted);font-size:12px;font-weight:500;line-height:1.5;margin-top:4px;max-width:74ch}
+[data-tc6-page="radar-input"] .head .spacer{flex:1 1 auto}
+[data-tc6-page="radar-input"] .card{
+  background:var(--rd-card);border:1px solid var(--rd-line);border-radius:var(--rd-r-card);
+  padding:18px 20px;box-shadow:var(--rd-shadow);margin-top:14px;
+}
+[data-tc6-page="radar-input"] .card h2{margin:0 0 4px;font-size:15px;font-weight:650;letter-spacing:-.01em}
+[data-tc6-page="radar-input"] .card .hint{color:var(--rd-muted);font-size:12px;font-weight:500;line-height:1.5}
+[data-tc6-page="radar-input"] .card .hint:empty{display:none}
+[data-tc6-page="radar-input"] .grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:14px;margin-top:14px}
+[data-tc6-page="radar-input"] .stack{display:flex;flex-direction:column;gap:14px}
+[data-tc6-page="radar-input"] .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+[data-tc6-page="radar-input"] .grow{flex:1 1 auto;min-width:0}
+[data-tc6-page="radar-input"] .badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 10px;border-radius:999px;font:600 11.5px/1 var(--rd-font);border:1px solid var(--rd-line);background:var(--rd-soft);color:var(--rd-muted);white-space:nowrap}
+[data-tc6-page="radar-input"] .badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85;flex:0 0 auto}
+[data-tc6-page="radar-input"] .badge.ok{background:var(--rd-ok-soft);color:var(--rd-ok);border-color:transparent}
+[data-tc6-page="radar-input"] .badge.bad{background:var(--rd-bad-soft);color:var(--rd-bad);border-color:transparent}
+[data-tc6-page="radar-input"] .badge.live{background:var(--rd-accent-soft);color:var(--rd-accent);border-color:transparent}
+[data-tc6-page="radar-input"] .badge.live::before{animation:rd-in-pulse 1.4s ease-in-out infinite}
+@keyframes rd-in-pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){[data-tc6-page="radar-input"] .badge.live::before{animation:none}}
+[data-tc6-page="radar-input"] .card,[data-tc6-page="radar-input"] .item,[data-tc6-page="radar-input"] .stat{animation:none}
+[data-tc6-page="radar-input"] .badge.ready{background:var(--rd-ok-soft);color:var(--rd-ok);border-color:transparent}
+[data-tc6-page="radar-input"] .badge.config{background:var(--rd-soft-2);color:var(--rd-muted);border-color:transparent}
+[data-tc6-page="radar-input"] .badge.warn{background:var(--rd-warn-soft);color:var(--rd-warn);border-color:transparent}
+[data-tc6-page="radar-input"] button,[data-tc6-page="radar-input"] .btn{
+  font:600 13px/1.2 var(--rd-font);border-radius:var(--rd-r-ctl);border:1px solid transparent;background:var(--rd-accent);color:var(--rd-on-accent);
+  min-height:36px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+[data-tc6-page="radar-input"] button.secondary,[data-tc6-page="radar-input"] .btn.secondary{background:var(--rd-card);color:var(--rd-text);border-color:var(--rd-line)}
+[data-tc6-page="radar-input"] button.secondary:hover,[data-tc6-page="radar-input"] .btn.secondary:hover{background:var(--rd-soft)}
+[data-tc6-page="radar-input"] button:disabled{opacity:.55;cursor:not-allowed}
+[data-tc6-page="radar-input"] input,[data-tc6-page="radar-input"] select{
+  font:500 13.5px/1.35 var(--rd-font);color:var(--rd-text);background:var(--rd-input);border:1px solid var(--rd-line);
+  border-radius:var(--rd-r-ctl);padding:8px 11px;min-width:0;min-height:38px;
+}
+[data-tc6-page="radar-input"] input:focus-visible,[data-tc6-page="radar-input"] select:focus-visible{
+  outline:none;border-color:var(--rd-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--rd-accent) 16%,transparent);
+}
+[data-tc6-page="radar-input"] input[type="checkbox"]{accent-color:var(--rd-accent)}
+[data-tc6-page="radar-input"] input[type="checkbox"]{min-width:auto;width:18px;height:18px;padding:0}
+[data-tc6-page="radar-input"] .coord-inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+[data-tc6-page="radar-input"] .field label{display:block;font:500 12px/1.4 var(--rd-font);color:var(--rd-muted);margin-bottom:5px}
+[data-tc6-page="radar-input"] .field input{width:100%;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+[data-tc6-page="radar-input"] .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+[data-tc6-page="radar-input"] .chips button{font-size:12.5px;padding:6px 11px;border-color:var(--rd-line);background:var(--rd-soft);color:var(--rd-text)}
+[data-tc6-page="radar-input"] .target-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+[data-tc6-page="radar-input"] .check{display:flex;gap:9px;align-items:flex-start;margin-top:12px;font:500 12px/1.5 var(--rd-font);color:var(--rd-muted);cursor:pointer}
+[data-tc6-page="radar-input"] .msgs{margin-top:10px;font-size:12.5px;font-weight:600}
+[data-tc6-page="radar-input"] .msgs:empty{display:none}
+[data-tc6-page="radar-input"] .msgs.good{color:var(--rd-ok)}
+[data-tc6-page="radar-input"] .msgs.bad{color:var(--rd-bad)}
+[data-tc6-page="radar-input"] .msgs.info{color:var(--rd-muted)}
+[data-tc6-page="radar-input"] .list{display:flex;flex-direction:column;gap:8px}
+[data-tc6-page="radar-input"] .item{border:1px solid var(--rd-line);border-radius:var(--rd-r-tile);padding:11px 13px;background:var(--rd-card)}
+[data-tc6-page="radar-input"] .item:hover{background:var(--rd-soft)}
+[data-tc6-page="radar-input"] .item .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+[data-tc6-page="radar-input"] .item .top b{font-size:13.5px;font-weight:600}
+[data-tc6-page="radar-input"] .item .top b:empty{display:none}
+[data-tc6-page="radar-input"] .item .meta{color:var(--rd-muted);font-size:11.5px;line-height:1.5;margin-top:3px;word-break:break-word}
+[data-tc6-page="radar-input"] .item .ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+[data-tc6-page="radar-input"] .item .ops button{font-size:12.5px;padding:6px 10px}
+[data-tc6-page="radar-input"] .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+[data-tc6-page="radar-input"] .stat{border:1px solid var(--rd-line);border-radius:var(--rd-r-tile);background:var(--rd-card);padding:12px 14px}
+[data-tc6-page="radar-input"] .stat .k{color:var(--rd-muted);font-size:11.5px;font-weight:500}
+[data-tc6-page="radar-input"] .stat .v{margin-top:4px;font-size:21px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+[data-tc6-page="radar-input"] table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12.5px}  /* 宿主 dashboard.css 有全域 table{min-width:900px}，這裡復位 */
+/* PHASE4.2.1：欄寬固定，避免「已加入／裝置定位」在窄欄折成兩行 */
+[data-tc6-page="radar-input"] th:nth-child(1),[data-tc6-page="radar-input"] td:nth-child(1){width:96px;white-space:nowrap}
+[data-tc6-page="radar-input"] th:nth-child(2),[data-tc6-page="radar-input"] td:nth-child(2){width:auto}
+[data-tc6-page="radar-input"] th:nth-child(3),[data-tc6-page="radar-input"] td:nth-child(3){width:168px}
+[data-tc6-page="radar-input"] th:nth-child(4),[data-tc6-page="radar-input"] td:nth-child(4){width:66px;white-space:nowrap}
+[data-tc6-page="radar-input"] th:nth-child(5),[data-tc6-page="radar-input"] td:nth-child(5){width:78px;white-space:nowrap}
+[data-tc6-page="radar-input"] th:nth-child(6),[data-tc6-page="radar-input"] td:nth-child(6){width:66px;white-space:nowrap}
+[data-tc6-page="radar-input"] th,[data-tc6-page="radar-input"] td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rd-line);vertical-align:top;overflow-wrap:anywhere}
+[data-tc6-page="radar-input"] th{color:var(--rd-muted);font-size:11.5px;font-weight:600;background:var(--rd-soft);white-space:nowrap}
+[data-tc6-page="radar-input"] tbody tr:last-child td{border-bottom:0}
+[data-tc6-page="radar-input"] td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-tc6-page="radar-input"] .ok{color:var(--rd-ok);font-weight:600}
+[data-tc6-page="radar-input"] .bad{color:var(--rd-bad);font-weight:600}
+[data-tc6-page="radar-input"] .warn{color:var(--rd-warn);font-weight:600}
+[data-tc6-page="radar-input"] .empty{border:1px solid var(--rd-line);border-radius:var(--rd-r-tile);background:var(--rd-soft);color:var(--rd-muted);font-size:12px;padding:16px;text-align:center}
+/* ── 手機版（≤820px）：單欄、卡片化、底部固定送出列 ─────────────────────── */
+[data-tc6-page="radar-input"] .mobile-only{display:none}
+[data-tc6-page="radar-input"] #saveBarMobile{display:none}
+@media(max-width:820px){[data-tc6-page="radar-input"] .wrap{padding:14px 14px calc(232px + env(safe-area-inset-bottom,0px))}
+[data-tc6-page="radar-input"] .head{padding:15px 15px}
+[data-tc6-page="radar-input"] .head .sub{font-size:11.5px}
+[data-tc6-page="radar-input"] .card{padding:15px 15px}
+[data-tc6-page="radar-input"] .tc6-content-actions{margin-bottom:12px}
+[data-tc6-page="radar-input"] .stat .v{font-size:19px}
+[data-tc6-page="radar-input"] .desktop-only{display:none!important}
+[data-tc6-page="radar-input"] .mobile-only{display:block}
+[data-tc6-page="radar-input"] .grid2{grid-template-columns:minmax(0,1fr)}
+[data-tc6-page="radar-input"] .coord-inputs,[data-tc6-page="radar-input"] .target-row{grid-template-columns:minmax(0,1fr)}
+[data-tc6-page="radar-input"] .head{border-radius:14px;padding:14px}
+[data-tc6-page="radar-input"] .head h1{font-size:18px}
+[data-tc6-page="radar-input"] .head .back{display:none}
+[data-tc6-page="radar-input"] .card{padding:14px;border-radius:14px}
+[data-tc6-page="radar-input"] button,[data-tc6-page="radar-input"] .btn{padding:11px 14px}
+[data-tc6-page="radar-input"] .stat .v{font-size:18px}
+[data-tc6-page="radar-input"] table{font-size:13px}
+[data-tc6-page="radar-input"] th,[data-tc6-page="radar-input"] td{padding:7px 6px}
+/* NAV_SAVEBAR_STACK_FIX_V1：手機版全站共用底部導覽列（#mobileNavFinalV2，
+     見 mobile-navigation.css）z-index 高達 2147482500，固定在 bottom:10px。
+     本頁自己這條「送出」列若還是 bottom:0，必然被蓋住、按鈕按不到。改成浮在
+     導覽列正上方（86px 起跳，86px = 導覽列自身 10px 間距 + 約 68px 高度 +
+     8px 緩衝），兩者不再疊在同一塊螢幕區域。 */
+[data-tc6-page="radar-input"] #saveBarMobile{
+    display:block;position:fixed;left:10px;right:10px;
+    bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:45;
+    padding:10px 12px;
+    background:var(--rd-card);
+    background:color-mix(in srgb,var(--rd-card) 92%,transparent);
+    backdrop-filter:blur(10px);border:1px solid var(--rd-line);
+    border-radius:16px;box-shadow:0 10px 30px rgba(15,23,42,.18);
+  }
+[data-tc6-page="radar-input"] #saveBarMobile .inner{display:flex;gap:8px;align-items:center;max-width:1180px;margin:0 auto}
+[data-tc6-page="radar-input"] #saveBarMobile .state{flex:1 1 auto;font-size:12.5px;color:var(--rd-muted)}
+[data-tc6-page="radar-input"] #saveBarMobile button{flex:0 0 auto;min-width:120px}}
+@media(max-width:390px){[data-tc6-page="radar-input"] .head h1{font-size:17px}
+[data-tc6-page="radar-input"] .stat .v{font-size:17px}}
+
+/* ── Phase 4.2：返回操作統一 ───────────────────────────────────────────
+   在外殼裡「返回」由左上導覽列負責；頁面內不再重複一顆「回雷達設定」。
+   獨立開啟（無外殼）時仍保留那顆按鈕，導覽契約不變。 */
+[data-tc6-outlet][data-tc6-page="radar-input"] #backRadar{display:none}
+
+/* ── Phase 4.2：頁首與提示文字收斂 ───────────────────────────────────── */
+[data-tc6-page="radar-input"] .head > div:first-child{flex:1 1 320px;min-width:0}
+[data-tc6-page="radar-input"] .head .badge{align-self:flex-start}
+[data-tc6-page="radar-input"] #pageMsg{font:500 12px/1.5 var(--rd-font);color:var(--rd-muted);margin:0 0 10px}
+/* 等待清單的長說明：空狀態本身已說明，不再重複 */
+[data-tc6-page="radar-input"] .card:has(#liveBadge) .hint{display:none}
+@media(max-width:820px){
+  [data-tc6-page="radar-input"] .head{flex-direction:column;align-items:stretch;gap:8px}
+  [data-tc6-page="radar-input"] .head .badge{align-self:flex-start;order:2}
+}
+
+/* ===== PHASE 4.6.1 · DS 統一層（顏色／光暈／表頭；不動版型、元件造型、動畫與互動） =====
+   1. 這一頁自己的色票全部指向全站 workspace.css 的 --ds-*（深淺色由 token 自己切換）。
+   2. 環境光暈與其他 12 頁同一個漸層，掛在內容區／頁面根節點，不去跟 theme.css 對 body
+      的全域 !important 背景搶。                                                                 */
+html :is([data-tc6-page="radar-input"]) :is([data-workspace-content]),
+html :is([data-workspace-content]):has([data-tc6-page="radar-input"]),
+html:has([data-tc6-page="radar-input"]) :is([data-workspace-content]),
+html :is([data-tc6-page="radar-input"]):is([data-workspace-content]),
+html :is([data-tc6-page="radar-input"]) .wrap{
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%);
+  background-repeat:no-repeat;background-attachment:fixed}
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) :is([data-tc6-page="radar-input"]) :is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-workspace-content]):has([data-tc6-page="radar-input"]),
+html:not([data-theme="light"]):has([data-tc6-page="radar-input"]) :is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-tc6-page="radar-input"]):is([data-workspace-content]){
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}
+}
+html[data-theme="dark"] :is([data-tc6-page="radar-input"]) :is([data-workspace-content]),
+html[data-theme="dark"] :is([data-workspace-content]):has([data-tc6-page="radar-input"]),
+html[data-theme="dark"]:has([data-tc6-page="radar-input"]) :is([data-workspace-content]),
+html[data-theme="dark"] :is([data-tc6-page="radar-input"]):is([data-workspace-content]){
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}

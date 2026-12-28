@@ -155,7 +155,34 @@
     if (ref) tabs.insertBefore(gear, ref); else tabs.appendChild(gear);
   }
 
+  // MOBILE_MORE_ENTRIES_V1：手機底部導覽只有 4 個主分頁，「更多」面板是管理頁的唯一
+  // 入口。shares／logs／health 三頁在面板裡原本**沒有**入口（只能靠程式導覽才到得了），
+  // 這裡補上連結，順序與桌機側欄一致（連結管理 → 系統日誌 → 系統健康）。
+  // 權限：三頁都是 admin 頁面，只有 <html data-admin="1"> 才插入，一般使用者看不到；
+  // 既有入口（設定／作業／教材／學分／公告／AI／活動／黑名單／停權／雷達）順序不動。
+  var ADMIN_MORE_ENTRIES = [
+    { id: 'moreSharesFinalV2', href: '/admin/shares', text: '連結管理' },
+    { id: 'moreLogsFinalV2', href: '/admin/logs', text: '系統日誌' },
+    { id: 'moreHealthFinalV2', href: '/admin/health', text: '系統健康' }
+  ];
+
+  function injectAdminMoreEntries(grid) {
+    if (document.documentElement.getAttribute('data-admin') !== '1') return;
+    for (var i = 0; i < ADMIN_MORE_ENTRIES.length; i += 1) {
+      var item = ADMIN_MORE_ENTRIES[i];
+      if (document.getElementById(item.id)) continue;
+      var a = document.createElement('a');
+      a.id = item.id;
+      a.className = 'button secondary';
+      a.href = item.href;
+      a.textContent = item.text;
+      grid.appendChild(a);          // 只附加在尾端：既有入口的順序與行為不變
+    }
+  }
+
   function injectMobileSheetEntry() {
+    var grid0 = document.querySelector('#mobileMoreFinalV2 .more-grid');
+    if (grid0) injectAdminMoreEntries(grid0);
     if (document.getElementById('moreSettingsFinalV2')) return true;
     var grid = document.querySelector('#mobileMoreFinalV2 .more-grid') ||
                document.querySelector('#mobileSheet .sheet-grid');
@@ -170,7 +197,30 @@
     return true;
   }
 
+  // 面板每次開啟都會重建內容，所以除了首次注入，還要監看 DOM 變動補畫；
+  // 另外在使用者按下「更多」後補一次（面板是 showModal 等級的 sheet）。
+  function watchAdminMoreEntries() {
+    var panel = document.getElementById('mobileMoreFinalV2') || document.getElementById('mobileSheet');
+    if (!panel) { window.setTimeout(watchAdminMoreEntries, 400); return; }
+    var inject = function () {
+      var g = panel.querySelector('.more-grid') || panel.querySelector('.sheet-grid');
+      if (g) injectAdminMoreEntries(g);
+    };
+    inject();
+    try {
+      new MutationObserver(inject).observe(panel, { childList: true, subtree: true });
+    } catch (e) { /* ignore */ }
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      while (t && t !== document) {
+        if (t.id === 'mobileMoreBtnFinalV2') { window.setTimeout(inject, 0); return; }
+        t = t.parentNode;
+      }
+    }, true);
+  }
+
   function startMobileSheetFlow() {
+    watchAdminMoreEntries();
     if (injectMobileSheetEntry()) return;
     var polls = 0;
     var timer = setInterval(function () {

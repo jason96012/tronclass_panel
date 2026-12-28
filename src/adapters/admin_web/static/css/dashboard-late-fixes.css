@@ -8,15 +8,15 @@
 
 /* MOBILE_FIXED_NAV_BOTTOM_CLEARANCE_V1 */
 @media(max-width:820px){
-  html.dash-auth-ok body main,
-  html.tron-auth-ok body main,
-  html.mobile-nav-final-auth body main,
-  body.dash-auth-ok main,
-  body.auth-ok main,
-  body.logged-in main{
+  html.dash-auth-ok body > main,
+  html.tron-auth-ok body > main,
+  html.mobile-nav-final-auth body > main,
+  body.dash-auth-ok > main,
+  body.auth-ok > main,
+  body.logged-in > main{
     padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
   }
-  body.keyboard-open main{
+  body.keyboard-open > main{
     padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important;
   }
 }
@@ -335,7 +335,7 @@ html[data-theme=dark] #deskAlert:not([hidden]){background:#38291a;color:#ffda96}
 #view-rollcall .item{border-radius:12px;border:1px solid var(--line2)}
 #resetRollcalls{color:var(--bad)!important}
 @media(min-width:1000px){
- body.logged-in:has(#deskTitle) main{
+ body.logged-in:has(#deskTitle) > main{
   margin:0 auto!important;width:100%!important;max-width:1680px!important;
   padding:20px 28px 48px calc(var(--rail) + 28px)!important;
  }

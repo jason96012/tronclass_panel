@@ -142,7 +142,7 @@ J|{"html":"<img src=\"onion.png\" alt=\"one\">"}
 U|/courses?mode=online&onlyActive=true
 U|/search?q=alert the students
 J|{"html":"<a href=\"https://example.com\">link</a>"}
-TJ|{"html":"<span title=\"online=yes\">x</span>"}
+J|{"html":"<span title=\"online=yes\">x</span>"}
 # C3 回歸：子字串私網規則的已知誤判來源（數字與檔名含 10.／127.／1.10.）。
 U|/x?score=10.5
 U|/x?version=1.10.2

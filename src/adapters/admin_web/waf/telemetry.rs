@@ -3,14 +3,14 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use axum::{
-    extract::State,
-    http::StatusCode,
+    extract::{Query, State},
+    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json, Response},
 };
 
 // WAF_AUTO_BLOCK_NOTIFY_V2：WAF 新建立自動封鎖時，透過 notify_waf_auto_block 只發 Discord 給
 // admin_user_id（同一 IP 24 小時去重），附「解除封鎖」按鈕。不發 LINE、不發 Web Push。
-use crate::adapters::admin_web::AdminWebState;
+use crate::adapters::admin_web::{AdminQuery, AdminWebState};
 
 /// WAF 即時遙測計數器。
 pub struct WafTelemetry {
@@ -64,7 +64,20 @@ impl Default for WafTelemetry {
 /// WAF 即時遙測統計 API：回傳各類攻擊阻斷計數與防禦指標。
 pub async fn waf_stats_handler(
     State(state): State<AdminWebState>,
+    headers: HeaderMap,
+    Query(query): Query<AdminQuery>,
 ) -> Response {
+    // WAF_STATS_AUTH_V1（Phase 5.2 F-52-01）：這個端點原本**沒有任何身分檢查**，
+    // 未登入者即可讀到 WAF 遙測（規則版本、規則來源標籤、各類攻擊命中次數）。
+    // 那等於把「哪條規則正在生效、最近有多少封鎖」送給掃描者，屬維運情報洩漏。
+    // 遙測只給管理後台看，因此要求管理員 session（與 radar 頁同一套判定）。
+    let token = crate::adapters::admin_web::session_token(&headers, &query.token);
+    let Some(session) = state.authorize(&token).await else {
+        return crate::adapters::admin_web::unauthorized_response();
+    };
+    if !session.is_admin {
+        return crate::adapters::admin_web::unauthorized_response();
+    }
     let stats = serde_json::json!({
         "total_requests": state.waf.telemetry.total_requests.load(Ordering::Relaxed),
         "total_blocked": state.waf.telemetry.total_blocked.load(Ordering::Relaxed),

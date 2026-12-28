@@ -1,0 +1,73 @@
+/* 系統健康 — 由 tools/migrate_shell_page.py 從 health.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="health"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。
+
+   PHASE 4.6 清理（CSS 收斂）：
+     1. 刪掉整段「舊殼」死規則 —— #loginCard／#authCard／#brandSub／.tabs／.view／.hero／
+        .health-main／#mobileNav 系列。這一頁從 Phase 3.1 起就是導向 Dashboard 維護分頁的
+        引導頁，HTML 裡沒有這些節點（visual_parity 的命中率統計把 101 條規則裡的 25 條列為
+        命中，其餘全是死碼）；刪除後同一份 CSS 的規則命中率由 24.8% 提升到 100%。
+     2. 色票改吃 workspace.css 的 --ds-*（原本這一頁自己帶 #f6f8fb／#0f141d 一套色）。
+     3. 背景光暈改掛在內容區（.shell）：body 的 background 由 theme.css 的全域
+        `background:var(--tc-*)!important` 決定，--tc-bg 已在 workspace.css 對映到 --ds-bg，
+        因此頁面底色與其他 11 頁一致，且不需要新增任何 !important。 */
+
+/* ===== DS-1.2 表面 ===== */
+[data-tc6-page="health"]{color-scheme:light dark;--bg:var(--ds-bg);--card:var(--ds-paper);--text:var(--ds-text);--muted:var(--ds-muted);--line:var(--ds-line);--primary:var(--ds-brand)}
+[data-tc6-page="health"]{margin:0;padding-top:calc(18px + env(safe-area-inset-top,0px));color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",system-ui,sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+
+/* 內容區＝環境光暈層 */
+[data-tc6-page="health"] .shell{min-height:100dvh;display:grid;place-items:center;padding:18px;
+  background-color:var(--bg);
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%);
+  background-repeat:no-repeat;background-attachment:fixed}
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="health"] .shell{background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}
+}
+html[data-theme="dark"] [data-tc6-page="health"] .shell{background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}
+
+/* 引導卡片 */
+[data-tc6-page="health"] .card{box-sizing:border-box;width:min(520px,100%);max-width:100%;padding:22px;
+  border:1px solid var(--line);border-radius:var(--ds-radius);background:var(--card);box-shadow:var(--ds-shadow)}
+[data-tc6-page="health"] h1{margin:0 0 8px;font-size:22px;letter-spacing:-.02em;color:var(--text)}
+[data-tc6-page="health"] p{color:var(--muted);line-height:1.6}
+[data-tc6-page="health"] a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:999px;padding:0 18px;background:var(--primary);color:var(--ds-on-brand);text-decoration:none;font-weight:700}
+[data-tc6-page="health"] a:focus-visible{outline:3px solid var(--ds-brand);outline-offset:3px}
+/* `#go` 是這一頁唯一的動作；用 id 明確指定主按鈕樣式（tint 版 hack 已從 theme.css 移除） */
+[data-tc6-page="health"] a#go{background:var(--primary);color:var(--ds-on-brand);border:1px solid var(--primary)}
+
+/* 狀態列（統一 DS-1.2 的狀態標籤與等寬值） */
+[data-tc6-page="health"] .status{list-style:none;margin:14px 0 18px;padding:0}
+[data-tc6-page="health"] .status li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ds-line2)}
+[data-tc6-page="health"] .status li:first-child{border-top:0}
+[data-tc6-page="health"] .status .k{color:var(--muted);font-size:13px}
+[data-tc6-page="health"] .status .v{font-size:13px;font-weight:600;text-align:right}
+[data-tc6-page="health"] code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted);background:var(--ds-layer);border:1px solid var(--ds-line);border-radius:6px;padding:1px 6px}
+[data-tc6-page="health"] .pill{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid transparent}
+[data-tc6-page="health"] .pill.ok{color:var(--ds-ok);background:color-mix(in srgb,var(--ds-ok) 10%,transparent);border-color:color-mix(in srgb,var(--ds-ok) 20%,transparent)}
+
+/* ===== 點名提醒（共用腳本 GLOBAL_ROLLCALL_ALERT_AUTO_UPDATE_V2 會在本頁注入，保留） ===== */
+[data-tc6-page="health"] .rollcall-alert-v2-backdrop{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.60);backdrop-filter:blur(7px)}
+[data-tc6-page="health"] .rollcall-alert-v2-backdrop.visible{display:flex}
+[data-tc6-page="health"] .rollcall-alert-v2-card{width:min(580px,100%);border:1px solid var(--line);border-radius:var(--ds-radius);background:var(--card);color:var(--text);box-shadow:var(--ds-shadow);overflow:hidden}
+[data-tc6-page="health"] .rollcall-alert-v2-head{padding:16px 18px;background:linear-gradient(135deg,rgba(83,73,223,.16),rgba(6,182,212,.10));border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+[data-tc6-page="health"] .rollcall-alert-v2-title{font-size:22px;font-weight:800;letter-spacing:-.03em}
+[data-tc6-page="health"] .rollcall-alert-v2-sub{margin-top:4px;color:var(--muted);font-size:13px;line-height:1.5}
+[data-tc6-page="health"] .rollcall-alert-v2-body{padding:16px 18px}
+[data-tc6-page="health"] .rollcall-alert-v2-course{font-size:18px;font-weight:800;line-height:1.4}
+[data-tc6-page="health"] .rollcall-alert-v2-meta{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.65}
+[data-tc6-page="health"] .rollcall-alert-v2-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+[data-tc6-page="health"] .rollcall-alert-v2-actions button,[data-tc6-page="health"] .rollcall-alert-v2-actions a{min-height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:0 13px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font-weight:700;cursor:pointer}
+[data-tc6-page="health"] .rollcall-alert-v2-actions .primary{background:var(--primary);border-color:var(--primary);color:var(--ds-on-brand)}
+[data-tc6-page="health"] .rollcall-alert-v2-close{width:34px;min-height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:18px;font-weight:800;cursor:pointer}
+[data-tc6-page="health"] .rollcall-alert-v2-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147482500;display:none;min-height:44px;border-radius:999px;border:1px solid var(--ds-line);background:var(--primary);color:var(--ds-on-brand);box-shadow:var(--ds-shadow);padding:0 14px;font-weight:800;cursor:pointer}
+[data-tc6-page="health"] .rollcall-alert-v2-fab.visible{display:inline-flex;align-items:center;gap:8px}
+[data-tc6-page="health"] .rollcall-alert-v2-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:999px;background:var(--card);color:var(--primary);font-size:12px;font-weight:800}
+@media(max-width:760px){
+[data-tc6-page="health"] .rollcall-alert-v2-backdrop{align-items:flex-end;padding:10px}
+[data-tc6-page="health"] .rollcall-alert-v2-actions{display:grid;grid-template-columns:1fr}
+[data-tc6-page="health"] .rollcall-alert-v2-actions button,[data-tc6-page="health"] .rollcall-alert-v2-actions a{width:100%}
+[data-tc6-page="health"] .rollcall-alert-v2-fab{right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}

@@ -1,0 +1,163 @@
+/* 分享管理 — 由 tools/migrate_shell_page.py 從 shares.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="shares"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+/* THEME_AWARE_V2: 用 dashboard 主題變數（--card/--text/--line/...），支援深淺色。 */
+[data-tc6-page="shares"] *{box-sizing:border-box}
+[data-tc6-page="shares"],[data-tc6-page="shares"]{ margin:0; min-height:100vh; background:var(--bg,#f4f5f7); color:var(--text,#111);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif; }
+/* 與雲端硬碟相同的藍色光暈漸層背景 */
+[data-tc6-page="shares"]{isolation:isolate}
+[data-tc6-page="shares"]::before{
+    content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(circle at 18% 18%, rgba(96,165,250,.16), transparent 34%),
+      radial-gradient(circle at 78% 28%, rgba(37,99,235,.14), transparent 30%),
+      radial-gradient(circle at 50% 115%, rgba(59,130,246,.10), transparent 38%),
+      linear-gradient(135deg,#f8fafc 0%,#eef2ff 50%,#eff6ff 100%);
+  }
+@media(prefers-color-scheme:dark){[data-tc6-page="shares"]::before{ background:
+      radial-gradient(circle at 18% 18%, rgba(96,165,250,.22), transparent 34%),
+      radial-gradient(circle at 78% 28%, rgba(37,99,235,.20), transparent 30%),
+      radial-gradient(circle at 50% 115%, rgba(59,130,246,.14), transparent 38%),
+      linear-gradient(135deg,#020617 0%,#0f172a 55%,#111827 100%); }}
+html[data-theme="dark"] [data-tc6-page="shares"]::before{ background:
+      radial-gradient(circle at 18% 18%, rgba(96,165,250,.22), transparent 34%),
+      radial-gradient(circle at 78% 28%, rgba(37,99,235,.20), transparent 30%),
+      radial-gradient(circle at 50% 115%, rgba(59,130,246,.14), transparent 38%),
+      linear-gradient(135deg,#020617 0%,#0f172a 55%,#111827 100%); }
+[data-tc6-page="shares"] #sharesBgParticlesV1{ position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block; }
+[data-tc6-page="shares"].wrap{ position:relative; z-index:1; max-width: 960px; margin: 0 auto; padding: 16px; }
+[data-tc6-page="shares"] h1{ font-size: 20px; margin: 8px 0 4px; color:var(--text,#111); }
+[data-tc6-page="shares"] .sub{ color:var(--muted,#666); font-size: 13px; margin-bottom: 16px; }
+[data-tc6-page="shares"] .toolbar{ display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+[data-tc6-page="shares"] .toolbar a{ text-decoration:none; }
+/* MOBILE_ERGO_V2: theme.css 手機版會把 .toolbar 變 column+stretch（整行），
+     這裡用同選擇器+!important+更後順序覆寫回橫排、自動寬度。 */
+[data-tc6-page="shares"] .toolbar button,[data-tc6-page="shares"] .toolbar a{ width:auto !important; flex:0 0 auto; }
+@media(max-width:820px){[data-tc6-page="shares"] .toolbar{flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important}
+[data-tc6-page="shares"] .toolbar button{min-height:40px}
+[data-tc6-page="shares"].wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}}
+[data-tc6-page="shares"] button{ padding:8px 14px; border-radius:8px; border:1px solid var(--line,#ccc); background:var(--card,#fff); color:var(--text,#333); font-size:13px; cursor:pointer; }
+[data-tc6-page="shares"] button.primary{ background:var(--primary,#2563eb); color:var(--primaryText,#fff); border-color:var(--primary,#2563eb); }
+[data-tc6-page="shares"] button.danger{ background:transparent; color:var(--bad,#b91c1c); border-color:var(--bad,#b91c1c); }
+[data-tc6-page="shares"] table{ width:100%; border-collapse: collapse; background:var(--card,#fff); border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.18); }
+[data-tc6-page="shares"] th,[data-tc6-page="shares"] td{ text-align:left; padding:10px 12px; font-size:13px; border-bottom:1px solid var(--line2,#eee); vertical-align: top; color:var(--text,#111); }
+[data-tc6-page="shares"] th{ background:var(--soft,#fafafa); font-weight:600; }
+[data-tc6-page="shares"] .path{ word-break: break-all; }
+[data-tc6-page="shares"] .badge{ display:inline-block; padding:2px 10px; border-radius:999px; font-size:11px; color:#fff; white-space:nowrap; }
+[data-tc6-page="shares"] .ok{ background:var(--ok,#1a7f37); color:#fff; }
+[data-tc6-page="shares"] .rev{ background:var(--bad,#b91c1c); color:#fff; }
+[data-tc6-page="shares"] .exp{ background:var(--soft2,#94a3b8); color:var(--text,#fff); }
+[data-tc6-page="shares"] .empty{ padding:40px; text-align:center; color:var(--muted,#888); }
+[data-tc6-page="shares"] .modal-bg{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; z-index:9999; padding:16px; }
+[data-tc6-page="shares"] .modal{ background:var(--card,#fff); color:var(--text,#111); border-radius:14px; max-width:420px; width:100%; padding:20px; text-align:center; }
+[data-tc6-page="shares"] .linkbox{ word-break:break-all; font-size:12px; color:var(--muted,#555); background:var(--soft,#f5f5f5); border-radius:8px; padding:8px; text-align:left; max-height:84px; overflow:auto; margin:10px 0; }
+@media (max-width:640px){[data-tc6-page="shares"] table{ display:block; overflow-x:auto; max-width:100%; }
+[data-tc6-page="shares"] th,[data-tc6-page="shares"] td{ font-size:12px; padding:8px; }}
+/* Compact cards on phones: keep actions visible without sideways scrolling. */
+@media(max-width:640px){[data-tc6-page="shares"] #content > table,[data-tc6-page="shares"] #content > table > tbody,[data-tc6-page="shares"] #content > table > tbody > tr,[data-tc6-page="shares"] #content > table > tbody > tr > td{display:block;width:100%}
+[data-tc6-page="shares"] #content > table > thead{display:none}
+[data-tc6-page="shares"] #content > table > tbody > tr:not(.log-row){border:1px solid var(--line,#cbd5e1);border-radius:12px;margin:0 0 12px;padding:6px;background:var(--card,#fff)}
+[data-tc6-page="shares"] #content > table > tbody > tr > td{white-space:normal;overflow-wrap:anywhere;border:0}
+[data-tc6-page="shares"] #content > table > tbody > tr > td:nth-child(2)::before{content:'到期：'}
+[data-tc6-page="shares"] #content > table > tbody > tr > td:nth-child(4)::before{content:'密碼：'}
+[data-tc6-page="shares"] #content > table > tbody > tr > td:nth-child(5)::before{content:'檢視次數：'}
+[data-tc6-page="shares"] #content > table > tbody > tr > td:nth-child(6)::before{content:'最後存取：'}
+[data-tc6-page="shares"] #content > table > tbody > tr > td:last-child button{margin:3px 4px 3px 0}
+[data-tc6-page="shares"] #content .log-row > td{overflow-x:auto}}
+/* CSP_STYLE_ATTR_STAGED_V1：供外部 JS（注入本頁 DOM）使用的 class，取代 inline style */
+[data-tc6-page="shares"] .share-modal-title{font-size:16px;font-weight:600;margin-bottom:6px}
+[data-tc6-page="shares"] .share-qr-box{display:flex;justify-content:center;margin:10px 0}
+[data-tc6-page="shares"] .share-actions{display:flex;gap:8px;justify-content:center}
+[data-tc6-page="shares"] .td-nowrap{white-space:nowrap}
+/* SHARE_V2: 存取紀錄展開列、舊版標籤、UA 欄位 */
+[data-tc6-page="shares"] [hidden]{display:none!important}
+[data-tc6-page="shares"] .log-row > td{background:var(--soft,#fafafa);padding:8px 12px}
+[data-tc6-page="shares"] table.log{box-shadow:none;font-size:12px}
+[data-tc6-page="shares"] table.log th,[data-tc6-page="shares"] table.log td{padding:6px 8px;font-size:12px}
+[data-tc6-page="shares"] .ua{max-width:320px;word-break:break-all;color:var(--muted,#666)}
+[data-tc6-page="shares"] .tag{display:inline-block;padding:0 6px;border-radius:6px;font-size:11px;background:var(--soft2,#e2e8f0);color:var(--text,#111)}
+/* 手機鏡頭／瀏海安全區：viewport-fit=cover 讓頁面延伸到系統列底下，
+     把 body 頂部墊高到安全區（無劉海裝置 env()=0，外觀完全不變）。 */
+[data-tc6-page="shares"]{padding-top:env(safe-area-inset-top,0px)}/* SHARES_TABLE_SCROLL_V1：分享清單是寬表格（7 欄），390px 會把整頁撐出水平捲動。
+   讓表格在自己的容器裡橫向捲動，頁面其他部分維持不溢出。 */
+@media(max-width:820px){
+  [data-tc6-page="shares"] #content{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  [data-tc6-page="shares"] #content table{min-width:640px}
+}
+/* ===== /* ===== PHASE 4.6 · DS-1.2 對齊層（單行；色票來自 workspace.css 的 --ds-*，深色由 token 自動切換） ===== */
+html body [data-tc6-page="shares"],html[data-workspace-route="shares"] body [data-tc6-page="shares"],html[data-workspace-route="shares"] [data-tc6-page="shares"]{--bad:var(--ds-bad);--bg:var(--ds-bg);--card:var(--ds-paper);--line:var(--ds-line);--line2:var(--ds-line2);--muted:var(--ds-muted);--ok:var(--ds-ok);--primary:var(--ds-brand);--soft:var(--ds-layer);--soft2:var(--ds-soft2);--text:var(--ds-text)}
+/* 背景光暈：沿用外殼 ambient 光暈的位置感，強度收斂 */
+html[data-workspace-route="shares"] body,[data-tc6-page="shares"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+[data-tc6-page="shares"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+}
+html[data-theme="dark"] html[data-workspace-route="shares"] body,[data-tc6-page="shares"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+
+/* 1b. 外殼 token（theme.css 的 --tc-*、workspace.css 的 --tc6-*）只在这一頁的範圍內對映到 DS-1.2 */
+html body [data-tc6-page="shares"],html[data-workspace-route="shares"],html[data-workspace-route="shares"] body,html[data-workspace-route="shares"] body [data-tc6-page="shares"],html[data-workspace-route="shares"] [data-tc6-page="shares"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+html[data-workspace-route="shares"]{ --tc6-paper:#ffffff; --tc6-ink:#22232b; --tc6-muted:#767b8a; --tc6-border:#e7e7ec; --tc6-soft:#f4f4f7; --tc6-tint:#eeecfa; --tc6-accent:#5349df; }
+html[data-workspace-route="shares"][data-theme="dark"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); --tc6-paper:#1b1e28; --tc6-ink:#eceef5; --tc6-muted:#9aa1b2; --tc6-border:#2b3040; --tc6-soft:#20242f; --tc6-tint:#2a2a44; --tc6-accent:#c3baff; }
+html[data-theme="dark"] body [data-tc6-page="shares"],html[data-theme="dark"] html[data-workspace-route="shares"] body,html[data-theme="dark"] html[data-workspace-route="shares"] body [data-tc6-page="shares"],html[data-theme="dark"] html[data-workspace-route="shares"] [data-tc6-page="shares"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) body [data-tc6-page="shares"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+}
+
+/* 1c. 頁面底色與 ambient 光暈 */
+html[data-workspace-route="shares"],html[data-workspace-route="shares"] body,html[data-workspace-route="shares"] body [data-tc6-page="shares"],html[data-workspace-route="shares"] [data-tc6-page="shares"],[data-tc6-page="shares"]{ background-color:#f7f7fa; }
+html[data-workspace-route="shares"][data-theme="dark"],html[data-workspace-route="shares"][data-theme="dark"] body,html[data-workspace-route="shares"][data-theme="dark"] body [data-tc6-page="shares"],html[data-theme="dark"] [data-tc6-page="shares"]{ background-color:#14161d; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="shares"]{ background-color:#14161d; }
+}
+/* 光暈掛在內容區，不用跟 body 的 background 簡寫搶 */
+html[data-workspace-route="shares"] [data-workspace-content],[data-tc6-page="shares"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+html[data-theme="dark"] [data-tc6-page="shares"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="shares"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+}
+
+/* 2. 標題層級 */
+[data-tc6-page="shares"] .tc6-page-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+[data-tc6-page="shares"] h1{ font-size:22px; line-height:1.25; font-weight:700; letter-spacing:-.02em; margin:0; }
+[data-tc6-page="shares"] .sub{ font-size:12.5px; line-height:1.6; color:var(--tc6-muted); }
+[data-tc6-page="shares"] .tc6-breadcrumb{ font-size:12px; color:var(--tc6-muted); }
+[data-tc6-page="shares"] .tc6-back{ display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 10px; border:1px solid var(--tc6-border); border-radius:9px; background:var(--tc6-paper); color:var(--tc6-ink); font-size:12.5px; text-decoration:none; }
+
+/* 3. 面板／卡片 */
+
+/* 4. 工具列 */
+[data-tc6-page="shares"] .toolbar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
+
+/* 5. 表格 */
+[data-tc6-page="shares"] table{ width:100%; border-collapse:collapse; }
+[data-tc6-page="shares"] th{ font-size:11.5px; font-weight:600; color:var(--tc6-muted); text-align:left; padding:9px 12px; background:var(--tc6-soft); border-bottom:1px solid var(--tc6-border); white-space:nowrap; }
+[data-tc6-page="shares"] td{ font-size:12.5px; line-height:1.55; padding:9px 12px; border-bottom:1px solid var(--tc6-border); vertical-align:top; }
+[data-tc6-page="shares"] tr:last-child td{ border-bottom:0; }
+html[data-theme="dark"] [data-tc6-page="shares"] th{ background-color:#20242f; }
+@media (prefers-color-scheme:dark){ html:not([data-theme="light"]) [data-tc6-page="shares"] th{ background-color:#20242f; } }
+
+/* 6. 按鈕 */
+/* 只統一尺寸與圓角，不動各頁自己的底色／文字色（避免壓平自訂按鈕） */
+[data-tc6-page="shares"] button{ min-height:34px; padding:0 12px; border-radius:9px; font-size:12.5px; font-weight:600; }
+[data-tc6-page="shares"] button.primary,[data-tc6-page="shares"] .primary{ background:var(--tc6-accent); border-color:transparent; color:#fff; }
+[data-tc6-page="shares"] button.danger,[data-tc6-page="shares"] .danger{ color:#c0322a; }
+html[data-theme="dark"] [data-tc6-page="shares"] button.primary{ color:#14161d; }
+html[data-theme="dark"] [data-tc6-page="shares"] button.danger,html[data-theme="dark"] [data-tc6-page="shares"] .danger{ color:#ff9b93; }
+
+/* 7. 表單 */
+
+/* 8. 狀態標籤 */
+[data-tc6-page="shares"] .badge{ display:inline-flex; align-items:center; gap:5px; min-height:22px; padding:0 9px; border-radius:999px; font-size:11.5px; font-weight:600; border:1px solid var(--tc6-border); background:var(--tc6-soft); color:var(--tc6-muted); }
+@media (prefers-color-scheme:dark){
+}
+
+/* 9. 統計磚／空狀態 */
+[data-tc6-page="shares"] .empty{ padding:16px; border:1px dashed var(--tc6-border); border-radius:12px; color:var(--tc6-muted); font-size:12.5px; text-align:center; }
+
+/* 10. 手機 */
+@media (max-width:820px){
+[data-tc6-page="shares"] h1{ font-size:20px; }
+[data-tc6-page="shares"] .toolbar{ width:100%; }
+[data-tc6-page="shares"] button{ min-height:38px; }
+}
+/* ===== PHASE 4.5 END ===== */

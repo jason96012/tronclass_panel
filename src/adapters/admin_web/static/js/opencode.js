@@ -20,6 +20,44 @@ import { createCommandPalette, createDefaultCommands } from './command-palette.j
 import { createGlobalShortcuts } from './keyboard.js';
 
 // ─────────────────────────────────────────────────────────────
+// TC6_SHELL_LIFECYCLE_V1（App Shell 掛載用）
+// 這一頁是 ES module 應用，shell 掛載時由 pages/ai.js 以 <script type="module">
+// 動態載入（每次掛載一個新的 cache-busting 版本），離頁時呼叫 cleanup：
+//   · 停掉輪詢（dispose 旗標，正在等背景任務時不再繼續打 status）
+//   · abort 全體 document/window 監聽器（AbortController signal）
+// 直開 /admin/ai 時行為完全不變（cleanup 只在頁面卸載時才被呼叫）。
+// ─────────────────────────────────────────────────────────────
+const TC6_ABORT = new AbortController();
+const TC6_SIGNAL = TC6_ABORT.signal;
+window.__TC6_AI_DISPOSED = false;
+window.__TC6_AI_ABORT_SIGNAL = TC6_SIGNAL;
+window.__TC6_AI_CLEANUP = [() => {
+  window.__TC6_AI_DISPOSED = true;
+  const run = activeRun;
+  // PHASE4.3：離頁＝取消。原本只停前端輪詢，後端 sidecar 仍會把這次生成跑完；
+  // 這裡在 abort 監聽器之前先送一次 keepalive 的 /abort（不掛 signal，
+  // 才不會被下一行的 TC6_ABORT.abort() 一起取消）。失敗不影響離頁。
+  if (run && !run.finished && currentSessionId) {
+    try {
+      fetch('/admin/api/ai/opencode/abort', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ thread_id: currentSessionId }),
+        keepalive: true
+      }).catch(() => {});
+    } catch { /* ignore */ }
+  }
+  try { TC6_ABORT.abort(); } catch { /* ignore */ }
+  // 離頁時把進行中的 run 收掉：停止輪詢，並把 composer 還原成可送出，
+  // 讓下一次進入頁面時不會停在「生成中」。
+  if (run) { run.aborted = true; run.finished = false; }
+  isStreaming = false;
+  activeRun = null;
+  setComposerSending(false);
+}];
+
+// ─────────────────────────────────────────────────────────────
 // 靜態設定
 // ─────────────────────────────────────────────────────────────
 
@@ -37,7 +75,7 @@ const ELEMENT_IDS = {
   opencodeToggle: 'opencodeToggle', leftSidebarClose: 'leftSidebarClose',
   rightSidebarClose: 'rightSidebarClose', bottomPanelClose: 'bottomPanelClose',
   leftTabs: 'leftTabs', leftContent: 'leftContent', rightTabs: 'rightTabs', rightContent: 'rightContent',
-  chatTitle: 'chatTitle', timeline: 'timeline', emptyState: 'emptyState',
+  chatTitle: 'chatTitle', timeline: 'aiTimeline', emptyState: 'emptyState',
   emptyStateDesc: 'emptyStateDesc', suggestions: 'suggestions', dropzone: 'dropzone',
   composerInput: 'composerInput', sendBtn: 'sendBtn', stopBtn: 'stopBtn', attachBtn: 'attachBtn',
   fileInput: 'fileInput', modelPickerBtn: 'modelPickerBtn', modelPickerDropdown: 'modelPickerDropdown',
@@ -76,6 +114,11 @@ let manageProvider = 'nvidia';      // 模型分頁目前管理哪個供應商  
 let currentSessionId = null;
 let canManage = false;
 let isStreaming = false;
+// AI_RUN_TOKEN_V1：每一次送出都是一個 run 物件。取消、離頁、錯誤都只結束
+// 「這一個 run」，舊 run 的 finally 不會把新 run 的 UI／狀態蓋回去
+// （快速「取消→立刻再送出」時的競態，就是原本 E7d 卡住的來源）。
+let activeRun = null;
+let runSeq = 0;
 let ocState = null;        // 最近一次 /opencode/state
 let accessList = [];       // 存取名單編輯中的內容
 
@@ -346,7 +389,11 @@ async function sendMessage(text, attachments, attachmentNames) {
   const message = buildOutgoingMessage(text, attachments);
   if (!message.trim()) return;
 
+  const run = { id: ++runSeq, aborted: false, finished: false };
+  activeRun = run;
   isStreaming = true;
+  setComposerSending(true);
+
   if (!currentSessionId) currentSessionId = newThreadId();
   const threadId = currentSessionId;
   setUrlSession(threadId);
@@ -369,9 +416,13 @@ async function sendMessage(text, attachments, attachmentNames) {
       model: currentModel,
       provider: currentProvider
     });
+    if (run.aborted) throw Object.assign(new Error('已取消'), { code: 'aborted', silent: true });
     const result = started.job_id
-      ? await waitForChatJob(started.job_id, (partial) => timeline.updateStreaming(partial))
+      ? await waitForChatJob(started.job_id, (partial) => timeline.updateStreaming(partial), run)
       : started;
+    if (result && result.state === 'aborted') {
+      throw Object.assign(new Error('已取消'), { code: 'aborted', silent: true });
+    }
     if (!threads.some((t) => t.id === threadId)) {
       threads.unshift({ id: threadId, title: deriveTitle(text), updated: Date.now() });
     }
@@ -385,16 +436,38 @@ async function sendMessage(text, attachments, attachmentNames) {
       model: result.model
     });
   } catch (error) {
+    const aborted = error && error.code === 'aborted';
     timeline.endStreaming({
       id: messageId,
       role: 'assistant',
-      content: `錯誤：${error.message || '發送失敗'}`
+      content: aborted ? '（已取消）' : `錯誤：${error.message || '發送失敗'}`
     });
-    toast(error.message || '發送失敗', true);
+    if (!aborted) toast(error.message || '發送失敗', true);
   } finally {
+    // 收尾只有一個地方：finishRun()。它會確認「結束的是目前這一個 run」，
+    // 舊 run 晚到的 finally 不會把新 run 的 composer 狀態蓋掉。
+    finishRun(run);
+  }
+}
+
+/** composer 的送出／停止狀態（單一入口，避免兩個地方各改一半）。 */
+function setComposerSending(on) {
+  if (composer && typeof composer.setSending === 'function') composer.setSending(on);
+}
+
+/** 結束一個 run：重置 composer、清掉 activeRun、刷新側欄。可重複呼叫（idempotent）。 */
+function finishRun(run) {
+  if (!run || run.finished) return;
+  run.finished = true;
+  if (activeRun === run) {
+    activeRun = null;
     isStreaming = false;
-    await loadSessions();
-    await refreshState();
+    setComposerSending(false);
+  }
+  // 舊 run 不打擾新 run：只有「目前沒有進行中的 run」才刷新清單／狀態。
+  if (!activeRun) {
+    loadSessions().catch(() => {});
+    refreshState().catch(() => {});
   }
 }
 
@@ -404,21 +477,27 @@ const CHAT_MAX_WAIT_MS = 15 * 60 * 1000;
 const CHAT_MAX_POLL_FAILURES = 5;
 
 /** onPartial(text)：回覆還在生成時，每次拿到新的進行中文字就呼叫一次。 */
-async function waitForChatJob(jobId, onPartial) {
+async function waitForChatJob(jobId, onPartial, run) {
   const deadline = Date.now() + CHAT_MAX_WAIT_MS;
   let failures = 0;
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, CHAT_POLL_MS));
+    // TC6_SHELL_LIFECYCLE_V1：離頁（shell 卸載）後停止輪詢，不再打後端。
+    if (window.__TC6_AI_DISPOSED) return { state: 'aborted' };
+    // AI_RUN_TOKEN_V1：使用者按了「停止」就立刻停手，不等後端改狀態。
+    if (run && run.aborted) return { state: 'aborted' };
     let status;
     try {
       status = await api.chatStatus(jobId);
       failures = 0;
     } catch (error) {
+      if (run && run.aborted) return { state: 'aborted' };
       // 找不到 job（已過期或伺服器重啟）直接失敗；其他錯誤（例如代理回 502）重試。
       failures += 1;
       if (error.status === 404 || failures >= CHAT_MAX_POLL_FAILURES) throw error;
       continue;
     }
+    if (run && run.aborted) return { state: 'aborted' };
     if (status.state === 'done') return status;
     if (status.state === 'failed') {
       throw Object.assign(new Error(status.error || '發送失敗'), { code: status.code });
@@ -430,7 +509,12 @@ async function waitForChatJob(jobId, onPartial) {
 
 /** 中止目前對話的回覆（sidecar 會停止執行）。 */
 async function stopGeneration() {
-  if (!isStreaming || !currentSessionId) return;
+  const run = activeRun;
+  if (!run || run.finished) return;
+  // 先讓 UI／輪詢收手（使用者按下停止就該立刻可用），再通知後端停止執行。
+  run.aborted = true;
+  finishRun(run);
+  if (!currentSessionId) return;
   try {
     await api.abort(currentSessionId);
     toast('已要求中止');
@@ -857,6 +941,25 @@ function focusSessionSearch() {
   elements.sessionSearch.focus();
 }
 
+// PHASE4.3：虛擬鍵盤。
+// `interactive-widget=resizes-content` 讓 Chrome 把「內容視窗」縮小，
+// 但外殼底部導覽此時已被鍵盤蓋住，還留著 74px 的保留位會讓輸入框浮在半空中。
+// 這裡用 visualViewport 判斷鍵盤是否開著，開著就切到緊貼模式。
+function bindKeyboardInset() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const apply = () => {
+    const hidden = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+    const open = hidden > 120;
+    document.body.classList.toggle('ai-kb-open', open);
+    // 給 CSS 一個實際可用的鍵盤高度（安全區已由 CSS 另外處理）
+    document.documentElement.style.setProperty('--ai-kb', open ? `${Math.round(hidden)}px` : '0px');
+  };
+  vv.addEventListener('resize', apply, { signal: TC6_SIGNAL });
+  vv.addEventListener('scroll', apply, { signal: TC6_SIGNAL });
+  apply();
+}
+
 function bindEvents() {
   elements.newSessionBtn.addEventListener('click', newSession);
   elements.sessionSearch.addEventListener('input', renderSessions);
@@ -866,7 +969,7 @@ function bindEvents() {
     if (!event.target.closest('#modelPickerContainer')) {
       elements.modelPickerDropdown.classList.add('hidden');
     }
-  });
+  }, { signal: TC6_SIGNAL });
 
   elements.opencodeToggle.addEventListener('click', openOpencodePanel);
 
@@ -924,7 +1027,12 @@ async function init() {
 
   const sessionId = new URLSearchParams(window.location.search).get('session');
   if (sessionId) await selectSession(sessionId);
+  // TC6_SHELL_LIFECYCLE_V1：告訴 pages/ai.js「已就緒」，shell 端才移除載入狀態。
+  window.__TC6_AI_READY = true;
+  try { window.dispatchEvent(new CustomEvent('tc6:ai-ready')); } catch { /* ignore */ }
 }
+
+try { bindKeyboardInset(); } catch { /* ignore */ }
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {

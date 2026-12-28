@@ -1,9 +1,128 @@
 //! V6 navigation metadata and scoped assets. Existing handlers own authorization.
 use super::{static_assets::admin_static_asset, Response};
-use axum::http::{header, HeaderValue};
+use axum::extract::Path;
+use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::IntoResponse;
 
 const ROUTES: &str = include_str!("static/workspace/routes.json");
+
+/// SHELL_PAGE_ASSETS_V1：遷移頁面的 factory 與頁面專用 CSS 白名單。
+///
+/// 這兩個檔案是 App Shell 唯一會動態載入的頁面資源。**刻意寫成靜態表**而不是
+/// 由路徑組檔名再 `include_str!`：檔名必須在編譯期就固定，執行期只做完全比對
+/// （`==`），因此不可能出現 `..`、絕對路徑、編碼繞過或讀到白名單外的檔案。
+///
+/// 新增一個遷移頁面時，這裡要同步加一筆，並在 `routes.json` 的
+/// `factory`／`styles` 指向同一個檔名；`shell_page_assets_match_registry`
+/// 測試會擋下「routes.json 指了但白名單沒有」的情況。
+const PAGE_SCRIPTS: &[(&str, &str)] = &[
+    (
+        "detection-schedule.js",
+        include_str!("static/workspace/pages/detection-schedule.js"),
+    ),
+    ("homework.js", include_str!("static/workspace/pages/homework.js")),
+    ("credits.js", include_str!("static/workspace/pages/credits.js")),
+    ("bulletins.js", include_str!("static/workspace/pages/bulletins.js")),
+    ("settings.js", include_str!("static/workspace/pages/settings.js")),
+    ("notifications.js", include_str!("static/workspace/pages/notifications.js")),
+    ("devices.js", include_str!("static/workspace/pages/devices.js")),
+    ("rest-days.js", include_str!("static/workspace/pages/rest-days.js")),
+    ("update-times.js", include_str!("static/workspace/pages/update-times.js")),
+    ("activity.js", include_str!("static/workspace/pages/activity.js")),
+    ("shares.js", include_str!("static/workspace/pages/shares.js")),
+    ("blacklist.js", include_str!("static/workspace/pages/blacklist.js")),
+    ("suspensions.js", include_str!("static/workspace/pages/suspensions.js")),
+    ("logs.js", include_str!("static/workspace/pages/logs.js")),
+    ("health.js", include_str!("static/workspace/pages/health.js")),
+    ("timetable.js", include_str!("static/workspace/pages/timetable.js")),
+    ("radar.js", include_str!("static/workspace/pages/radar.js")),
+    ("radar-input.js", include_str!("static/workspace/pages/radar-input.js")),
+    ("files.js", include_str!("static/workspace/pages/files.js")),
+    ("ai.js", include_str!("static/workspace/pages/ai.js")),
+];
+
+const PAGE_STYLES: &[(&str, &str)] = &[
+    (
+        "detection-schedule.css",
+        include_str!("static/workspace/pages/detection-schedule.css"),
+    ),
+    (
+        "homework.css",
+        include_str!("static/workspace/pages/homework.css"),
+    ),
+    (
+        "credits.css",
+        include_str!("static/workspace/pages/credits.css"),
+    ),
+    (
+        "bulletins.css",
+        include_str!("static/workspace/pages/bulletins.css"),
+    ),
+    (
+        "settings.css",
+        include_str!("static/workspace/pages/settings.css"),
+    ),
+    (
+        "notifications.css",
+        include_str!("static/workspace/pages/notifications.css"),
+    ),
+    (
+        "devices.css",
+        include_str!("static/workspace/pages/devices.css"),
+    ),
+    (
+        "rest-days.css",
+        include_str!("static/workspace/pages/rest-days.css"),
+    ),
+    (
+        "suspensions.css",
+        include_str!("static/workspace/pages/suspensions.css"),
+    ),
+    (
+        "logs.css",
+        include_str!("static/workspace/pages/logs.css"),
+    ),
+    (
+        "timetable.css",
+        include_str!("static/workspace/pages/timetable.css"),
+    ),
+    (
+        "radar.css",
+        include_str!("static/workspace/pages/radar.css"),
+    ),
+    (
+        "radar-input.css",
+        include_str!("static/workspace/pages/radar-input.css"),
+    ),
+    (
+        "files.css",
+        include_str!("static/workspace/pages/files.css"),
+    ),
+    (
+        "ai.css",
+        include_str!("static/workspace/pages/ai.css"),
+    ),
+    (
+        "health.css",
+        include_str!("static/workspace/pages/health.css"),
+    ),
+    (
+        "blacklist.css",
+        include_str!("static/workspace/pages/blacklist.css"),
+    ),
+    (
+        "shares.css",
+        include_str!("static/workspace/pages/shares.css"),
+    ),
+    (
+        "activity.css",
+        include_str!("static/workspace/pages/activity.css"),
+    ),
+    (
+        "update-times.css",
+        include_str!("static/workspace/pages/update-times.css"),
+    ),
+];
 
 pub(super) async fn registry() -> Response {
     admin_static_asset("application/json; charset=utf-8", ROUTES)
@@ -21,6 +140,21 @@ pub(super) async fn styles() -> Response {
         "text/css; charset=utf-8",
         include_str!("static/workspace/workspace.css"),
     )
+}
+
+/// GET /admin/static/workspace/pages/{file}
+///
+/// 單一進入點，先查 JS 白名單再查 CSS 白名單（兩者檔名不可能重複：副檔名不同）。
+/// 完全比對、不做任何字串拼接或路徑正規化，因此 `..`／絕對路徑／編碼繞過
+/// 都不可能命中；非白名單一律 404（不回 403，避免洩漏白名單內容）。
+pub(super) async fn page_asset(Path(file): Path<String>) -> Response {
+    if let Some((_, body)) = PAGE_SCRIPTS.iter().find(|(name, _)| *name == file) {
+        return admin_static_asset("application/javascript; charset=utf-8", body);
+    }
+    if let Some((_, body)) = PAGE_STYLES.iter().find(|(name, _)| *name == file) {
+        return admin_static_asset("text/css; charset=utf-8", body);
+    }
+    (StatusCode::NOT_FOUND, "not found").into_response()
 }
 
 pub(super) async fn glow() -> Response {
@@ -76,6 +210,42 @@ mod tests {
                     assert!(ids.contains(id));
                 }
             }
+        }
+    }
+
+    // SHELL_PAGE_ASSETS_V1：routes.json 指到的 factory／styles 一定要在白名單裡，
+    // 否則線上會 404（而且只有實際切到那一頁才會發現）。
+    #[test]
+    fn shell_page_assets_match_registry() {
+        let routes: Vec<serde_json::Value> = serde_json::from_str(ROUTES).unwrap();
+        for route in &routes {
+            if route["shell"].as_bool() != Some(true) {
+                continue;
+            }
+            let factory = route["factory"].as_str().expect("shell route 需要 factory");
+            assert!(
+                PAGE_SCRIPTS.iter().any(|(name, _)| *name == factory),
+                "factory 不在 PAGE_SCRIPTS 白名單：{factory}"
+            );
+            for style in route["styles"].as_array().cloned().unwrap_or_default() {
+                let style = style.as_str().expect("styles 必須是字串");
+                let name = style
+                    .strip_prefix("/admin/static/workspace/pages/")
+                    .expect("styles 必須指向 pages/ 白名單目錄");
+                assert!(
+                    PAGE_STYLES.iter().any(|(registered, _)| *registered == name),
+                    "styles 不在 PAGE_STYLES 白名單：{name}"
+                );
+            }
+        }
+    }
+
+    // SHELL_PAGE_ASSETS_V1：白名單本身只允許扁平檔名（不可含路徑分隔或 `..`）。
+    #[test]
+    fn shell_page_asset_names_are_flat() {
+        for (name, _) in PAGE_SCRIPTS.iter().chain(PAGE_STYLES.iter()) {
+            assert!(!name.contains('/') && !name.contains('\\') && !name.contains(".."));
+            assert!(name.ends_with(".js") || name.ends_with(".css"));
         }
     }
 

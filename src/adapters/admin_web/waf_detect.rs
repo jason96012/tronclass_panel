@@ -931,7 +931,11 @@ mod tests {
         assert!(SQLI_RULES.len() >= 8);
         assert!(SQLI_RULES.iter().any(|r| r.2));
         assert!(XSS_RULES_COMMON.len() >= 6);
-        assert_eq!(XSS_RULES_URL_ONLY.len(), 4);
+        assert_eq!(XSS_RULES_URL_ONLY.len(), 5);
+        // R-13 回歸：正常 HTML 屬性 online=yes 在 Body 放行，但真正事件處理器仍被攔截。
+        assert!(detect_xss(r#"<span title="online=yes">x</span>"#, Scope::Body).is_none());
+        assert!(detect_xss(r#"<span onclick="alert(1)">x</span>"#, Scope::Body).is_some());
+        assert!(detect_xss(r#"<span onfoo="alert(1)">x</span>"#, Scope::Url).is_some());
         let _ = detect_sqli("", Scope::Url);
         let _ = detect_xss("", Scope::Url);
     }

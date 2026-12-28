@@ -1,0 +1,774 @@
+/* 作業截止追蹤 — 由 tools/migrate_shell_page.py 從 homework.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="homework"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+[data-tc6-page="homework"]{
+  color-scheme:light;
+  --hw-bg:var(--ds-bg);--hw-card:var(--ds-paper);--hw-soft:var(--ds-layer);--hw-soft-strong:var(--ds-soft2);
+  --hw-text:var(--ds-text);--hw-muted:var(--ds-muted);--hw-line:var(--ds-line);--hw-line-soft:var(--ds-line2);
+  --hw-input:var(--ds-input);--hw-shadow:0 10px 30px rgba(15,23,42,.07);
+  --hw-hero-a:var(--ds-bg);--hw-hero-b:var(--ds-hero-b);--hw-hero-text:var(--ds-text);
+  --color-urgent:var(--ds-bad);--color-warn:var(--ds-warn);--color-info:var(--ds-info);--color-good:var(--ds-ok);
+}
+@media(prefers-color-scheme:dark){[data-tc6-page="homework"]{color-scheme:dark}}
+html[data-theme="light"] [data-tc6-page="homework"]{color-scheme:light}
+html[data-theme="dark"] [data-tc6-page="homework"]{color-scheme:dark}
+[data-tc6-page="homework"] *{box-sizing:border-box}
+[data-tc6-page="homework"],[data-tc6-page="homework"]{margin:0;min-height:100%;background:var(--hw-bg)!important;color:var(--hw-text)!important}
+[data-tc6-page="homework"]{font-family:Inter,"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+[data-tc6-page="homework"].shell{width:min(1400px,calc(100% - 64px));margin:auto;padding:32px 0 52px}
+[data-tc6-page="homework"] .top{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+[data-tc6-page="homework"] .brand{display:flex;align-items:center;gap:12px;min-width:0;margin-right:auto}
+[data-tc6-page="homework"] .brand-text{min-width:0}
+[data-tc6-page="homework"] .brand b{color:var(--hw-text);font-size:17px;font-weight:850;letter-spacing:-.01em;display:block;line-height:1.3}
+[data-tc6-page="homework"] .brand .meta{font-size:12.5px;color:var(--hw-muted);line-height:1.4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-tc6-page="homework"] .logo{width:42px;height:42px;flex:0 0 auto;border-radius:14px;background:linear-gradient(135deg,#38bdf8,#6366f1);display:grid;place-items:center;color:#fff;font-size:20px;font-weight:900;box-shadow:0 10px 26px rgba(37,99,235,.28)}
+[data-tc6-page="homework"] .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+/* 藥丸按鈕：淡色底 + 同色系文字，比純灰的幽靈按鈕更清楚。
+   用 !important 蓋過 theme.css 對 .top-actions button/a 的強制灰底規則。 */
+[data-tc6-page="homework"] .pill-btn{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
+  min-height:40px;padding:0 15px;border-radius:999px;
+  font:inherit;font-size:13.5px;font-weight:780;white-space:nowrap;
+  cursor:pointer;text-decoration:none;transition:all .15s ease;
+  border:1px solid transparent!important
+}
+[data-tc6-page="homework"] .pill-btn svg{flex:0 0 auto}
+[data-tc6-page="homework"] .pill-btn:active{transform:scale(.96)}
+[data-tc6-page="homework"] .pill-btn[disabled]{opacity:.55;cursor:default;transform:none}
+[data-tc6-page="homework"] .pill-btn.is-busy svg{animation:iconSpin .8s linear infinite}
+@keyframes iconSpin{to{transform:rotate(360deg)}}
+[data-tc6-page="homework"] .pill-btn.refresh{
+  color:#2563eb!important;
+  background:rgba(37,99,235,.12)!important;
+  border-color:rgba(37,99,235,.26)!important
+}
+[data-tc6-page="homework"] .pill-btn.refresh:hover{background:rgba(37,99,235,.2)!important;border-color:rgba(37,99,235,.42)!important}
+[data-tc6-page="homework"] .pill-btn.notify{
+  color:#b45309!important;
+  background:rgba(245,158,11,.14)!important;
+  border-color:rgba(245,158,11,.3)!important
+}
+[data-tc6-page="homework"] .pill-btn.notify:hover{background:rgba(245,158,11,.22)!important;border-color:rgba(245,158,11,.46)!important}
+[data-tc6-page="homework"] .pill-btn.ghost{
+  color:var(--hw-muted)!important;
+  background:var(--hw-card)!important;
+  border-color:var(--hw-line)!important
+}
+[data-tc6-page="homework"] .pill-btn.ghost:hover{color:var(--hw-text)!important;border-color:#60a5fa!important}
+html[data-theme="dark"] [data-tc6-page="homework"] .pill-btn.refresh{color:#7cb2ff!important;background:rgba(59,130,246,.18)!important;border-color:rgba(59,130,246,.34)!important}
+html[data-theme="dark"] [data-tc6-page="homework"] .pill-btn.notify{color:#fbbf24!important;background:rgba(245,158,11,.16)!important;border-color:rgba(245,158,11,.32)!important}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) [data-tc6-page="homework"] .pill-btn.refresh{color:#7cb2ff!important;background:rgba(59,130,246,.18)!important;border-color:rgba(59,130,246,.34)!important}
+html:not([data-theme="light"]) [data-tc6-page="homework"] .pill-btn.notify{color:#fbbf24!important;background:rgba(245,158,11,.16)!important;border-color:rgba(245,158,11,.32)!important}}
+[data-tc6-page="homework"] .top a,[data-tc6-page="homework"] .button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;color:var(--hw-text)!important;text-decoration:none;border:1px solid var(--hw-line)!important;background:var(--hw-card)!important;padding:0 16px;border-radius:999px;font-weight:760;box-shadow:0 1px 2px rgba(15,23,42,.03);cursor:pointer;font:inherit}
+[data-tc6-page="homework"] .top a:hover,[data-tc6-page="homework"] .button:hover{border-color:#60a5fa!important;color:#2563eb!important}
+[data-tc6-page="homework"] .hero{padding:28px 32px;border:1px solid var(--hw-line-soft);border-radius:24px;background:radial-gradient(circle at 92% 0,rgba(37,99,235,.15),transparent 44%),linear-gradient(135deg,var(--hw-hero-a),var(--hw-hero-b));box-shadow:var(--hw-shadow);margin-bottom:20px;color:var(--hw-hero-text)}
+[data-tc6-page="homework"] .eyebrow{font-size:12px;letter-spacing:.13em;color:#0284c7;font-weight:850}
+[data-tc6-page="homework"] .hero h1{font-size:clamp(24px,3.8vw,36px);margin:8px 0;color:var(--hw-hero-text)}
+[data-tc6-page="homework"] .hero p{margin:0;color:var(--hw-muted);line-height:1.75;font-size:15px}
+[data-tc6-page="homework"] .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+[data-tc6-page="homework"] .metric{background:var(--hw-card);border:1px solid var(--hw-line-soft);padding:18px;border-radius:18px;box-shadow:var(--hw-shadow);position:relative;overflow:hidden}
+[data-tc6-page="homework"] .metric .meta{font-size:13px;font-weight:750;color:var(--hw-muted);display:flex;align-items:center;gap:6px}
+[data-tc6-page="homework"] .metric b{display:block;color:var(--hw-text);font-size:30px;margin-top:6px;font-weight:850;line-height:1.1}
+[data-tc6-page="homework"] .metric.urgent{border-color:rgba(239,68,68,.35)}
+[data-tc6-page="homework"] .metric.urgent b{color:#ef4444}
+[data-tc6-page="homework"] .metric.warn{border-color:rgba(245,158,11,.35)}
+[data-tc6-page="homework"] .metric.warn b{color:#f59e0b}
+[data-tc6-page="homework"] .metric.pending{border-color:rgba(59,130,246,.35)}
+[data-tc6-page="homework"] .metric.pending b{color:#3b82f6}
+[data-tc6-page="homework"] .metric.good{border-color:rgba(16,185,129,.35)}
+[data-tc6-page="homework"] .metric.good b{color:#10b981}
+[data-tc6-page="homework"] .controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap;background:var(--hw-card);border:1px solid var(--hw-line-soft);padding:16px 20px;border-radius:18px;box-shadow:var(--hw-shadow)}
+[data-tc6-page="homework"] .filter-tabs{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+[data-tc6-page="homework"] .filter-tab{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--hw-line);background:var(--hw-soft);color:var(--hw-muted);font-size:13px;font-weight:750;cursor:pointer;transition:all .15s ease}
+[data-tc6-page="homework"] .filter-tab:hover{color:var(--hw-text);border-color:#93c5fd}
+[data-tc6-page="homework"] .filter-tab.active{background:linear-gradient(135deg,#0284c7,#4f46e5);border-color:transparent;color:#ffffff;box-shadow:0 4px 12px rgba(37,99,235,.25)}
+[data-tc6-page="homework"] .filter-tab .badge-count{padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.15);font-size:11px}
+[data-tc6-page="homework"] .filter-tab.active .badge-count{background:rgba(255,255,255,.25);color:#fff}
+[data-tc6-page="homework"] .filter-dropdowns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+[data-tc6-page="homework"] .filter-dropdowns select,[data-tc6-page="homework"] .filter-dropdowns input{min-height:38px;border:1px solid var(--hw-line);background:var(--hw-input);color:var(--hw-text);border-radius:10px;padding:0 12px;font:inherit;font-size:13px;outline:none}
+[data-tc6-page="homework"] .filter-dropdowns input{min-width:200px}
+[data-tc6-page="homework"] .filter-dropdowns select:focus,[data-tc6-page="homework"] .filter-dropdowns input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.13)}
+/* HOMEWORK_PAGE_CURRENT_ONLY_V1（fix45） */
+[data-tc6-page="homework"] .hw-semester-note{margin-top:10px;font-size:12.5px;line-height:1.6;color:var(--hw-muted,#64748b)}
+[data-tc6-page="homework"] .status-pill.semester-old{background:rgba(148,163,184,.18);color:var(--hw-muted,#64748b)}
+[data-tc6-page="homework"] .account-selector{display:flex;align-items:center;gap:8px;min-width:0}
+[data-tc6-page="homework"] .account-selector label{font-size:12px;font-weight:750;color:var(--hw-muted);flex:0 0 auto}
+[data-tc6-page="homework"] .account-selector select{
+  min-height:40px;max-width:200px;border:1px solid var(--hw-line)!important;
+  background:var(--hw-card)!important;color:var(--hw-text)!important;border-radius:12px;
+  padding:0 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+  text-overflow:ellipsis
+}
+[data-tc6-page="homework"] .account-selector select:focus{border-color:#3b82f6!important;outline:none;box-shadow:0 0 0 3px rgba(59,130,246,.13)}
+[data-tc6-page="homework"] .hw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:18px}
+[data-tc6-page="homework"] .hw-card{border:1px solid var(--hw-line-soft);border-radius:20px;background:var(--hw-card);padding:22px;box-shadow:var(--hw-shadow);color:var(--hw-text);display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s ease,box-shadow .15s ease;position:relative;overflow:hidden}
+[data-tc6-page="homework"] .hw-card:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(15,23,42,.1)}
+[data-tc6-page="homework"] .hw-card.urgent{border-color:rgba(239,68,68,.5);background:linear-gradient(180deg,rgba(239,68,68,.04),var(--hw-card) 25%)}
+[data-tc6-page="homework"] .hw-card.urgent::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:#ef4444}
+[data-tc6-page="homework"] .hw-card.warn{border-color:rgba(245,158,11,.5);background:linear-gradient(180deg,rgba(245,158,11,.04),var(--hw-card) 25%)}
+[data-tc6-page="homework"] .hw-card.warn::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:#f59e0b}
+[data-tc6-page="homework"] .hw-card.submitted{opacity:.9;border-color:rgba(16,185,129,.3)}
+[data-tc6-page="homework"] .hw-card.submitted::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:#10b981}
+[data-tc6-page="homework"] .hw-card.overdue{opacity:.75;border-color:rgba(100,116,139,.3)}
+[data-tc6-page="homework"] .hw-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+[data-tc6-page="homework"] .course-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#0284c7;background:rgba(2,132,199,.1);padding:4px 10px;border-radius:8px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-tc6-page="homework"] .countdown-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:850;padding:5px 12px;border-radius:999px;white-space:nowrap}
+[data-tc6-page="homework"] .countdown-badge.urgent{background:#fee2e2;color:#b91c1c;animation:pulseUrgent 2s infinite}
+[data-tc6-page="homework"] .countdown-badge.warn{background:#fef3c7;color:#b45309}
+[data-tc6-page="homework"] .countdown-badge.pending{background:#dbeafe;color:#1d4ed8}
+[data-tc6-page="homework"] .countdown-badge.submitted{background:#dcfce7;color:#15803d}
+[data-tc6-page="homework"] .countdown-badge.overdue{background:var(--hw-soft-strong);color:var(--hw-muted)}
+/* ─── iOS 設定頁風格：分組卡片 ─────────────────────────────
+   標題在卡片外、卡片內為列表，每列左側標籤、右側數值。 */
+[data-tc6-page="homework"] .hw-page-header{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:14px!important;margin:0 0 14px!important;padding:13px 16px!important;
+  border:1px solid var(--hw-line-soft)!important;border-radius:18px!important;
+  background:var(--hw-card)!important;box-shadow:var(--hw-shadow)!important
+}
+[data-tc6-page="homework"] .hw-page-brand{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important}
+[data-tc6-page="homework"] .hw-page-logo{flex:0 0 auto!important}
+[data-tc6-page="homework"] .hw-back{
+  flex:0 0 auto;white-space:nowrap;text-decoration:none;
+  min-height:36px;padding:0 14px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font:inherit;font-size:13.5px;font-weight:760;
+  color:var(--hw-muted)!important;background:var(--hw-soft)!important;
+  border:1px solid var(--hw-line)!important;transition:all .15s ease
+}
+[data-tc6-page="homework"] .hw-back:hover{color:var(--hw-text)!important;border-color:#60a5fa!important}
+[data-tc6-page="homework"] .hw-back:active{transform:scale(.96)}
+/* 狀態列：綠點 + 標題 + 動作按鈕 */
+[data-tc6-page="homework"] .hw-statusbar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:15px 17px;margin-bottom:18px;border-radius:18px;
+  border:1px solid var(--hw-line-soft);background:var(--hw-card);box-shadow:var(--hw-shadow)
+}
+[data-tc6-page="homework"] .hw-statusbar-info{display:flex;align-items:center;gap:12px;min-width:0}
+[data-tc6-page="homework"] .hw-statusbar-text{min-width:0}
+[data-tc6-page="homework"] .hw-statusbar-title{font-size:16px;font-weight:850;color:var(--hw-text);line-height:1.3}
+[data-tc6-page="homework"] .hw-statusbar-sub{font-size:12.5px;color:var(--hw-muted);margin-top:2px}
+[data-tc6-page="homework"] .dot{
+  width:11px;height:11px;flex:0 0 auto;border-radius:50%;background:var(--hw-muted);
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--hw-muted) 16%,transparent)
+}
+[data-tc6-page="homework"] .dot.good{background:#16a34a;box-shadow:0 0 0 5px rgba(22,163,74,.16)}
+[data-tc6-page="homework"] .hw-statusbar-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+/* 分組：標題在外、卡片在內 */
+[data-tc6-page="homework"] .hw-group{margin-bottom:18px}
+[data-tc6-page="homework"] .hw-group-title{
+  font-size:16px;font-weight:850;color:var(--hw-text);
+  margin:0 0 9px;padding-left:3px;letter-spacing:-.01em
+}
+[data-tc6-page="homework"] .hw-group-body{
+  border:1px solid var(--hw-line-soft);border-radius:18px;
+  background:var(--hw-card);box-shadow:var(--hw-shadow);
+  padding:2px 16px;min-width:0
+}
+[data-tc6-page="homework"] .hw-row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:13px 0;border-bottom:1px solid var(--hw-line-soft)
+}
+[data-tc6-page="homework"] .hw-row:last-child{border-bottom:0}
+[data-tc6-page="homework"] .hw-row-key{font-size:14px;color:var(--hw-muted);font-weight:650;min-width:0}
+[data-tc6-page="homework"] .hw-row-val{font-size:15px;font-weight:850;text-align:right;color:var(--hw-text);flex:0 0 auto}
+[data-tc6-page="homework"] .hw-row-val.urgent{color:#ef4444}
+[data-tc6-page="homework"] .hw-row-val.warn{color:#f59e0b}
+[data-tc6-page="homework"] .hw-row-val.pending{color:#3b82f6}
+[data-tc6-page="homework"] .hw-row-val.good{color:#10b981}
+[data-tc6-page="homework"] .hw-row-select{
+  flex:0 1 auto;max-width:60%;min-height:36px;border-radius:10px;
+  border:1px solid var(--hw-line)!important;background:var(--hw-input)!important;
+  color:var(--hw-text)!important;padding:0 11px;font:inherit;font-size:13.5px;font-weight:700;
+  cursor:pointer;text-overflow:ellipsis
+}
+[data-tc6-page="homework"] .hw-row-select:focus{border-color:#3b82f6!important;outline:none;box-shadow:0 0 0 3px rgba(59,130,246,.13)}
+/* 篩選卡片：去掉自身邊框，改由 .hw-group-body 提供 */
+[data-tc6-page="homework"] .hw-group .controls{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:14px 0!important;margin:0!important;border-radius:0!important
+}
+[data-tc6-page="homework"] .hw-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);max-width:min(560px,92vw);padding:14px 18px;border-radius:12px;font-size:13.5px;font-weight:650;line-height:1.65;white-space:pre-wrap;color:#fff;background:#1e293b;box-shadow:0 12px 32px rgba(15,23,42,.28);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:9999}
+[data-tc6-page="homework"] .hw-toast.show{opacity:1;transform:translate(-50%,0)}
+[data-tc6-page="homework"] .hw-toast[data-kind="ok"]{background:#15803d}
+[data-tc6-page="homework"] .hw-toast[data-kind="warn"]{background:#b45309}
+[data-tc6-page="homework"] .hw-toast[data-kind="err"]{background:#b91c1c}
+@keyframes pulseUrgent{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{transform:scale(1.02);box-shadow:0 0 0 6px rgba(239,68,68,0)}}
+[data-tc6-page="homework"] .hw-title{font-size:18px;font-weight:850;margin:0 0 14px;color:var(--hw-text);line-height:1.4;word-break:break-word}
+[data-tc6-page="homework"] .hw-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--hw-soft);border:1px solid var(--hw-line-soft);padding:12px 14px;border-radius:14px;margin-bottom:16px;font-size:13px}
+[data-tc6-page="homework"] .hw-meta-item{display:flex;flex-direction:column;gap:3px}
+[data-tc6-page="homework"] .hw-meta-label{font-size:11px;font-weight:750;color:var(--hw-muted);text-transform:uppercase;letter-spacing:.03em}
+[data-tc6-page="homework"] .hw-meta-val{font-size:13px;font-weight:750;color:var(--hw-text)}
+[data-tc6-page="homework"] .hw-meta-val.deadline{color:#ef4444;font-weight:850}
+/* SCORE_DISPLAY_V1：分數欄配色（已評分綠色強調；未評分灰色，含老師未公布分數） */
+[data-tc6-page="homework"] .hw-meta-val.score-graded{color:#15803d;font-weight:850}
+[data-tc6-page="homework"] .hw-meta-val.score-ungraded{color:var(--hw-muted);font-weight:700}
+[data-tc6-page="homework"] .hw-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--hw-line-soft);font-size:12px}
+[data-tc6-page="homework"] .hw-complete-btn{margin-left:auto;padding:6px 12px;border:1px solid var(--hw-line-soft);border-radius:999px;background:transparent;color:var(--hw-muted);font-size:12px;cursor:pointer;transition:all .15s ease;white-space:nowrap}
+[data-tc6-page="homework"] .hw-complete-btn:hover{border-color:#10b981;color:#10b981}
+[data-tc6-page="homework"] .hw-complete-btn.done{border-color:#10b981;background:rgba(16,185,129,.12);color:#10b981}
+/* TRONCLASS_PROXY_JUMP_V1：在 iClass 開啟（面板反向代理，免學校登入） */
+[data-tc6-page="homework"] .tc-open-btn{margin-left:8px;padding:6px 12px;border:1px solid var(--hw-line-soft);border-radius:999px;background:transparent;color:var(--hw-muted);font-size:12px;cursor:pointer;transition:all .15s ease;white-space:nowrap}
+[data-tc6-page="homework"] .tc-open-btn:hover{border-color:#2563eb;color:#2563eb}
+[data-tc6-page="homework"] .status-pill{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:12px}
+[data-tc6-page="homework"] .status-pill.good{color:#10b981}
+[data-tc6-page="homework"] .status-pill.bad{color:#ef4444}
+[data-tc6-page="homework"] .status-pill.warn{color:#f59e0b}
+[data-tc6-page="homework"] .empty-box{grid-column:1/-1;padding:48px 24px;text-align:center;border:2px dashed var(--hw-line);border-radius:22px;background:var(--hw-card);color:var(--hw-muted)}
+[data-tc6-page="homework"] .empty-box h3{font-size:20px;color:var(--hw-text);margin:0 0 8px}
+[data-tc6-page="homework"] .empty-box p{margin:0 0 18px;font-size:14px}
+[data-tc6-page="homework"] .loading-box{grid-column:1/-1;padding:64px 24px;text-align:center;color:var(--hw-muted);font-size:16px;font-weight:750}
+[data-tc6-page="homework"] .spinner{width:32px;height:32px;border:3px solid var(--hw-line);border-top-color:#3b82f6;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+[data-tc6-page="homework"] .refresh-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--hw-muted)}
+@media(max-width:900px){[data-tc6-page="homework"].shell{width:min(100% - 24px,1400px);padding:calc(16px + env(safe-area-inset-top,0px)) 0 40px}
+[data-tc6-page="homework"] .hw-grid{grid-template-columns:1fr}
+[data-tc6-page="homework"] .controls{flex-direction:column;align-items:stretch;gap:14px}
+[data-tc6-page="homework"] .filter-dropdowns{justify-content:stretch}
+[data-tc6-page="homework"] .filter-dropdowns select,[data-tc6-page="homework"] .filter-dropdowns input{flex:1}}
+/* MOBILE_COMPACT_V2
+   手機直式版面。設計原則：
+   1. 不使用負 margin 做出血捲動 —— 會被父層圓角切掉，視覺上像斷裂。
+   2. 控制項用 grid 排列，而不是各佔一整行。
+   3. 所有可捲動容器都給 scroll-padding，末端元素不會貼邊。 */
+@media(max-width:640px){[data-tc6-page="homework"].shell{width:calc(100% - 22px);padding:calc(12px + env(safe-area-inset-top,0px)) 0 32px}
+/* ── 頁首：品牌 + 返回鍵，維持單列 ─────────────────── */
+[data-tc6-page="homework"] .hw-page-header{padding:11px 13px!important;border-radius:16px!important;margin-bottom:12px!important}
+[data-tc6-page="homework"] .brand{gap:10px;align-items:center;min-width:0;margin-right:0}
+[data-tc6-page="homework"] .brand b{font-size:15.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-tc6-page="homework"] .brand .meta{font-size:11.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-tc6-page="homework"] .logo{width:36px;height:36px;border-radius:12px;font-size:17px;box-shadow:0 6px 16px rgba(37,99,235,.22)}
+[data-tc6-page="homework"] .hw-back{min-height:34px;padding:0 12px;font-size:13px}
+/* ── 狀態列：資訊一列、按鈕平分一列 ───────────────── */
+[data-tc6-page="homework"] .hw-statusbar{padding:13px 14px;border-radius:16px;margin-bottom:16px;gap:11px}
+[data-tc6-page="homework"] .hw-statusbar-title{font-size:15px}
+[data-tc6-page="homework"] .hw-statusbar-sub{font-size:11.5px}
+[data-tc6-page="homework"] .hw-statusbar-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+[data-tc6-page="homework"] .hw-statusbar-actions > .pill-btn:only-child{grid-column:1 / -1}
+[data-tc6-page="homework"] .pill-btn{min-height:40px;padding:0 12px;font-size:12.5px;gap:6px;white-space:nowrap;width:100%}
+/* ── 分組卡片 ───────────────────────────────────── */
+[data-tc6-page="homework"] .hw-group{margin-bottom:16px}
+[data-tc6-page="homework"] .hw-group-title{font-size:15px;margin-bottom:8px}
+[data-tc6-page="homework"] .hw-group-body{border-radius:16px;padding:2px 14px}
+[data-tc6-page="homework"] .hw-row{padding:12px 0;gap:12px}
+[data-tc6-page="homework"] .hw-row-key{font-size:13.5px}
+[data-tc6-page="homework"] .hw-row-val{font-size:15px}
+[data-tc6-page="homework"] .hw-row-select{max-width:58%;min-height:36px;font-size:13px}
+[data-tc6-page="homework"] .hw-group .controls{padding:13px 0!important}
+/* ── 篩選列 ─────────────────────────────────────── */
+/* min-width:0 讓子元素能收縮，橫捲才會生效而不是把卡片撐寬 */
+[data-tc6-page="homework"] .controls{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    padding:12px;border-radius:16px;gap:11px;margin-bottom:13px;
+    box-shadow:none;overflow:visible;min-width:0;max-width:100%
+  }
+/* 頁籤橫捲：限制在卡片寬度內，超出的部分用捲動而非溢出。
+     min-width:0 是關鍵 —— flex/grid 子項預設 min-width:auto 會撐開父層。 */
+[data-tc6-page="homework"] .filter-tabs{
+    flex-wrap:wrap!important;overflow-x:visible;gap:7px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+    scroll-snap-type:x proximity;scroll-padding-inline:2px;
+    padding-bottom:3px;
+    min-width:0;max-width:100%;
+  }
+[data-tc6-page="homework"] .filter-tabs::-webkit-scrollbar{display:none}
+[data-tc6-page="homework"] .filter-tab{
+    flex:0 0 auto!important;min-height:35px;padding:0 13px;
+    font-size:12.5px;white-space:nowrap;scroll-snap-align:start;
+  }
+/* 控制項：課程與排序並排，搜尋框獨佔一列。
+     用 !important 蓋過 900px 斷點的 .filter-dropdowns{flex:1}。 */
+[data-tc6-page="homework"] .filter-dropdowns{
+    display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%
+  }
+[data-tc6-page="homework"] .filter-dropdowns select,[data-tc6-page="homework"] .filter-dropdowns input{
+    width:100%!important;min-width:0!important;flex:none!important;
+    min-height:40px;font-size:13.5px;border-radius:11px;padding:0 11px;
+  }
+[data-tc6-page="homework"] .filter-dropdowns input{grid-column:1 / -1}
+/* ── 作業卡片 ───────────────────────────────────── */
+[data-tc6-page="homework"] .hw-grid{gap:16px}
+[data-tc6-page="homework"] .hw-card{padding:16px;border-radius:18px;box-shadow:none}
+[data-tc6-page="homework"] .hw-title{font-size:16px;line-height:1.45;margin:0 0 12px}
+[data-tc6-page="homework"] .hw-meta-grid{gap:10px;padding:11px 13px;border-radius:13px;margin-bottom:13px;font-size:12.5px}
+[data-tc6-page="homework"] .hw-meta-label{font-size:10px}
+[data-tc6-page="homework"] .hw-meta-val{font-size:12.5px}
+[data-tc6-page="homework"] .countdown-badge{font-size:11.5px;padding:5px 11px}
+[data-tc6-page="homework"] .hw-toast{
+    left:12px;right:12px;max-width:none;
+    bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    transform:translateY(12px);font-size:13px;padding:13px 15px;
+  }
+[data-tc6-page="homework"] .hw-toast.show{transform:translateY(0)}}
+/* 極窄機型（iPhone SE 等）：頁籤與統計再收一點 */
+@media(max-width:380px){/* 極窄機型：兩顆動作鍵改直向堆疊 */
+[data-tc6-page="homework"] .hw-statusbar-actions{grid-template-columns:1fr}
+[data-tc6-page="homework"] .pill-btn{font-size:12.5px;padding:0 10px}
+[data-tc6-page="homework"] .hw-row-key{font-size:13px}
+[data-tc6-page="homework"] .hw-row-val{font-size:14.5px}
+[data-tc6-page="homework"] .hw-row-select{max-width:54%;font-size:12.5px}}
+/* 瀏海／動態島機型：避免內容貼齊螢幕圓角 */
+@supports(padding:env(safe-area-inset-left)){@media(max-width:640px){[data-tc6-page="homework"].shell{
+      padding-left:env(safe-area-inset-left,0px);
+      padding-right:env(safe-area-inset-right,0px);
+    }}}
+@media(max-width:500px){[data-tc6-page="homework"] .summary{grid-template-columns:1fr 1fr}
+[data-tc6-page="homework"] .metric{padding:14px}
+[data-tc6-page="homework"] .metric b{font-size:24px}
+[data-tc6-page="homework"] .hw-card{padding:16px}
+[data-tc6-page="homework"] .hw-title{font-size:16px}
+[data-tc6-page="homework"] .hw-meta-grid{grid-template-columns:1fr}}
+/* CSP_STYLE_ATTR_STAGED_V1：原 inline style 屬性改為 class（消除 style-src-attr 回報） */
+[data-tc6-page="homework"] .hidden-init{display:none}
+[data-tc6-page="homework"] .mt14{margin-top:14px}
+[data-tc6-page="homework"] .span-full{grid-column:1/-1}
+[data-tc6-page="homework"] .pill-row{display:flex;align-items:center;gap:8px}
+[data-tc6-page="homework"] .empty-box.err-box{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.02)}
+[data-tc6-page="homework"] .err-icon{font-size:36px;margin-bottom:8px}
+[data-tc6-page="homework"] .err-title{color:#ef4444}
+[data-tc6-page="homework"] .err-msg{max-width:600px;margin:0 auto 14px;line-height:1.6;color:var(--hw-text)}
+[data-tc6-page="homework"] .err-hint{font-size:13px;color:var(--hw-muted);margin:0 auto 18px}
+[data-tc6-page="homework"] .button.err-btn{border-color:#ef4444!important;color:#ef4444!important}
+/* HOMEWORK_DETAIL_V1（fix41）：面板內作業詳情彈窗。
+     內容由 /admin/api/homework/detail 提供（伺服器端用已保存的 iClass session
+     抓取），完全不經過 iClass 頁面代理。 */
+[data-tc6-page="homework"] .hw-detail-mask{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000}
+[data-tc6-page="homework"] .hw-detail-mask[hidden]{display:none}
+[data-tc6-page="homework"] .hw-detail-panel{width:min(760px,96vw);max-height:88vh;display:flex;flex-direction:column;background:var(--hw-card,#fff);color:var(--hw-text,#0f172a);border-radius:16px;box-shadow:0 24px 64px rgba(15,23,42,.35);overflow:hidden}
+[data-tc6-page="homework"] .hw-detail-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 10px;border-bottom:1px solid var(--hw-line-soft,#e2e8f0)}
+[data-tc6-page="homework"] .hw-detail-head h2{margin:0;font-size:17px;line-height:1.45;flex:1}
+[data-tc6-page="homework"] .hw-detail-close{border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:var(--hw-muted,#64748b);padding:4px 6px}
+[data-tc6-page="homework"] .hw-detail-sub{padding:10px 18px 0;font-size:13px;color:var(--hw-muted,#64748b);display:flex;flex-wrap:wrap;gap:6px 14px}
+[data-tc6-page="homework"] .hw-detail-body{padding:12px 18px 18px;overflow:auto;flex:1;font-size:14px;line-height:1.75}
+[data-tc6-page="homework"] .hw-detail-body .hw-detail-loading{display:flex;align-items:center;gap:10px;color:var(--hw-muted,#64748b)}
+[data-tc6-page="homework"] .hw-detail-body h3{margin:18px 0 8px;font-size:14px;color:var(--hw-muted,#64748b);font-weight:700}
+[data-tc6-page="homework"] .hw-detail-body h3:first-child{margin-top:0}
+[data-tc6-page="homework"] .hw-detail-desc{white-space:normal}
+/* 沒有 DOMPurify 時以純文字顯示說明，保留換行（不用 inline style：
+     CSP_STYLE_ATTR_STAGED_V1 把 style 屬性收緊成 class）。 */
+[data-tc6-page="homework"] .hw-detail-desc.plain{white-space:pre-wrap}
+[data-tc6-page="homework"] .hw-detail-desc img,[data-tc6-page="homework"] .hw-detail-desc iframe,[data-tc6-page="homework"] .hw-detail-desc video{display:none}
+[data-tc6-page="homework"] .hw-detail-desc table{max-width:100%;border-collapse:collapse}
+[data-tc6-page="homework"] .hw-detail-desc td,[data-tc6-page="homework"] .hw-detail-desc th{border:1px solid var(--hw-line-soft,#e2e8f0);padding:4px 8px}
+[data-tc6-page="homework"] .hw-detail-hint{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:rgba(37,99,235,.08);color:var(--hw-muted,#64748b);font-size:12.5px;line-height:1.6}
+[data-tc6-page="homework"] .hw-detail-attach{list-style:none;margin:0;padding:0}
+[data-tc6-page="homework"] .hw-detail-attach li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--hw-line-soft,#e2e8f0)}
+[data-tc6-page="homework"] .hw-detail-attach li:last-child{border-bottom:0}
+[data-tc6-page="homework"] .hw-detail-attach .attach-name{flex:1;word-break:break-all}
+[data-tc6-page="homework"] .hw-detail-attach .attach-size{color:var(--hw-muted,#64748b);font-size:12px;white-space:nowrap}
+[data-tc6-page="homework"] .hw-detail-attach .attach-none{color:var(--hw-muted,#64748b);font-size:13px}
+[data-tc6-page="homework"] .hw-detail-foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--hw-line-soft,#e2e8f0);background:rgba(148,163,184,.06)}
+[data-tc6-page="homework"] .hw-detail-foot .button{text-decoration:none}
+/* HOMEWORK_SUBMIT_V1（fix42）：面板內直接繳交作業。
+     檔案在面板內就以 multipart 送往伺服器，由伺服器端用已保存的 iClass session
+     代打上游；因此不需要跨站表單、不碰 iClass 的 cookie、也不會被登出。 */
+[data-tc6-page="homework"] .hw-submit{margin-top:22px;padding-top:16px;border-top:1px solid var(--hw-line-soft,#e2e8f0)}
+[data-tc6-page="homework"] .hw-submit-status{padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.10);font-size:13px;line-height:1.7;color:var(--hw-text,#0f172a)}
+[data-tc6-page="homework"] .hw-submit-status.submitted{background:rgba(16,185,129,.12)}
+[data-tc6-page="homework"] .hw-submit-status.pending{background:rgba(245,158,11,.12)}
+[data-tc6-page="homework"] .hw-submit-files{margin:6px 0 0;padding-left:18px}
+[data-tc6-page="homework"] .hw-submit-comment-preview{margin-top:6px;color:var(--hw-muted,#64748b);word-break:break-word}
+[data-tc6-page="homework"] .hw-submit-field{margin-top:12px}
+[data-tc6-page="homework"] .hw-submit-field label{display:block;font-size:13px;color:var(--hw-muted,#64748b);margin-bottom:6px}
+[data-tc6-page="homework"] .hw-submit input[type=file]{width:100%;font-size:13px}
+[data-tc6-page="homework"] .hw-submit textarea{width:100%;min-height:70px;padding:10px;border:1px solid var(--hw-line,#d8e0eb);border-radius:10px;background:var(--hw-input,#fff);color:var(--hw-text,#0f172a);font-size:13.5px;line-height:1.6;resize:vertical;font-family:inherit}
+[data-tc6-page="homework"] .hw-submit-picked{list-style:none;margin:10px 0 0;padding:0}
+[data-tc6-page="homework"] .hw-submit-picked li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed var(--hw-line-soft,#e2e8f0);font-size:13px}
+[data-tc6-page="homework"] .hw-submit-picked .pick-name{flex:1;word-break:break-all}
+[data-tc6-page="homework"] .hw-submit-picked .pick-size{color:var(--hw-muted,#64748b);font-size:12px;white-space:nowrap}
+[data-tc6-page="homework"] .hw-submit-picked .pick-remove{border:0;background:transparent;color:var(--hw-muted,#64748b);cursor:pointer;font-size:14px;line-height:1;padding:2px 4px}
+[data-tc6-page="homework"] .hw-submit-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+[data-tc6-page="homework"] .hw-submit-progress{font-size:12.5px;color:var(--hw-muted,#64748b)}
+[data-tc6-page="homework"] .hw-submit-note{margin:10px 0 0;font-size:12px;color:var(--hw-muted,#64748b);line-height:1.6}
+[data-tc6-page="homework"] .hw-submit button[disabled]{opacity:.55;cursor:not-allowed}
+/* HOMEWORK_FILE_V1（fix43）：附件／繳交檔的預覽浮層。
+     內容依型別由前端選擇渲染方式（圖片／PDF／影音／文字／Office 本機解析），
+     檔案一律由面板伺服器端代抓（/admin/api/homework/file）。 */
+[data-tc6-page="homework"] .hw-file-preview,[data-tc6-page="homework"] .hw-file-download{white-space:nowrap}
+/* HOMEWORK_PWA_DOWNLOAD_V1：下載狀態提示（獨立視窗裡看得到，不依賴瀏覽器下載列）。 */
+[data-tc6-page="homework"] #hwToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:10200;display:none;max-width:min(92vw,520px);padding:10px 14px;border-radius:12px;background:#0f172a;color:#fff;font-size:14px;line-height:1.6;box-shadow:0 10px 30px rgba(2,6,23,.35);text-align:center;word-break:break-word}
+[data-tc6-page="homework"] #hwToast.open{display:block}
+[data-tc6-page="homework"] #hwToast.error{background:#b91c1c}
+[data-tc6-page="homework"] .hw-detail-attach li .hw-file-preview,[data-tc6-page="homework"] .hw-detail-attach li .hw-file-download{margin-left:6px}
+[data-tc6-page="homework"] .hw-submit-files li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+[data-tc6-page="homework"] .hw-submit-files .file-name{flex:1;min-width:120px;word-break:break-all}
+[data-tc6-page="homework"] .hw-submit-files .file-size{color:var(--hw-muted,#64748b);font-size:12px;white-space:nowrap}
+[data-tc6-page="homework"] .hw-preview{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.72);padding:18px;box-sizing:border-box}
+[data-tc6-page="homework"] .hw-preview.open{display:flex}
+[data-tc6-page="homework"] .hw-preview-panel{display:flex;flex-direction:column;width:100%;max-width:1080px;height:100%;max-height:100%;background:var(--surface,var(--card,#fff));color:var(--text,#172033);border:1px solid var(--line2,#e2e8f0);border-radius:14px;overflow:hidden;box-shadow:0 18px 48px rgba(2,6,23,.45)}
+[data-tc6-page="homework"] .hw-preview-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line2,#e2e8f0);background:var(--card,#fff)}
+[data-tc6-page="homework"] .hw-preview-title{flex:1;min-width:0;font-size:13.5px;font-weight:650;word-break:break-all}
+[data-tc6-page="homework"] .hw-preview-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+[data-tc6-page="homework"] .hw-preview-body{flex:1;min-height:0;overflow:auto;display:block;background:var(--surface,var(--card,#fff))}
+[data-tc6-page="homework"] .hw-preview-note{padding:24px 18px;color:var(--muted,#64748b);font-size:13px;line-height:1.7;text-align:center}
+[data-tc6-page="homework"] .hw-preview-img{display:block;max-width:100%;max-height:100%;margin:auto;object-fit:contain}
+[data-tc6-page="homework"] .hw-preview-media{display:block;width:100%;height:100%;max-height:100%;background:#000}
+[data-tc6-page="homework"] .hw-preview-audio{display:block;width:min(520px,90%);margin:40px auto}
+[data-tc6-page="homework"] .hw-preview-frame{width:100%;height:100%;min-height:70vh;border:0;background:#fff}
+[data-tc6-page="homework"] .hw-preview-text{margin:0;padding:16px 18px;white-space:pre-wrap;word-break:break-word;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text,#172033)}
+/* PDF.js 逐頁 canvas（與檔案頁同一套樣式）。 */
+[data-tc6-page="homework"] .tron-pdf{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;box-sizing:border-box;background:#40444a;min-height:100%}
+[data-tc6-page="homework"] .tron-pdf canvas{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45);border-radius:2px;max-width:100%}
+/* Office 本機解析（office-view.js）輸出的樣式子集；與檔案頁一致。 */
+[data-tc6-page="homework"] .tron-office{width:100%;min-height:100%;box-sizing:border-box;background:var(--surface,var(--card,#fff));color:var(--text,#172033)}
+[data-tc6-page="homework"] .tron-docx{overflow:auto;padding:20px 24px;box-sizing:border-box;line-height:1.5;font-size:14px}
+[data-tc6-page="homework"] .tron-docx p,[data-tc6-page="homework"] .tron-docx h2,[data-tc6-page="homework"] .tron-docx h3,[data-tc6-page="homework"] .tron-docx h4,[data-tc6-page="homework"] .tron-docx h5{margin:0 0 6px 0}
+[data-tc6-page="homework"] .tron-docx table{max-width:100%}
+[data-tc6-page="homework"] .tron-slides{overflow:auto;padding:16px;box-sizing:border-box}
+[data-tc6-page="homework"] .tron-slide{position:relative;width:100%;max-width:960px;margin:0 auto 16px auto;background:#fff;border:1px solid var(--line2,#e2e8f0);border-radius:4px;box-shadow:0 2px 12px rgba(0,0,0,.10);overflow:hidden}
+[data-tc6-page="homework"] .tron-slide-text{position:absolute;color:#111;box-sizing:border-box}
+[data-tc6-page="homework"] .tron-slide-img{position:absolute}
+[data-tc6-page="homework"] .tron-office-error{padding:36px 18px;text-align:center;color:var(--muted,#64748b);border:1px dashed var(--line2,#e2e8f0);border-radius:14px;font-size:13px}
+/* HOMEWORK_FILE_DIAG_V1（fix47）：內容與副檔名不符時，附上開頭位元組等診斷資訊。 */
+[data-tc6-page="homework"] .tron-office-diag{margin-top:10px;padding:8px 10px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted,#64748b);background:rgba(148,163,184,.12);border-radius:8px;word-break:break-all;text-align:left}
+[data-tc6-page="homework"] .hw-preview-diag{padding:12px 14px;border-radius:10px;background:rgba(148,163,184,.12);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted,#64748b);white-space:pre-wrap;word-break:break-word;margin-top:10px;text-align:left}
+[data-tc6-page="homework"] .hw-preview-snippet{margin:0;padding:12px 14px;border:1px solid var(--line2,#e2e8f0);border-radius:10px;background:var(--card,#fff);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
+[data-tc6-page="homework"] .tron-office-note{padding:10px 12px;font-size:12px;color:var(--muted,#64748b);background:var(--card,#fff);border-top:1px solid var(--line2,#e2e8f0)}
+[data-tc6-page="homework"] .tron-xlsx,[data-tc6-page="homework"] .tron-odf{overflow:auto;box-sizing:border-box;padding:0}
+[data-tc6-page="homework"] .tron-odf{padding:20px 24px;line-height:1.5;font-size:14px}
+[data-tc6-page="homework"] .tron-odf-p{margin:0 0 6px 0}
+[data-tc6-page="homework"] .tron-odf-sheet{margin:18px 0 8px 0;font-size:13px;color:var(--muted,#64748b);font-weight:700}
+[data-tc6-page="homework"] .tron-xlsx-tabs{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;background:var(--card,#fff);border-bottom:1px solid var(--line2,#e2e8f0)}
+[data-tc6-page="homework"] .tron-xlsx-tab{padding:5px 12px;font-size:12px;border:1px solid var(--line2,#e2e8f0);border-radius:8px;cursor:pointer;color:var(--muted,#64748b);background:transparent;user-select:none}
+[data-tc6-page="homework"] .tron-xlsx-tab.active{background:var(--primary,#2563EB);border-color:var(--primary,#2563EB);color:#fff;font-weight:650}
+[data-tc6-page="homework"] .tron-xlsx-sheet{padding:10px}
+[data-tc6-page="homework"] .tron-xlsx-table{border-collapse:collapse;font-size:12.5px;min-width:100%;background:var(--surface,var(--card,#fff))}
+[data-tc6-page="homework"] .tron-xlsx-table th,[data-tc6-page="homework"] .tron-xlsx-table td{border:1px solid var(--line2,#e2e8f0);padding:4px 8px;text-align:left;vertical-align:top;white-space:pre-wrap;word-break:break-word;max-width:340px}
+[data-tc6-page="homework"] .tron-xlsx-table thead th{position:sticky;top:0;background:var(--card,#fff);color:var(--muted,#64748b);font-weight:650;text-align:center}
+[data-tc6-page="homework"] .tron-xlsx-rowhead{background:var(--card,#fff);color:var(--muted,#64748b);font-weight:600;text-align:center!important;width:44px}
+[data-tc6-page="homework"] .tron-rtf{overflow:auto;margin:0;padding:20px 24px;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+/* ── HOMEWORK_MOBILE_SHEET_V1（fix44）：手機版作業詳情＝全螢幕分頁 ──────────
+     手機截圖（2026-09-15）看到的兩個問題：
+       ① 面板原本用 `max-height:88vh`：iOS Safari 的 `vh` 是「最大視窗」高度，
+          比實際看得到的區域高，面板上緣於是跑到畫面外（標題列與說明開頭看不到），
+          而且因為遮罩是 position:fixed，使用者怎麼捲都捲不到。
+       ② 共用底部導覽列 `#mobileNavFinalV2` 的 z-index 是 2147482500，任何彈窗都
+          壓不過它 → 它直接蓋在彈窗內容上（截圖裡「繳交作業」整個被擋住）。
+     做法：貼滿動態視窗（100dvh）、標題列與底部按鈕列固定不動、避開瀏海與 Home
+     指示器安全區；浮層開著時把 `body` 鎖住並把共用導覽列收起來。
+     僅在 ≤820px（共用導覽列的顯示斷點）生效，桌機版面完全不動。 */
+@media (max-width:820px){/* 浮層開著時：鎖住背景、收起底部導覽列。
+       class 刻意寫兩次（`.hw-overlay-open.hw-overlay-open`）拉高 specificity：
+       共用導覽列的顯示規則 `html.dash-auth-ok body #mobileNavFinalV2{…!important}`
+       與本檔同等級，而 mobile-navigation.css 是執行時才插進 <head>（排在後面），
+       不這樣寫會壓不過它。 */
+body.hw-overlay-open [data-tc6-page="homework"]{overflow:hidden!important}
+body.hw-overlay-open.hw-overlay-open [data-tc6-page="homework"] #mobileNavFinalV2,body.hw-overlay-open.hw-overlay-open [data-tc6-page="homework"] #ttMobileNavV2{display:none!important}
+/* ── 作業詳情：全螢幕分頁 ─────────────────────────────── */
+[data-tc6-page="homework"] .hw-detail-mask{padding:0;align-items:stretch}
+[data-tc6-page="homework"] .hw-detail-panel{width:100%;max-width:100%;max-height:none;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+[data-tc6-page="homework"] .hw-detail-head{padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;align-items:center;flex-shrink:0}
+[data-tc6-page="homework"] .hw-detail-head h2{font-size:16px}
+[data-tc6-page="homework"] .hw-detail-close{min-width:44px;min-height:44px;font-size:20px;margin:-8px -6px -8px 0}
+[data-tc6-page="homework"] .hw-detail-sub{padding:8px 14px 0;font-size:12.5px;gap:4px 12px;flex-shrink:0}
+/* min-height:0：欄向 flex 子項的預設 min-height 是 auto，少了它內容一長就會
+       把面板撐出視窗外（正是截圖中「捲不到、上下都被切掉」的另一半原因）。 */
+[data-tc6-page="homework"] .hw-detail-body{padding:10px 14px 18px;font-size:15px;line-height:1.75;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+[data-tc6-page="homework"] .hw-detail-body h3{margin:16px 0 6px;font-size:13px;letter-spacing:.02em}
+[data-tc6-page="homework"] .hw-detail-foot{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));gap:8px;flex-shrink:0}
+[data-tc6-page="homework"] .hw-detail-foot .button{flex:1 1 0;min-height:46px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+/* 老師的說明多半是從 Word／Google Docs 貼過來的，帶著固定 px 字級與英文字型
+       （實測樣本：`font-family: arial, sans-serif; font-size: 14px; line-height: 18pt`），
+       在手機上會變成一頁十幾個字。這裡統一成面板的字型與字級；顏色、粗體、底線
+       等「強調」全部保留。 */
+[data-tc6-page="homework"] .hw-detail-desc{font-size:15px;line-height:1.75;overflow-wrap:anywhere}
+[data-tc6-page="homework"] .hw-detail-desc *{max-width:100%;font-family:inherit!important}
+[data-tc6-page="homework"] .hw-detail-desc [style*="font-size"],[data-tc6-page="homework"] .hw-detail-desc font[size]{font-size:inherit!important}
+[data-tc6-page="homework"] .hw-detail-desc [style*="line-height"]{line-height:1.75!important}
+[data-tc6-page="homework"] .hw-detail-desc p{margin:0 0 10px}
+[data-tc6-page="homework"] .hw-detail-desc h1,[data-tc6-page="homework"] .hw-detail-desc h2{font-size:17px}
+[data-tc6-page="homework"] .hw-detail-desc h3,[data-tc6-page="homework"] .hw-detail-desc h4{font-size:15.5px}
+/* Word 貼上常見的 `<p><br></p>` 空段落，在手機上是一整片空白（截圖中段那塊）。 */
+[data-tc6-page="homework"] .hw-detail-desc p:has(> br:only-child){display:none}
+/* 寬表格改橫向捲動，不要把整頁撐爆。 */
+[data-tc6-page="homework"] .hw-detail-desc table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+[data-tc6-page="homework"] .hw-detail-desc ul,[data-tc6-page="homework"] .hw-detail-desc ol{padding-left:20px;margin:0 0 10px}
+/* ── 附件列／繳交檔列：44px 觸控目標、檔名自成一列 ─────── */
+[data-tc6-page="homework"] .hw-detail-attach li,[data-tc6-page="homework"] .hw-submit-files li{flex-wrap:wrap;gap:6px 10px;padding:10px 0}
+[data-tc6-page="homework"] .hw-detail-attach .attach-name,[data-tc6-page="homework"] .hw-submit-files .file-name{flex:1 1 100%;min-width:0}
+[data-tc6-page="homework"] .hw-detail-attach .attach-size,[data-tc6-page="homework"] .hw-submit-files .file-size{flex:1 1 auto}
+[data-tc6-page="homework"] .hw-file-preview,[data-tc6-page="homework"] .hw-file-download{min-height:40px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center}
+[data-tc6-page="homework"] .hw-submit-files{list-style:none;padding-left:0;margin-top:8px}
+/* ── 繳交表單：iOS 聚焦不自動放大（字級必須 ≥16px）、按鈕加大 ── */
+[data-tc6-page="homework"] .hw-submit{margin-top:18px;padding-top:14px}
+[data-tc6-page="homework"] .hw-submit input[type=file],[data-tc6-page="homework"] .hw-submit textarea,[data-tc6-page="homework"] .hw-submit input[type=text],[data-tc6-page="homework"] .hw-submit input[type=url]{font-size:16px}
+[data-tc6-page="homework"] .hw-submit textarea{min-height:96px}
+[data-tc6-page="homework"] .hw-submit-actions{gap:8px;margin-top:16px}
+[data-tc6-page="homework"] .hw-submit-actions .button{flex:1 1 auto;min-height:46px;display:inline-flex;align-items:center;justify-content:center}
+[data-tc6-page="homework"] .hw-submit-picked li{padding:8px 0}
+[data-tc6-page="homework"] .hw-submit-picked .pick-remove{min-width:40px;min-height:40px;font-size:16px}
+[data-tc6-page="homework"] .hw-submit-status{padding:12px 13px;font-size:13.5px}
+/* ── 檔案預覽浮層（fix43）：同樣貼滿並避開安全區 ─────────── */
+[data-tc6-page="homework"] .hw-preview{padding:0}
+[data-tc6-page="homework"] .hw-preview-panel{max-width:none;height:100vh;height:100dvh;border-radius:0}
+[data-tc6-page="homework"] .hw-preview-head{padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;flex-wrap:wrap;flex-shrink:0}
+[data-tc6-page="homework"] .hw-preview-actions .button{min-height:40px;display:inline-flex;align-items:center}
+[data-tc6-page="homework"] .hw-preview-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+[data-tc6-page="homework"] .hw-preview-frame{min-height:60vh}}
+[data-tc6-page="homework"] .hw-overview{display:contents}
+[data-tc6-page="homework"] .hw-overview>h1,[data-tc6-page="homework"] #hwProgress,[data-tc6-page="homework"] .hw-tools,[data-tc6-page="homework"] .hw-compact,[data-tc6-page="homework"] .hw-week,[data-tc6-page="homework"] .hw-summary,[data-tc6-page="homework"] #hwState{display:none}
+@media(max-width:820px){[data-tc6-page="homework"].shell{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 8px;
+   padding-top:calc(12px + env(safe-area-inset-top,0px));
+   padding-left:calc(16px + env(safe-area-inset-left,0px));
+   padding-right:calc(16px + env(safe-area-inset-right,0px))
+ }
+[data-tc6-page="homework"] .shell>*{grid-column:1/-1;margin:0!important;min-width:0}
+[data-tc6-page="homework"] .hw-group-title,[data-tc6-page="homework"] .hw-group:not([id]),[data-tc6-page="homework"] .filter-tabs,[data-tc6-page="homework"] #hwOptions:not(.expanded),[data-tc6-page="homework"] .hw-statusbar-info,[data-tc6-page="homework"] .hw-full,[data-tc6-page="homework"] .pill-row,[data-tc6-page="homework"] .hw-card::before{display:none!important}
+[data-tc6-page="homework"] .hw-tools>*{background:var(--hw-card);border:1px solid var(--hw-line-soft);border-radius:12px;min-height:44px;font:600 15px system-ui;color:var(--hw-text);padding:0 10px}
+[data-tc6-page="homework"] #hwState{flex:1;min-width:0}
+[data-tc6-page="homework"] #hwFilters[aria-expanded=true]{color:#514ad7;background:#e6eaff}
+[data-tc6-page="homework"] .filter-dropdowns{display:grid;grid-template-columns:1fr;width:100%}
+[data-tc6-page="homework"] .filter-dropdowns>*{width:100%;min-width:0}
+[data-tc6-page="homework"] .hw-page-header{display:none!important}
+[data-tc6-page="homework"] .hw-tools{grid-column:1/-1;order:-2;display:grid;grid-template-columns:1fr auto}
+[data-tc6-page="homework"] .hw-tools{align-items:center;gap:8px}
+[data-tc6-page="homework"] .hw-overview{
+   display:grid;grid-template-columns:auto minmax(0,1fr) 44px;align-items:center;order:-3;
+   padding:6px 8px 18px 19px;color:white;border-radius:21px;
+   background:linear-gradient(115deg,#192d57,#324d87);
+ }
+[data-tc6-page="homework"] .hw-overview h1{display:block;margin:0;font:700 18px system-ui;color:white}
+[data-tc6-page="homework"] .hw-overview #accountSelectorWrap{grid-column:2;grid-row:1;min-width:0;margin:0}
+[data-tc6-page="homework"] #accountSelectorWrap .hw-group-body,[data-tc6-page="homework"] #accountSelectorWrap .hw-row{
+   padding:0;background:none!important;box-shadow:none!important;border:0;justify-content:flex-end
+ }
+[data-tc6-page="homework"] #accountSelectorWrap label,[data-tc6-page="homework"] .hw-overview #refreshBtn span{display:none}
+[data-tc6-page="homework"] .hw-overview #accountSelect{
+   color:#e2ebff!important;background:transparent!important;border:0!important;box-shadow:none;
+   width:auto;max-width:100%;min-width:0;min-height:44px;padding:0 2px;font:500 14px system-ui;
+   overflow:hidden;text-overflow:ellipsis;text-align:right;appearance:auto;color-scheme:dark
+ }
+[data-tc6-page="homework"] .hw-overview .hw-statusbar{display:contents}
+[data-tc6-page="homework"] .hw-overview .hw-statusbar-actions{grid-column:3;grid-row:1}
+[data-tc6-page="homework"] .hw-overview #refreshBtn{
+   width:44px;height:44px;padding:0;justify-content:center;
+   background:none!important;border:0!important;color:#e2ebff!important;box-shadow:none!important
+ }
+[data-tc6-page="homework"] .hw-overview #refreshBtn svg{width:18px;height:18px}
+[data-tc6-page="homework"] .hw-overview :is(#refreshBtn,[data-tc6-page="homework"] #accountSelect):focus-visible{outline:2px solid white}
+[data-tc6-page="homework"] .hw-overview .stale .hw-statusbar-info{display:flex!important;grid-column:1/-1;grid-row:3;margin:12px 12px 0 0}
+[data-tc6-page="homework"] .stale .hw-statusbar-sub{color:#ffdfad}
+[data-tc6-page="homework"] .stale .hw-statusbar-title,[data-tc6-page="homework"] .stale .dot{display:none}
+[data-tc6-page="homework"] #hwProgress:not([hidden]){
+   grid-column:1/-1;display:grid;grid-template-columns:clamp(70px,20vw,86px) 1fr;
+   align-items:center;gap:clamp(12px,5vw,26px);margin:5px 12px 0 0
+ }
+[data-tc6-page="homework"] .hw-ring{display:grid;place-items:center}
+[data-tc6-page="homework"] .hw-ring>*{grid-area:1/1}
+[data-tc6-page="homework"] .hw-ring svg{width:100%}
+[data-tc6-page="homework"] #hwPercent{font:700 18px system-ui}
+[data-tc6-page="homework"] #hwFraction{font:700 22px system-ui}
+[data-tc6-page="homework"] #hwTotals{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:7px;color:#e6edff;font-size:14px}
+[data-tc6-page="homework"] #hwTotals span{white-space:nowrap}
+[data-tc6-page="homework"] #hwTotals span::before{content:"";display:inline-block;width:7px;height:7px;background:#bad0ff;border-radius:50%;margin:0 6px 2px 0}
+[data-tc6-page="homework"] #hwTotals .todo::before{background:#ffcf82}
+[data-tc6-page="homework"] #hwTotals .late::before{background:#ff9896}
+@media(max-width:360px){[data-tc6-page="homework"] .hw-overview{padding-left:13px}
+[data-tc6-page="homework"] .hw-overview #accountSelect{font-size:13px}
+[data-tc6-page="homework"] #hwTotals{gap:5px 9px;font-size:13px}
+[data-tc6-page="homework"] #hwFraction{font-size:20px}}
+[data-tc6-page="homework"] .hw-tools .hw-list-label{background:none;border:0;padding:0;font-size:18px;line-height:44px}
+[data-tc6-page="homework"] .hw-tools #hwFilters{background:none;border:0;color:var(--hw-text);font-size:15px}
+[data-tc6-page="homework"] .hw-switch{padding:0;background:none;border:0;grid-column:1/-1;display:flex;justify-content:space-between;gap:4px}
+[data-tc6-page="homework"] .hw-switch button{flex:1;padding:0;background:none;border:none;font-size:15px;font-weight:600;color:var(--hw-muted);border-bottom:3px solid transparent;min-height:44px}
+[data-tc6-page="homework"] .hw-switch [aria-pressed=true]{color:var(--hw-text);border-color:#827bff}
+[data-tc6-page="homework"] #hwState{display:block;width:100%}
+[data-tc6-page="homework"] #homeworkContainer{display:block}
+[data-tc6-page="homework"] #homeworkContainer .hw-card{padding:0;background:none;gap:0;box-shadow:none;border:0;border-bottom:1px solid var(--hw-line);border-radius:0;opacity:1;transform:none}
+[data-tc6-page="homework"] #homeworkContainer button.hw-summary{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:5px 10px;padding:17px 2px;width:100%;border:0;background:none;box-shadow:none;color:var(--hw-text);white-space:normal}
+[data-tc6-page="homework"] .hw-summary b{font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+[data-tc6-page="homework"] .hw-summary small{grid-column:1/-1;font-size:14px;line-height:1.5;font-weight:400;color:var(--hw-muted);overflow-wrap:anywhere}
+[data-tc6-page="homework"] .hw-summary span{font-size:14px;color:#985400}
+[data-tc6-page="homework"] .hw-summary .done{color:#087b5a}
+[data-tc6-page="homework"] .hw-summary .late{color:#c03940}
+[data-tc6-page="homework"] .hw-summary .manual,[data-tc6-page="homework"] .hw-summary .unknown{color:#6254be}
+html[data-theme=dark] [data-tc6-page="homework"] .hw-summary span{color:#ffd18a}
+html[data-theme=dark] [data-tc6-page="homework"] .hw-summary .done{color:#6edec0}
+html[data-theme=dark] [data-tc6-page="homework"] .hw-summary .late{color:#ff9999}
+html[data-theme=dark] [data-tc6-page="homework"] .hw-summary :is(.unknown,[data-tc6-page="homework"] .manual){color:#c5baff}
+[data-tc6-page="homework"] #homeworkContainer button.hw-summary{grid-template-columns:minmax(0,1fr) auto;align-items:start;row-gap:7px;padding:17px 2px}
+[data-tc6-page="homework"] .hw-summary>b{grid-column:1;grid-row:1}
+[data-tc6-page="homework"] .hw-summary>span:not(.hw-deadline){grid-column:2;grid-row:1;font-size:12px;font-weight:750;padding:4px 8px;border-radius:7px;background:color-mix(in srgb,currentColor 10%,transparent);white-space:nowrap}
+[data-tc6-page="homework"] .hw-summary>small{grid-column:1;grid-row:2}
+[data-tc6-page="homework"] .hw-summary::after{content:"";grid-column:2;grid-row:2;justify-self:end;margin:5px 5px 0 0;width:7px;height:7px;border-right:2px solid var(--hw-muted);border-bottom:2px solid var(--hw-muted);transform:rotate(45deg)}
+[data-tc6-page="homework"] .hw-summary[aria-expanded=true]::after{transform:rotate(225deg)}
+[data-tc6-page="homework"] .hw-summary .hw-deadline{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;color:var(--hw-text);font-size:13px;font-variant-numeric:tabular-nums}
+[data-tc6-page="homework"] .hw-deadline em{font-style:normal;color:var(--hw-muted)}
+[data-tc6-page="homework"] .hw-card:is(.urgent,[data-tc6-page="homework"] .warn) .hw-deadline em{color:#985400}
+html[data-theme=dark] [data-tc6-page="homework"] .hw-card:is(.urgent,[data-tc6-page="homework"] .warn) .hw-deadline em{color:#ffd18a}
+[data-tc6-page="homework"] .hw-summary[aria-expanded=false]~*{display:none!important}
+[data-tc6-page="homework"] .hw-compact{display:block;font-size:14px;line-height:1.8;color:var(--hw-muted)}
+[data-tc6-page="homework"] #homeworkContainer .hw-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border:0;margin:0;padding:12px 0 18px}
+[data-tc6-page="homework"] #homeworkContainer .hw-footer button{margin:0;min-height:44px;flex:1;width:auto;border-radius:12px;font-size:14px;padding:0 8px;color:var(--hw-text)}
+[data-tc6-page="homework"] #homeworkContainer .submitted .hw-complete-btn:not(.done){display:none}
+[data-tc6-page="homework"] #homeworkContainer .hw-footer .tc-open-btn{color:white;background:#5048d8;border:0}
+[data-tc6-page="homework"] .hw-week{display:block;padding:8px 0;font-size:14px}
+[data-tc6-page="homework"]:has(.hw-detail-mask:not([hidden])) #mobileNavFinalV2{display:none!important}}
+/* 電腦版（≥901px）頂部列改為課表頁樣式：貼齊頁面頂端的半透明橫列（sticky），D 圖示＋「Tronclass / 作業截止追蹤」兩行品名。
+   平板與手機（≤900px）維持原本的卡片樣式不動。 */
+[data-tc6-page="homework"] .hw-brand-pre{display:none}
+@media(min-width:901px){[data-tc6-page="homework"]{overflow-x:clip}
+[data-tc6-page="homework"] header.top.hw-page-header{
+    position:sticky!important;top:0!important;z-index:30!important;
+    margin:-32px calc(-1 * max(32px,(100vw - 1400px)/2)) 20px!important;
+    padding:14px max(32px,calc((100vw - 1400px)/2))!important;
+    border:0!important;border-bottom:1px solid var(--hw-line-soft)!important;border-radius:0!important;box-shadow:none!important;
+    background:color-mix(in srgb,var(--hw-bg) 94%,transparent)!important;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+[data-tc6-page="homework"] .hw-page-header .brand b{font-size:20px;font-weight:950;line-height:1.1;letter-spacing:-.03em;white-space:normal}
+[data-tc6-page="homework"] .hw-page-header .brand .meta{font-size:13px;margin-top:2px}
+[data-tc6-page="homework"] .hw-brand-pre{display:block}}
+@media(max-width:820px){[data-tc6-page="homework"] #backDashboard,[data-tc6-page="homework"] .hw-back{display:none!important}}
+/* NAV_BOTTOM_CLEARANCE_V2：比照總覽(dashboard.html)的做法，直接在頁面自己的
+     <style> 裡寫死 main 的底部留白，不依賴 mobile-nav.js 動態注入的 <style>
+     （該注入在部分環境可能因 CSP nonce 等因素失效），確保底部導覽列不擋內容。 */
+@media(max-width:820px){[data-tc6-page="homework"] #homeworkContainer{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Phase 4.4 — DS-1.2 對齊層（`/admin/homework`）
+   結構：.hw-group（群組）＞ .hw-group-body ＞ .hw-row（列）／.controls
+         標題「繳交概況」與「篩選」是 h2.hw-group-title。
+   ① 變數指到 DS-1.2（深淺色自動一致）
+   ② 繳交概況的四列 → 四格指標（數字在上、說明在下）
+   ③ 群組卡片收邊；卡片內小字降階，截止時間留為主角
+   ④ 手機：指標 2×2、卡片單欄
+   ═══════════════════════════════════════════════════════════════════════ */
+[data-tc6-page="homework"]{
+  --hw-bg:var(--ds-bg); --hw-card:var(--ds-paper); --hw-soft:var(--ds-layer); --hw-soft-strong:var(--ds-soft2);
+  --hw-text:var(--ds-text); --hw-muted:var(--ds-muted); --hw-line:var(--ds-line); --hw-line-soft:var(--ds-line2);
+  --hw-input:var(--ds-input); --hw-shadow:0 1px 2px rgba(23,26,38,.04);
+  --hw-hero-a:var(--ds-bg); --hw-hero-b:var(--ds-hero-b); --hw-hero-text:var(--ds-text);
+  --color-urgent:var(--ds-bad); --color-warn:var(--ds-warn); --color-info:var(--ds-info); --color-good:var(--ds-ok);
+}
+/* PHASE 4.6.1：深色色票刪除（--ds-* 已處理） */
+/* PHASE 4.6.1：深色色票刪除（--ds-* 已處理） */
+
+/* 群組標題：只留一種層級（比卡片標題小、比內文重） */
+[data-tc6-page="homework"] .hw-group{
+  border:0; background:transparent; box-shadow:none; padding:0;
+  margin-bottom:14px;
+}
+[data-tc6-page="homework"] .hw-group-title{
+  margin:0 0 8px 2px;
+  font-size:12px;
+  font-weight:650;
+  letter-spacing:.06em;
+  text-transform:none;
+  color:var(--hw-muted);
+}
+
+/* 繳交概況 → 四格指標 */
+[data-tc6-page="homework"] .hw-group-body{ gap:0; }
+[data-tc6-page="homework"] .hw-group:has(#statUrgent) .hw-group-body{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+}
+[data-tc6-page="homework"] .hw-group:has(#statUrgent) .hw-row{
+  display:flex;
+  flex-direction:column-reverse;
+  align-items:flex-start;
+  justify-content:flex-end;
+  gap:4px;
+  min-height:78px;
+  padding:12px 14px;
+  border:1px solid var(--hw-line);
+  border-radius:14px;
+  background:var(--hw-card);
+  box-shadow:var(--hw-shadow);
+}
+[data-tc6-page="homework"] .hw-group:has(#statUrgent) .hw-row-key{
+  font-size:12px;
+  color:var(--hw-muted);
+  font-weight:500;
+}
+[data-tc6-page="homework"] .hw-group:has(#statUrgent) .hw-row-val{
+  font-size:26px;
+  font-weight:700;
+  line-height:1;
+}
+
+/* 篩選：一整條工具列，下拉與搜尋同一組 */
+[data-tc6-page="homework"] .hw-group#hwOptions .hw-group-body{
+  padding:10px 12px;
+  border:1px solid var(--hw-line);
+  border-radius:14px;
+  background:var(--hw-card);
+  box-shadow:var(--hw-shadow);
+}
+[data-tc6-page="homework"] .controls{ gap:10px; }
+[data-tc6-page="homework"] .filter-tabs{ gap:6px; flex-wrap:wrap; }
+[data-tc6-page="homework"] .filter-tabs .pill-btn,
+[data-tc6-page="homework"] .filter-tabs button{
+  min-height:32px;
+  border-radius:999px;
+  font-size:12.5px;
+}
+[data-tc6-page="homework"] .filter-dropdowns{ gap:8px; }
+[data-tc6-page="homework"] .filter-dropdowns :is(select,input){
+  min-height:34px;
+  border-radius:10px;
+  border:1px solid var(--hw-line);
+  background:var(--hw-input);
+  font-size:12.5px;
+}
+
+/* 作業卡片 */
+[data-tc6-page="homework"] .hw-card{
+  border-radius:14px;
+  border:1px solid var(--hw-line);
+  box-shadow:var(--hw-shadow);
+  background:var(--hw-card);
+  padding:14px 16px;
+}
+[data-tc6-page="homework"] .hw-card .hw-title{ font-size:15px; font-weight:650; letter-spacing:-.01em; }
+[data-tc6-page="homework"] .hw-card .countdown-badge,
+[data-tc6-page="homework"] .hw-card .status-pill{
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:650;
+  padding:3px 10px;
+}
+[data-tc6-page="homework"] .hw-meta-grid{ gap:8px 14px; }
+[data-tc6-page="homework"] .hw-meta-key,
+[data-tc6-page="homework"] .hw-row-key-sm{ font-size:11px; color:var(--hw-muted); font-weight:500; }
+[data-tc6-page="homework"] .hw-meta-val{ font-size:12.5px; color:var(--hw-text); }
+[data-tc6-page="homework"] .hw-footer .pill-row{ font-size:11.5px; color:var(--hw-muted); gap:10px; }
+/* 卡片底部的狀態字（未繳交／不得遞交）改成次要色，紅色只留給倒數 */
+[data-tc6-page="homework"] .hw-footer .pill-row :is(span,em,strong){ font-size:11.5px; font-weight:600; color:var(--hw-muted); }
+[data-tc6-page="homework"] .hw-footer .pill-row :is(.urgent,.bad){ color:var(--color-urgent); }
+
+@media (max-width:820px){
+  [data-tc6-page="homework"] .hw-group:has(#statUrgent) .hw-group-body{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  [data-tc6-page="homework"] .hw-group:has(#statUrgent) .hw-row{ min-height:70px; padding:10px 12px; }
+  [data-tc6-page="homework"] .hw-group:has(#statUrgent) .hw-row-val{ font-size:22px; }
+  [data-tc6-page="homework"] .hw-card{ padding:12px 13px; }
+  [data-tc6-page="homework"] .hw-card .hw-title{ font-size:14.5px; }
+}
+
+/* 外殼已印頁名，頁內不重複（獨立開啟仍保留自己的標題） */
+html[data-tc6-shell] [data-tc6-page="homework"] .hw-group:first-of-type > .hw-group-title:first-child{ display:revert; }
+
+/* ===== PHASE 4.6.1 · DS 統一層（顏色／光暈／表頭；不動版型、元件造型、動畫與互動） =====
+   這一頁的色票已改指全站 workspace.css 的 --hw-*；背景光暈與其他頁同一個漸層，
+   掛在內容區／頁面根節點，不去跟 theme.css 對 body 的全域 !important 背景搶。 */
+html:has([data-tc6-page="homework"]) :is([data-workspace-content]),
+html :is([data-tc6-page="homework"]):is([data-workspace-content]),
+html :is([data-tc6-page="homework"]) :is([data-workspace-content]),
+html :is([data-tc6-page="homework"]) .wrap{
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%);
+  background-repeat:no-repeat;background-attachment:fixed}
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]):has([data-tc6-page="homework"]) :is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-tc6-page="homework"]):is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-tc6-page="homework"]) :is([data-workspace-content]),
+html:not([data-theme="light"]) :is([data-tc6-page="homework"]) .wrap{
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}
+}
+html[data-theme="dark"]:has([data-tc6-page="homework"]) :is([data-workspace-content]),
+html[data-theme="dark"] :is([data-tc6-page="homework"]):is([data-workspace-content]),
+html[data-theme="dark"] :is([data-tc6-page="homework"]) :is([data-workspace-content]),
+html[data-theme="dark"] :is([data-tc6-page="homework"]) .wrap{
+  background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%)}

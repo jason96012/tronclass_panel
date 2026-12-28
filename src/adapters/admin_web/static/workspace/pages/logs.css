@@ -1,0 +1,406 @@
+/* 系統日誌 — 由 tools/migrate_shell_page.py 從 logs.html 抽出並範圍化。
+   所有規則都掛在 [data-tc6-page="logs"] 之下：掛載時由 shell 標在 outlet，
+   獨立開啟時標在頁面容器，兩種模式共用同一份 CSS（P1-03）。 */
+[data-tc6-page="logs"]{visibility:hidden!important}
+html.tron-auth-ok [data-tc6-page="logs"],html.dash-auth-ok [data-tc6-page="logs"],body.logged-in [data-tc6-page="logs"],body.auth-ok [data-tc6-page="logs"],body.dash-auth-ok [data-tc6-page="logs"]{visibility:visible!important}
+html.tron-auth-logged-out [data-tc6-page="logs"]{visibility:visible!important}
+[data-tc6-page="logs"] #loginCard .login-grid,[data-tc6-page="logs"] #loginCard > div[style*="font-weight"],[data-tc6-page="logs"] #loginCard > .small,[data-tc6-page="logs"] #loginCard > .remember,[data-tc6-page="logs"] .login-card > .login-grid,[data-tc6-page="logs"] .login-card > div[style*="font-weight"]{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+[data-tc6-page="logs"] #loginCard:not(:has(.animated-login-card-inner)),[data-tc6-page="logs"] .login-card:not(:has(.animated-login-card-inner)){display:none!important}
+html.tron-auth-ok [data-tc6-page="logs"] #loginCard,html.tron-auth-pending [data-tc6-page="logs"] #loginCard,html:not(.tron-auth-logged-out) [data-tc6-page="logs"] #loginCard{display:none!important}
+html.tron-auth-logged-out [data-tc6-page="logs"] #loginCard:has(.animated-login-card-inner){display:block!important}
+/* CLIENT_ERROR_REPORT_V1：可展開的詳細欄（堆疊／來源） */
+[data-tc6-page="logs"] .log-details{margin-top:4px}
+[data-tc6-page="logs"] .log-details summary{cursor:pointer;font-size:12px;color:var(--muted)}
+[data-tc6-page="logs"] .log-details pre{margin:4px 0 0;padding:8px;border-radius:8px;background:var(--soft,#eef3fb);font-size:11px;line-height:1.4;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
+/* CSP_STYLE_ATTR_STAGED_V1：原 inline style 屬性改為 class（消除 style-src-attr 回報） */
+[data-tc6-page="logs"] .h2-plain{margin:0;font-size:18px}
+[data-tc6-page="logs"] .w100{width:100px}
+[data-tc6-page="logs"] .w130{width:130px}
+[data-tc6-page="logs"] .w160{width:160px}
+[data-tc6-page="logs"] .td-time{white-space:nowrap;font-variant-numeric:tabular-nums}
+html.tron-auth-pending [data-tc6-page="logs"] .logs-main > :not(#loginCard):not(#authCard),html.tron-auth-logged-out [data-tc6-page="logs"] .logs-main > :not(#loginCard):not(#authCard),html.tron-auth-pending [data-tc6-page="logs"] .protected,html.tron-auth-logged-out [data-tc6-page="logs"] .protected,html.tron-auth-pending [data-tc6-page="logs"] .tabs,html.tron-auth-logged-out [data-tc6-page="logs"] .tabs,html.tron-auth-pending [data-tc6-page="logs"] .view,html.tron-auth-logged-out [data-tc6-page="logs"] .view{
+    display:none !important;
+  }
+[data-tc6-page="logs"]{
+      color-scheme: light dark;
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --soft:#f1f5f9;
+      --soft2:#e2e8f0;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:#e2e8f0;
+      --line2:#cbd5e1;
+      --primary:#2563eb;
+      --primaryText:#ffffff;
+      --ok:#166534;
+      --okBg:#dcfce7;
+      --bad:#991b1b;
+      --badBg:#fee2e2;
+      --warn:#92400e;
+      --warnBg:#fef3c7;
+      --info:#075985;
+      --infoBg:#e0f2fe;
+      --shadow:0 4px 20px rgba(15,23,42,.06);
+      --safe:env(safe-area-inset-bottom,0px);
+    }
+@media(prefers-color-scheme:dark){[data-tc6-page="logs"]{
+        --bg:#090d16;
+        --card:#131b2a;
+        --soft:#1c2638;
+        --soft2:#24324a;
+        --text:#f1f5f9;
+        --muted:#94a3b8;
+        --line:#223046;
+        --line2:#334155;
+        --primary:#3b82f6;
+        --primaryText:#ffffff;
+        --ok:#4ade80;
+        --okBg:rgba(34,197,94,.16);
+        --bad:#f87171;
+        --badBg:rgba(239,68,68,.16);
+        --warn:#fbbf24;
+        --warnBg:rgba(245,158,11,.16);
+        --info:#38bdf8;
+        --infoBg:rgba(56,189,248,.16);
+        --shadow:0 4px 20px rgba(0,0,0,.36);
+      }}
+[data-tc6-page="logs"] *{box-sizing:border-box}
+[data-tc6-page="logs"],[data-tc6-page="logs"]{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;
+      overflow-anchor:none;
+      -webkit-text-size-adjust:100%;
+    }
+html.tron-auth-ok [data-tc6-page="logs"],html.dash-auth-ok [data-tc6-page="logs"],html.tron-auth-pending [data-tc6-page="logs"],body.auth-ok [data-tc6-page="logs"],body.dash-auth-ok [data-tc6-page="logs"],body.logged-in [data-tc6-page="logs"]{visibility:visible!important}
+[data-tc6-page="logs"] button,[data-tc6-page="logs"] input,[data-tc6-page="logs"] select{font:inherit}
+[data-tc6-page="logs"] button,[data-tc6-page="logs"] a.button{
+      min-height:40px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:6px;
+      border:1px solid transparent;
+      border-radius:12px;
+      padding:0 14px;
+      font-size:14px;
+      font-weight:750;
+      text-decoration:none;
+      cursor:pointer;
+      white-space:nowrap;
+      transition:all .15s ease;
+    }
+[data-tc6-page="logs"] button.primary,[data-tc6-page="logs"] a.primary{background:var(--primary);color:var(--primaryText)}
+[data-tc6-page="logs"] button.primary:hover,[data-tc6-page="logs"] a.primary:hover{opacity:.92}
+[data-tc6-page="logs"] button.secondary,[data-tc6-page="logs"] a.secondary{background:var(--card);color:var(--text);border-color:var(--line2)}
+[data-tc6-page="logs"] button.secondary:hover,[data-tc6-page="logs"] a.secondary:hover{background:var(--soft)}
+[data-tc6-page="logs"] button.danger,[data-tc6-page="logs"] a.danger{background:var(--card);color:var(--bad);border-color:var(--line2)}
+[data-tc6-page="logs"] input,[data-tc6-page="logs"] select{
+      min-height:40px;
+      border:1px solid var(--line2);
+      border-radius:10px;
+      padding:0 12px;
+      background:var(--card);
+      color:var(--text);
+      outline:none;
+      font-size:14px;
+    }
+[data-tc6-page="logs"] input:focus{border-color:var(--primary)}
+[data-tc6-page="logs"] .topbar{
+      position:sticky;
+      top:0;
+      z-index:30;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:12px 18px;
+      border-bottom:1px solid var(--line);
+      background:rgba(248,250,252,.92);
+      backdrop-filter:blur(12px);
+    }
+@media(prefers-color-scheme:dark){[data-tc6-page="logs"] .topbar{background:rgba(9,13,22,.92)}}
+[data-tc6-page="logs"] .brand-wrap{display:flex;align-items:center;gap:10px}
+[data-tc6-page="logs"] .brand{font-size:17px;font-weight:800;letter-spacing:-.01em}
+[data-tc6-page="logs"] .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+[data-tc6-page="logs"] .logs-main{
+      width:min(1240px,100%);
+      margin:0 auto;
+      padding:18px 18px calc(40px + var(--safe));
+    }
+[data-tc6-page="logs"] .page-header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+[data-tc6-page="logs"] h1{margin:0 0 4px;font-size:24px;font-weight:850;letter-spacing:-.02em}
+[data-tc6-page="logs"] .small{color:var(--muted);font-size:13px;line-height:1.5}
+[data-tc6-page="logs"] .panel{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:16px;
+      margin-top:14px;
+      box-shadow:var(--shadow);
+    }
+[data-tc6-page="logs"] .toolbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+[data-tc6-page="logs"] .toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+[data-tc6-page="logs"] .grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:10px;
+      margin-top:12px;
+    }
+[data-tc6-page="logs"] .stat{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px 14px;
+    }
+[data-tc6-page="logs"] .stat .lbl{font-size:12px;color:var(--muted);font-weight:700}
+[data-tc6-page="logs"] .stat .v{font-size:24px;font-weight:900;margin-top:4px;color:var(--text)}
+[data-tc6-page="logs"] .table-wrap{
+      overflow:auto;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:var(--card);
+    }
+[data-tc6-page="logs"] table{width:100%;border-collapse:collapse;min-width:760px}
+[data-tc6-page="logs"] th,[data-tc6-page="logs"] td{
+      border-bottom:1px solid var(--line);
+      padding:11px 14px;
+      text-align:left;
+      vertical-align:middle;
+      font-size:13px;
+    }
+[data-tc6-page="logs"] th{
+      background:var(--soft);
+      color:var(--muted);
+      font-size:12px;
+      font-weight:750;
+      letter-spacing:.02em;
+    }
+[data-tc6-page="logs"] tr:last-child td{border-bottom:0}
+[data-tc6-page="logs"] .pill{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:24px;
+      padding:0 9px;
+      border-radius:6px;
+      font-size:12px;
+      font-weight:750;
+      letter-spacing:.01em;
+      white-space:nowrap;
+    }
+[data-tc6-page="logs"] .pill.ok{background:var(--okBg);color:var(--ok)}
+[data-tc6-page="logs"] .pill.bad{background:var(--badBg);color:var(--bad)}
+[data-tc6-page="logs"] .pill.warn{background:var(--warnBg);color:var(--warn)}
+[data-tc6-page="logs"] .pill.info{background:var(--infoBg);color:var(--info)}
+[data-tc6-page="logs"] .code-msg{
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+      font-size:12px;
+      line-height:1.45;
+      background:var(--soft);
+      padding:6px 10px;
+      border-radius:8px;
+      word-break:break-all;
+      color:var(--text);
+    }
+[data-tc6-page="logs"] .empty{padding:32px 18px;text-align:center;color:var(--muted);font-weight:600}
+[data-tc6-page="logs"] .toast{
+      position:fixed;
+      right:18px;
+      bottom:18px;
+      z-index:100;
+      width:min(400px,calc(100vw - 24px));
+      padding:12px 16px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:var(--card);
+      box-shadow:0 12px 36px rgba(15,23,42,.16);
+      display:none;
+      font-size:13px;
+      font-weight:700;
+    }
+[data-tc6-page="logs"] .toast.visible{display:block}
+/* ─── 手機端精緻卡片 (≤ 768px)：Apple / Vercel 風格 ─── */
+[data-tc6-page="logs"] .mobile-cards{display:none}
+@media(max-width:768px){[data-tc6-page="logs"] .logs-main{padding:12px 12px calc(36px + var(--safe))}
+[data-tc6-page="logs"] .topbar{padding:10px 14px}
+[data-tc6-page="logs"] .grid{grid-template-columns:1fr 1fr;gap:8px}
+[data-tc6-page="logs"] .stat{padding:10px 12px}
+[data-tc6-page="logs"] .stat .v{font-size:20px}
+[data-tc6-page="logs"] .toolbar{flex-direction:column;align-items:stretch;gap:10px}
+[data-tc6-page="logs"] .toolbar-right{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+[data-tc6-page="logs"] .toolbar input,[data-tc6-page="logs"] .toolbar select{width:100%}
+[data-tc6-page="logs"] .table-wrap{display:none!important}
+[data-tc6-page="logs"] .mobile-cards{display:grid!important;gap:10px}
+/* 單筆 Log 卡片：無 Emoji、俐落質感邊框 */
+[data-tc6-page="logs"] .log-card{
+        background:var(--card)!important;
+        border:1px solid var(--line)!important;
+        border-radius:14px!important;
+        padding:12px 14px!important;
+        box-shadow:0 2px 8px rgba(0,0,0,.03)!important;
+        display:flex!important;
+        flex-direction:column!important;
+        gap:8px!important;
+        transition:transform .12s ease;
+      }
+[data-tc6-page="logs"] .log-card:active{
+        transform:scale(0.99);
+      }
+/* 頂列：精準時間 (左) + Level 標籤 (右) */
+[data-tc6-page="logs"] .log-card-header{
+        display:flex!important;
+        align-items:center!important;
+        justify-content:space-between!important;
+        gap:8px!important;
+        padding-bottom:6px!important;
+        border-bottom:1px solid var(--line)!important;
+      }
+[data-tc6-page="logs"] .log-card-time{
+        font-size:12px!important;
+        font-weight:700!important;
+        color:var(--muted)!important;
+        font-variant-numeric:tabular-nums;
+      }
+/* 第二列：來源模組 (左) + 帳號/目標 (右) */
+[data-tc6-page="logs"] .log-card-meta{
+        display:flex!important;
+        align-items:center!important;
+        justify-content:space-between!important;
+        gap:8px!important;
+      }
+[data-tc6-page="logs"] .log-card-module{
+        font-size:13px!important;
+        font-weight:800!important;
+        color:var(--primary)!important;
+      }
+[data-tc6-page="logs"] .log-card-target{
+        font-size:12px!important;
+        color:var(--muted)!important;
+        font-weight:600!important;
+      }
+/* 第三列：等寬代碼訊息區塊 */
+[data-tc6-page="logs"] .log-card-body{
+        font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace!important;
+        font-size:12px!important;
+        line-height:1.45!important;
+        color:var(--text)!important;
+        background:var(--soft)!important;
+        padding:8px 10px!important;
+        border-radius:8px!important;
+        word-break:break-all!important;
+      }}
+/* 手機鏡頭／瀏海安全區：viewport-fit=cover 讓頁面延伸到系統列底下，
+     用透明邊框把頂欄內容推回安全區（無劉海裝置 env()=0，外觀完全不變）。 */
+[data-tc6-page="logs"] header.topbar,[data-tc6-page="logs"] .topbar{
+    border-top:env(safe-area-inset-top,0px) solid transparent;
+    border-left:env(safe-area-inset-left,0px) solid transparent;
+    border-right:env(safe-area-inset-right,0px) solid transparent;
+  }
+html[data-theme="dark"] [data-tc6-page="logs"] .topbar{background:rgba(9,13,22,.92) !important;}
+/* NAV_BOTTOM_CLEARANCE_V2：比照總覽(dashboard.html)的做法，直接在頁面自己的
+     <style> 裡寫死 main 的底部留白，不依賴 mobile-nav.js 動態注入的 <style>
+     （該注入在部分環境可能因 CSP nonce 等因素失效），確保底部導覽列不擋內容。 */
+@media(max-width:820px){[data-tc6-page="logs"] .logs-main{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}}
+/* ===== /* ===== PHASE 4.6 · DS-1.2 對齊層（單行；色票來自 workspace.css 的 --ds-*，深色由 token 自動切換） ===== */
+html body[data-tc6-page="logs"],html[data-workspace-route="logs"] [data-tc6-page="logs"]{--bad:var(--ds-bad);--bg:var(--ds-bg);--card:var(--ds-paper);--info:var(--ds-info);--line:var(--ds-line);--line2:var(--ds-line2);--muted:var(--ds-muted);--ok:var(--ds-ok);--primary:var(--ds-brand);--shadow:var(--ds-shadow);--soft:var(--ds-layer);--soft2:var(--ds-soft2);--text:var(--ds-text);--warn:var(--ds-warn)}
+/* 背景光暈：沿用外殼 ambient 光暈的位置感，強度收斂 */
+html[data-workspace-route="logs"] body,[data-tc6-page="logs"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+[data-tc6-page="logs"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+}
+html[data-theme="dark"] html[data-workspace-route="logs"] body,[data-tc6-page="logs"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); }
+
+/* 1b. 外殼 token（theme.css 的 --tc-*、workspace.css 的 --tc6-*）只在这一頁的範圍內對映到 DS-1.2 */
+html body[data-tc6-page="logs"],html[data-workspace-route="logs"],html[data-workspace-route="logs"] body,html[data-workspace-route="logs"] [data-tc6-page="logs"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+html[data-workspace-route="logs"]{ --tc6-paper:#ffffff; --tc6-ink:#22232b; --tc6-muted:#767b8a; --tc6-border:#e7e7ec; --tc6-soft:#f4f4f7; --tc6-tint:#eeecfa; --tc6-accent:#5349df; }
+html[data-workspace-route="logs"][data-theme="dark"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); --tc6-paper:#1b1e28; --tc6-ink:#eceef5; --tc6-muted:#9aa1b2; --tc6-border:#2b3040; --tc6-soft:#20242f; --tc6-tint:#2a2a44; --tc6-accent:#c3baff; }
+html[data-theme="dark"] body[data-tc6-page="logs"],html[data-theme="dark"] html[data-workspace-route="logs"] body,html[data-theme="dark"] html[data-workspace-route="logs"] [data-tc6-page="logs"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) body[data-tc6-page="logs"]{ --tc-bg:var(--ds-bg); --tc-paper:var(--ds-paper); --tc-layer:var(--ds-layer); --tc-line:var(--ds-line); --tc-text:var(--ds-text); --tc-secondary:var(--ds-muted); --tc-muted:var(--ds-muted); --tc-ink:var(--ds-brand); --tc-tint:var(--ds-tint); }
+}
+
+/* 1c. 頁面底色與 ambient 光暈 */
+html[data-workspace-route="logs"],html[data-workspace-route="logs"] body,html[data-workspace-route="logs"] [data-tc6-page="logs"],[data-tc6-page="logs"]{ background-color:#f7f7fa; }
+html[data-workspace-route="logs"][data-theme="dark"],html[data-workspace-route="logs"][data-theme="dark"] body,html[data-theme="dark"] [data-tc6-page="logs"]{ background-color:#14161d; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="logs"]{ background-color:#14161d; }
+}
+/* 光暈掛在內容區，不用跟 body 的 background 簡寫搶 */
+html[data-workspace-route="logs"] [data-workspace-content],[data-tc6-page="logs"] [data-workspace-content],[data-tc6-page="logs"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(83,73,223,.055) 0%, transparent 62%); background-repeat:no-repeat; }
+html[data-theme="dark"] [data-tc6-page="logs"] [data-workspace-content],html[data-theme="dark"] [data-tc6-page="logs"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+@media (prefers-color-scheme:dark){
+html:not([data-theme="light"]) [data-tc6-page="logs"] [data-workspace-content],html:not([data-theme="light"]) [data-tc6-page="logs"]{ background-image:radial-gradient(820px 380px at 12% -10%, rgba(195,186,255,.07) 0%, transparent 62%); background-repeat:no-repeat; }
+}
+
+/* 2. 標題層級 */
+[data-tc6-page="logs"] .page-header,[data-tc6-page="logs"] .tc6-page-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+[data-tc6-page="logs"] h1{ font-size:22px; line-height:1.25; font-weight:700; letter-spacing:-.02em; margin:0; }
+[data-tc6-page="logs"] h2,[data-tc6-page="logs"] .h2-plain{ font-size:15px; line-height:1.35; font-weight:650; letter-spacing:-.01em; margin:0; }
+[data-tc6-page="logs"] .small{ font-size:12.5px; line-height:1.6; color:var(--tc6-muted); }
+[data-tc6-page="logs"] .tc6-breadcrumb{ font-size:12px; color:var(--tc6-muted); }
+[data-tc6-page="logs"] .tc6-back{ display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 10px; border:1px solid var(--tc6-border); border-radius:9px; background:var(--tc6-paper); color:var(--tc6-ink); font-size:12.5px; text-decoration:none; }
+
+/* 3. 面板／卡片 */
+[data-tc6-page="logs"] .panel{ border:1px solid var(--tc6-border); border-radius:14px; background:var(--tc6-paper); box-shadow:0 1px 2px rgba(20,22,29,.05); }
+
+/* 4. 工具列 */
+[data-tc6-page="logs"] .toolbar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
+[data-tc6-page="logs"] .toolbar-right{ margin-left:auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+
+/* 5. 表格 */
+[data-tc6-page="logs"] .table-wrap{ overflow-x:auto; border:1px solid var(--tc6-border); border-radius:12px; background:var(--tc6-paper); }
+[data-tc6-page="logs"] table{ width:100%; border-collapse:collapse; }
+[data-tc6-page="logs"] th{ font-size:11.5px; font-weight:600; color:var(--tc6-muted); text-align:left; padding:9px 12px; background:var(--tc6-soft); border-bottom:1px solid var(--tc6-border); white-space:nowrap; }
+[data-tc6-page="logs"] td{ font-size:12.5px; line-height:1.55; padding:9px 12px; border-bottom:1px solid var(--tc6-border); vertical-align:top; }
+[data-tc6-page="logs"] tr:last-child td{ border-bottom:0; }
+html[data-theme="dark"] [data-tc6-page="logs"] th{ background-color:#20242f; }
+@media (prefers-color-scheme:dark){ html:not([data-theme="light"]) [data-tc6-page="logs"] th{ background-color:#20242f; } }
+
+/* 6. 按鈕 */
+/* 只統一尺寸與圓角，不動各頁自己的底色／文字色（避免壓平自訂按鈕） */
+[data-tc6-page="logs"] button,[data-tc6-page="logs"] .button{ min-height:34px; padding:0 12px; border-radius:9px; font-size:12.5px; font-weight:600; }
+[data-tc6-page="logs"] .button.primary,[data-tc6-page="logs"] .primary{ background:var(--tc6-accent); border-color:transparent; color:#fff; }
+[data-tc6-page="logs"] button.danger,[data-tc6-page="logs"] .button.danger,[data-tc6-page="logs"] .danger{ color:#c0322a; }
+html[data-theme="dark"] [data-tc6-page="logs"] .button.primary{ color:#14161d; }
+html[data-theme="dark"] [data-tc6-page="logs"] button.danger,html[data-theme="dark"] [data-tc6-page="logs"] .button.danger,html[data-theme="dark"] [data-tc6-page="logs"] .danger{ color:#ff9b93; }
+
+/* 7. 表單 */
+[data-tc6-page="logs"] input,[data-tc6-page="logs"] select{ min-height:36px; padding:7px 10px; border-radius:9px; font-size:13px; border:1px solid var(--tc6-border); background:var(--tc6-paper); color:var(--tc6-ink); }
+[data-tc6-page="logs"] .actions{ display:flex; flex-wrap:wrap; gap:8px; }
+
+/* 8. 狀態標籤 */
+@media (prefers-color-scheme:dark){
+}
+
+/* 9. 統計磚／空狀態 */
+[data-tc6-page="logs"] .stat{ border:1px solid var(--tc6-border); border-radius:12px; background:var(--tc6-paper); padding:10px 12px; }
+[data-tc6-page="logs"] .stat .lbl{ font-size:11.5px; color:var(--tc6-muted); font-weight:500; }
+[data-tc6-page="logs"] .stat .v{ font-size:20px; font-weight:700; line-height:1.15; color:var(--tc6-ink); }
+[data-tc6-page="logs"] .empty{ padding:16px; border:1px dashed var(--tc6-border); border-radius:12px; color:var(--tc6-muted); font-size:12.5px; text-align:center; }
+
+/* 10. 手機 */
+@media (max-width:820px){
+[data-tc6-page="logs"] h1{ font-size:20px; }
+[data-tc6-page="logs"] .panel{ border-radius:12px; }
+[data-tc6-page="logs"] .toolbar,[data-tc6-page="logs"] .toolbar-right,[data-tc6-page="logs"] .actions{ width:100%; }
+[data-tc6-page="logs"] .toolbar-right{ margin-left:0; }
+[data-tc6-page="logs"] .actions > button,[data-tc6-page="logs"] .actions > .button{ flex:1 1 160px; }
+[data-tc6-page="logs"] button,[data-tc6-page="logs"] .button{ min-height:38px; }
+[data-tc6-page="logs"] input,[data-tc6-page="logs"] select{ min-height:40px; font-size:16px; }
+}
+/* ===== PHASE 4.5 END ===== */

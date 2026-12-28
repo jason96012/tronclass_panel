@@ -495,17 +495,81 @@ fn request_prefers_html(headers: &HeaderMap) -> bool {
         .unwrap_or(false)
 }
 
+/// BLACKLIST_CACHE_V1（Phase 5.3 F-52-04）：黑名單查詢的最後有效值快取。
+///
+/// 為什麼需要：舊版在 SQLite 讀取失敗時 `warn!` 之後回 `false`（fail-open），也
+/// 就是「資料庫一出問題，黑名單就整份失效」。黑名單是請求層的拒絕清單，管理端
+/// 的安全狀態無法確認時應該拒絕，而不是放行。
+///
+/// 但純 fail-closed 會在資料庫短暫忙碌（`SQLITE_BUSY`）時把所有使用者一起擋掉，
+/// 因此先看「這個 IP 最後一次成功查到的值」：
+/// * 快取還新鮮（`BLACKLIST_CACHE_TTL` 內）→ 沿用該值（可用性）。
+/// * 快取過期或不存在 → 拒絕（`true`），並記錄 warn（安全性）。
+///
+/// 快取只在**查詢成功**時寫入，不會因為失敗而自我污染；條目數有上限，避免被
+/// 大量來源 IP 撐爆記憶體。
+const BLACKLIST_CACHE_TTL: Duration = Duration::from_secs(60);
+const BLACKLIST_CACHE_MAX_ENTRIES: usize = 2048;
+
+static IP_BLACKLIST_LAST_GOOD: once_cell::sync::Lazy<std::sync::Mutex<HashMap<String, (Instant, bool)>>> =
+    once_cell::sync::Lazy::new(|| std::sync::Mutex::new(HashMap::new()));
+
+fn blacklist_cache_remember(ip: &str, blacklisted: bool) {
+    let Ok(mut guard) = IP_BLACKLIST_LAST_GOOD.lock() else {
+        return;
+    };
+    if guard.len() >= BLACKLIST_CACHE_MAX_ENTRIES {
+        let now = Instant::now();
+        guard.retain(|_, (at, _)| now.duration_since(*at) <= BLACKLIST_CACHE_TTL);
+        if guard.len() >= BLACKLIST_CACHE_MAX_ENTRIES {
+            guard.clear();
+        }
+    }
+    guard.insert(ip.to_string(), (Instant::now(), blacklisted));
+}
+
+fn blacklist_cache_lookup(ip: &str) -> Option<bool> {
+    let guard = IP_BLACKLIST_LAST_GOOD.lock().ok()?;
+    let (at, value) = guard.get(ip)?;
+    if at.elapsed() <= BLACKLIST_CACHE_TTL {
+        Some(*value)
+    } else {
+        None
+    }
+}
+
 async fn ip_is_blacklisted(state: &AdminWebState, ip: &str) -> bool {
     if ip == "unknown" {
         return false;
     }
     match state.accounts_db.is_ip_blacklisted(ip).await {
-        Ok(true) => !ip_has_temporary_access(state, ip).await,
-        Ok(false) => false,
-        Err(error) => {
-            warn!(ip = %ip, error = %error, "讀取 IP 黑名單失敗，暫不拒絕請求");
+        Ok(true) => {
+            blacklist_cache_remember(ip, true);
+            !ip_has_temporary_access(state, ip).await
+        }
+        Ok(false) => {
+            blacklist_cache_remember(ip, false);
             false
         }
+        Err(error) => match blacklist_cache_lookup(ip) {
+            Some(cached) => {
+                warn!(
+                    ip = %ip,
+                    error = %error,
+                    blacklisted = cached,
+                    "讀取 IP 黑名單失敗，沿用最後有效快取（BLACKLIST_CACHE_V1）"
+                );
+                cached
+            }
+            None => {
+                warn!(
+                    ip = %ip,
+                    error = %error,
+                    "讀取 IP 黑名單失敗且無有效快取，拒絕存取（fail-closed，BLACKLIST_CACHE_V1）"
+                );
+                true
+            }
+        },
     }
 }
 
@@ -521,6 +585,82 @@ async fn ip_has_temporary_access(state: &AdminWebState, ip: &str) -> bool {
             false
         }
     }
+}
+
+// ── VIEWER_READONLY_V1（Phase 5.3 F-52-03）：檢視者唯讀 ─────────────────────
+//
+// 背景：`AdminSession::is_viewer` 的註解與 `PERMISSION_MATRIX.md` 一直宣稱
+// 「檢視者的 POST /admin/api/* 一律 403（`require_viewer_readonly_middleware`）」，
+// 但這支中介層從來沒有存在過——實際只有 `is_admin` 檢查（擋掉管理端點）與
+// `resolve_targets()`（只能操作自己）。所以檢視者仍可對**自己的帳號**觸發寫入，
+// 例如強制點名、送出作業、訂閱推播等。「唯讀」角色不該有寫入面。
+//
+// 做法：只攔「已登入且 is_viewer」的變更方法（POST/PUT/PATCH/DELETE）請求，
+// 且路徑在 `/admin/api/` 底下。白名單保留**維持帳號可用所必需**的自助操作
+// （登出、改密碼、通行密鑰註冊、裝置撤銷、前端錯誤回報與其他只寫自己狀態的
+// 端點），避免把合法功能一起擋掉。未登入或其他角色完全不影響（交給 handler
+// 既有的授權判定），因此不會改變任何既有 401／403 契約。
+fn viewer_readonly_allowed(path: &str) -> bool {
+    matches!(
+        path,
+        // 帳號可用性所必需：登入狀態、密碼、通行密鑰、裝置
+        "/admin/api/logout"
+            | "/admin/api/session/refresh"
+            | "/admin/api/password"
+            | "/admin/api/passkey/register/start"
+            | "/admin/api/passkey/register/finish"
+            | "/admin/api/devices/revoke"
+            // 只寫「自己的」非業務狀態：前端錯誤回報、預覽紀錄、已讀、個人偏好
+            | "/admin/api/client-log"
+            | "/admin/api/files/preview-log"
+            | "/admin/api/bulletins/read"
+            | "/admin/api/digest/preference"
+            // 推播訂閱（自己裝置的 webhook）
+            | "/admin/api/push/subscribe"
+            | "/admin/api/push/unsubscribe"
+            | "/admin/api/push/rotate"
+            | "/admin/api/push/test"
+            // 唯讀型查詢（POST 只是為了帶參數，不改資料）
+            | "/admin/api/ai/summarize"
+            | "/admin/api/bulletins/translate"
+            | "/admin/api/bulletins/test"
+            | "/admin/api/homework/test-notification"
+    )
+}
+
+async fn require_viewer_readonly_middleware(
+    State(state): State<AdminWebState>,
+    headers: HeaderMap,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let method = request.method();
+    let mutating = method == Method::POST
+        || method == Method::PUT
+        || method == Method::PATCH
+        || method == Method::DELETE;
+    let path = request.uri().path();
+    if !mutating || !path.starts_with("/admin/api/") || viewer_readonly_allowed(path) {
+        return next.run(request).await;
+    }
+    // 沒有有效 session 就交給 handler 自己回 401（不要在這一層改變未登入的行為）。
+    let Some(session) = state.authorize_any_from_cookies(&headers).await else {
+        return next.run(request).await;
+    };
+    if !session.is_viewer {
+        return next.run(request).await;
+    }
+    warn!(
+        account_id = %session.account_id,
+        path = %path,
+        method = %method,
+        "檢視者嘗試寫入，已拒絕（VIEWER_READONLY_V1）"
+    );
+    (
+        StatusCode::FORBIDDEN,
+        Json(json!({ "error": "viewer_readonly" })),
+    )
+        .into_response()
 }
 
 async fn reject_blacklisted_ip_middleware(
@@ -3255,6 +3395,8 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
     let waf_guard_state = state.clone();
     let hosting_guard_state = state.clone();
     let same_origin_guard_state = state.clone();
+    // VIEWER_READONLY_V1（Phase 5.3 F-52-03）
+    let viewer_guard_state = state.clone();
     Router::new()
         // SEO_LANDING_V1（fix60）：`/` 依身分分流——已登入照舊 302 到 `/admin`，
         // 未登入回公開介紹頁（Google 唯一收得到的內容）。
@@ -3563,6 +3705,9 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
             get(static_assets::admin_dashboard_modules_handler),
         )
         .route("/admin/static/workspace/routes.json", get(workspace::registry))
+        // SHELL_PAGE_ASSETS_V1：遷移頁面的 factory 與頁面專用 CSS（靜態白名單，
+        // 非白名單一律 404）。由 routes.json 的 factory／styles 指定。
+        .route("/admin/static/workspace/pages/{file}", get(workspace::page_asset))
         .route("/admin/static/workspace/navigation.js", get(workspace::controller))
         .route("/admin/static/workspace/workspace.css", get(workspace::styles))
         .route("/admin/static/workspace/glow.png", get(workspace::glow))
@@ -4208,6 +4353,12 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
             password_guard_state,
             require_dashboard_password_change_middleware,
         ))
+        // VIEWER_READONLY_V1：擺在 CSRF 層的內側（CSRF 先判定），只攔已登入
+        // `is_viewer` 的變更方法請求；未登入與其他角色不受影響。
+        .layer(axum::middleware::from_fn_with_state(
+            viewer_guard_state,
+            require_viewer_readonly_middleware,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             same_origin_guard_state,
             admin_same_origin_middleware,
@@ -4276,54 +4427,20 @@ pub fn build_admin_router(state: AdminWebState) -> Router {
         // short circuits. It still honors their CSP and the iClass passthrough
         // exclusions; do not change the relative order of the security guards.
         .layer(axum::middleware::from_fn(admin_security_headers_middleware))
+        // SEO_404_PAGE（fix140）：未知路徑回可導覽的 404 頁（API／代理前綴仍回純文字）。
+        .fallback(seo::not_found_handler)
         .with_state(state)
 }
 
-/// SEO_LANDING_V1（fix60）：這些前綴的路徑不該出現在搜尋結果。
+/// SEO_LANDING_V1（fix60）／SEO_ROBOTS_V2（fix140）：私人路徑的判定集中在
+/// [`seo::PRIVATE_PATH_PREFIXES`]，這裡只負責轉呼叫。
 ///
-/// 為什麼 robots.txt 之外還需要這個標頭：robots.txt 只擋「爬取」，Google 仍可能因為
-/// 外部連結而以「只顯示網址、不顯示摘要」的形式收錄（那對隱私沒幫助、對品牌也難看）；
-/// `X-Robots-Tag: noindex` 才是要求「不要收錄」。兩者併用最乾淨。
-///
-/// `/tc`、`/api`、`/course`、`/uploads` 是 iClass 反向代理：上游內容已經有自己的網域，
-/// 讓它掛在本站下面只會產生重複內容（duplicate content），一併排除。
+/// 為什麼拿掉「公開管理頁面」豁免：舊版把 `/admin/radar`、`/admin/bulletins`、
+/// `/admin/settings`、`/admin/blacklist` 當成「可以收錄」，於是 robots.txt 也跟著
+/// `Allow` 這四條。但這四頁對未登入的爬蟲一律回 403 —— Search Console 上那些
+/// 「已檢索但未建立索引」與 403 就是這樣來的。管理頁全部需要登入，本來就不該被收錄。
 fn path_is_private_for_search(path: &str) -> bool {
-    // ROBOTS_NO_BLANKET_DISALLOW_V1（fix105）：robots.txt 不再有一條大範圍的
-    // `Disallow: /`，所以「不要被收錄」這件事改由這裡（X-Robots-Tag: noindex）與
-    // robots.txt 的逐條清單共同保證 —— 兩份清單必須一致，
-    // `checks/seo_check.py` 會逐條比對。
-    //
-    // 公開管理頁面（radar、bulletins、settings、blacklist）豁免 noindex，
-    // 允許搜尋引擎收錄。
-    const PUBLIC_ADMIN_PATHS: [&str; 4] = [
-        "/admin/radar",
-        "/admin/bulletins",
-        "/admin/settings",
-        "/admin/blacklist",
-    ];
-    if PUBLIC_ADMIN_PATHS.iter().any(|p| path == *p || path.starts_with(&format!("{p}/"))) {
-        return false;
-    }
-
-    const PRIVATE_PREFIXES: [&str; 16] = [
-        "/admin",
-        "/pub",
-        "/tc/",
-        "/api/",
-        "/static/",
-        "/course/",
-        "/uploads/",
-        "/bulletin-list",
-        "/homework",
-        "/scanner",
-        "/number",
-        "/radar",
-        "/healthz",
-        "/manifest.webmanifest",
-        "/service-worker.js",
-        "/.well-known/",
-    ];
-    PRIVATE_PREFIXES.iter().any(|prefix| path.starts_with(prefix))
+    seo::path_is_private_for_search(path)
 }
 
 async fn noindex_private_paths_middleware(
@@ -5337,7 +5454,22 @@ async fn admin_security_headers_middleware(
     // The isolated origin must NEVER host dashboard/admin/public app routes.
     let proxy_host = tc_proxy::is_isolated_proxy_host(request.headers());
     if is_tc_proxy_path(path) != proxy_host {
-        return (StatusCode::FORBIDDEN, [(header::CACHE_CONTROL, "no-store"), (header::REFERRER_POLICY, "no-referrer")], "iClass origin isolation required").into_response();
+        // SEO_ROBOTS_V2（fix140）：最外層的短路回應也要標 noindex。
+        // 這層在 noindex 中介層之外，若不補，這些 403 會完全沒有 X-Robots-Tag
+        // （正式站實測 /api/、/tc/、/course/、/uploads/、/static/ 就是這樣）。
+        let mut response =
+            (StatusCode::FORBIDDEN, "iClass origin isolation required").into_response();
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        response
+            .headers_mut()
+            .insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+        response.headers_mut().insert(
+            HeaderName::from_static("x-robots-tag"),
+            HeaderValue::from_static("noindex, nofollow"),
+        );
+        return response;
     }
     // TRONCLASS_PROXY_PASSTHROUGH_V1（fix29）：頂層代理路由（/tc、/static、/api、
     // /course、/uploads）回傳的是 iClass 的原始頁面與資源。iClass 自己的 JS 沒有
@@ -5347,7 +5479,14 @@ async fn admin_security_headers_middleware(
     // TrustedHTML 錯誤同型）。代理回應在 tc_proxy 內已做上游 header 白名單，
     // 這裡直接原樣放行，不加任何面板安全標頭。
     if is_tc_proxy_path(path) {
-        return next.run(request).await;
+        // SEO_ROBOTS_V2（fix140）：反向代理的是 iClass 原始頁面，掛在我們網域下
+        // 就是重複內容；一律補 noindex（不動上游 header，避免又踩 Trusted Types）。
+        let mut response = next.run(request).await;
+        response.headers_mut().insert(
+            HeaderName::from_static("x-robots-tag"),
+            HeaderValue::from_static("noindex, nofollow"),
+        );
+        return response;
     }
     let is_admin_path = path.starts_with("/admin")
         || path == "/manifest.webmanifest"
@@ -5811,6 +5950,107 @@ fn unauthorized_response() -> Response {
         Json(json!({ "error": "unauthorized" })),
     )
         .into_response()
+}
+
+#[cfg(test)]
+mod phase53_security_tests {
+    //! Phase 5.3：F-52-03（檢視者唯讀）與 F-52-04（黑名單快取）的行為契約。
+    //! 這些是純邏輯測試，不需要資料庫或網路，因此可以在任何環境跑。
+    use super::{blacklist_cache_lookup, blacklist_cache_remember, viewer_readonly_allowed};
+
+    #[test]
+    fn viewer_may_use_self_service_account_paths() {
+        for path in [
+            "/admin/api/logout",
+            "/admin/api/session/refresh",
+            "/admin/api/password",
+            "/admin/api/passkey/register/start",
+            "/admin/api/passkey/register/finish",
+            "/admin/api/devices/revoke",
+            "/admin/api/client-log",
+            "/admin/api/files/preview-log",
+            "/admin/api/bulletins/read",
+            "/admin/api/digest/preference",
+            "/admin/api/push/subscribe",
+            "/admin/api/push/unsubscribe",
+            "/admin/api/push/rotate",
+            "/admin/api/push/test",
+            "/admin/api/ai/summarize",
+            "/admin/api/bulletins/translate",
+            "/admin/api/bulletins/test",
+            "/admin/api/homework/test-notification",
+        ] {
+            assert!(viewer_readonly_allowed(path), "{path} 應允許檢視者使用");
+        }
+    }
+
+    #[test]
+    fn viewer_cannot_write_business_data() {
+        for path in [
+            "/admin/api/action",
+            "/admin/api/files/upload",
+            "/admin/api/files/mkdir",
+            "/admin/api/files/delete",
+            "/admin/api/files/rename",
+            "/admin/api/files/move",
+            "/admin/api/files/share-link2",
+            "/admin/api/homework/complete",
+            "/admin/api/homework/submit",
+            "/admin/api/mock/start",
+            "/admin/api/radar",
+            "/admin/api/radar/input",
+            "/admin/api/timetable/import",
+            "/admin/api/timetable/clear",
+            "/admin/api/timetable/sync/run",
+            "/admin/api/timetable/templates/save",
+            "/admin/api/timetable/templates/apply",
+            "/admin/api/shares/revoke",
+            "/admin/api/suspensions/set",
+            "/admin/api/suspensions/clear",
+            "/admin/api/blacklist/block",
+            "/admin/api/blacklist/unblock",
+            "/admin/api/geo-restrict/set",
+            "/admin/api/hosting-restrict/set",
+            "/admin/api/geo-restrict/requests/approve",
+            "/admin/api/geo-restrict/requests/dismiss",
+            "/admin/api/geo-restrict/requests/clear-all",
+            "/admin/api/notifications/preferences",
+            "/admin/api/detection-schedule",
+            "/admin/api/class_reminder",
+            "/admin/api/credits/sync/run",
+            "/admin/api/homework/ladder",
+            "/admin/api/bulletins/admin",
+            "/admin/api/bulletins/admin/delete",
+            "/admin/api/rest-days",
+            "/admin/api/ai/opencode/chat",
+            "/admin/api/ai/opencode/config",
+            "/admin/api/ai/opencode/sessions",
+            "/admin/api/ai/opencode/abort",
+            "/admin/api/ai/opencode/access",
+            "/admin/api/ai/opencode/models",
+            "/admin/api/ai/opencode/custom",
+        ] {
+            assert!(!viewer_readonly_allowed(path), "{path} 不該允許檢視者寫入");
+        }
+    }
+
+    #[test]
+    fn viewer_allowlist_is_path_exact() {
+        // 前綴／尾斜線都不該意外命中白名單。
+        assert!(!viewer_readonly_allowed("/admin/api/logout/../files/delete"));
+        assert!(!viewer_readonly_allowed("/admin/api/password2"));
+        assert!(!viewer_readonly_allowed("/admin/api/"));
+    }
+
+    #[test]
+    fn blacklist_cache_returns_remembered_value() {
+        blacklist_cache_remember("203.0.113.77", true);
+        assert_eq!(blacklist_cache_lookup("203.0.113.77"), Some(true));
+        blacklist_cache_remember("203.0.113.78", false);
+        assert_eq!(blacklist_cache_lookup("203.0.113.78"), Some(false));
+        // 沒查過的 IP 不該出現（DB 失敗時就會走 fail-closed）。
+        assert_eq!(blacklist_cache_lookup("198.51.100.9"), None);
+    }
 }
 
 #[cfg(test)]

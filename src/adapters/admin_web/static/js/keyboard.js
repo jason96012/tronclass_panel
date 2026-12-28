@@ -93,8 +93,10 @@ export function createKeyboardManager() {
     chordBuffer.length = 0;
   }
 
-  document.addEventListener('keydown', handleKeyDown);
-  document.addEventListener('keyup', handleKeyUp);
+  // TC6_SHELL_LIFECYCLE_V1：shell 掛載時用頁面自己的 signal，離頁一次解除。
+  const opts = window.__TC6_AI_ABORT_SIGNAL ? { signal: window.__TC6_AI_ABORT_SIGNAL } : undefined;
+  document.addEventListener('keydown', handleKeyDown, opts);
+  document.addEventListener('keyup', handleKeyUp, opts);
 
   return {
     register,
